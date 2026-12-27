@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadPulse — Multi-Category Inbound Funnel & B2B Lead Finder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">LP</div>
+          <div>
+            <div>LeadPulse</div>
+            <div class="muted" style="font-size: 0.72rem; font-weight: 500;">Universal Lead Generation Suite</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Primary Views">
+          <button class="nav-tab active" data-tab="builder">1. Funnel Builder</button>
+          <button class="nav-tab" data-tab="live">2. Live Funnel</button>
+          <button class="nav-tab" data-tab="finder">3. B2B Lead Finder</button>
+          <button class="nav-tab" data-tab="crm">
+            4. Leads CRM <span class="badge-count" id="crm-count">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- KPI Summary -->
+      <section class="stats-row" id="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Leads</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Inbound Funnel Leads</div>
+          <div class="stat-value" id="stat-inbound">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Outbound B2B Prospects</div>
+          <div class="stat-value" id="stat-outbound">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Category Funnels</div>
+          <div class="stat-value" id="stat-funnels">0</div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: INBOUND FUNNEL BUILDER -->
+      <section id="view-builder" class="view-pane">
+        <div class="page-header">
+          <div>
+            <h1>Dynamic Lead Funnel Builder</h1>
+            <p>Generate a high-converting qualification funnel for <strong>any category or industry</strong>, preview it live, and embed or share it.</p>
+          </div>
+          <div class="row-inline">
+            <button class="btn btn-secondary" id="btn-open-live">Open Standalone Funnel</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+          <div class="card-title">
+            <span>Quick-Generate Any Category</span>
+            <span class="muted">Type any niche (e.g. Solar, Dental, SEO Agency, Pet Grooming)</span>
+          </div>
+          <form id="quick-generate-form" class="row-inline">
+            <input type="text" id="quick-category-input" placeholder="Enter any category (e.g. Wedding Photography, Commercial Roofing, AI Consulting)..." style="flex: 2; min-width: 240px;" required />
+            <input type="text" id="quick-brand-input" placeholder="Brand / Business Name (optional)" style="flex: 1; min-width: 180px;" />
+            <button type="submit" class="btn btn-primary">Generate Funnel</button>
+          </form>
+
+          <div style="margin-top: 14px;">
+            <div class="muted" style="margin-bottom: 8px; font-weight: 600;">Saved Category Funnels:</div>
+            <div class="chip-list" id="funnel-chips"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Funnel Config Editor -->
+          <div class="card">
+            <div class="card-title">
+              <span>Customize Funnel Copy & Qualification</span>
+              <button class="btn btn-secondary btn-sm" id="btn-delete-funnel" title="Delete current funnel">Delete</button>
+            </div>
+
+            <form id="funnel-editor-form">
+              <div class="row-2">
+                <div class="field">
+                  <label for="edit-category">Category / Niche</label>
+                  <input type="text" id="edit-category" required />
+                </div>
+                <div class="field">
+                  <label for="edit-brand">Brand Name</label>
+                  <input type="text" id="edit-brand" required />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="edit-offer">Offer / Lead Magnet Badge</label>
+                <input type="text" id="edit-offer" />
+              </div>
+
+              <div class="field">
+                <label for="edit-headline">Main Headline</label>
+                <input type="text" id="edit-headline" required />
+              </div>
+
+              <div class="field">
+                <label for="edit-subheadline">Subheadline</label>
+                <textarea id="edit-subheadline" rows="2"></textarea>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label for="edit-cta">Submit Button Text</label>
+                  <input type="text" id="edit-cta" />
+                </div>
+                <div class="field">
+                  <label for="edit-color">Accent Color</label>
+                  <input type="color" id="edit-color" style="height: 41px; padding: 4px; width: 100%; border: 1px solid var(--border); border-radius: 8px;" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="edit-webhook">Optional Webhook URL (Zapier / Make / n8n / Slack)</label>
+                <input type="url" id="edit-webhook" placeholder="https://hooks.zapier.com/..." />
+              </div>
+
+              <div class="field">
+                <label>Qualifying Quiz Questions (3 Steps)</label>
+                <div id="questions-editor"></div>
+              </div>
+
+              <div class="row-inline" style="justify-content: space-between; margin-top: 16px;">
+                <button type="submit" class="btn btn-primary">Save Funnel Changes</button>
+                <button type="button" class="btn btn-secondary" id="btn-copy-share">Copy Share Link</button>
+              </div>
+            </form>
+
+            <div style="margin-top: 18px;">
+              <div class="muted" style="font-weight: 600; margin-bottom: 6px;">Embed on Any Website (HTML Snippet):</div>
+              <div class="code-box" id="embed-code-box"></div>
+            </div>
+          </div>
+
+          <!-- Live Interactive Preview -->
+          <div>
+            <div class="muted" style="font-weight: 700; margin-bottom: 10px; text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.05em;">
+              Interactive Preview (Try submitting a test lead!)
+            </div>
+            <div id="builder-preview-mount"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: STANDALONE LIVE FUNNEL -->
+      <section id="view-live" class="view-pane hidden">
+        <div class="page-header" style="max-width: 660px; margin: 0 auto 14px;">
+          <div>
+            <h1 style="font-size: 1.25rem;">Public Funnel Mode</h1>
+            <p>Visitors see this clean qualification flow. Submissions score and save straight into your CRM.</p>
+          </div>
+          <div class="row-inline">
+            <select id="live-funnel-select" style="width: auto; min-width: 200px;"></select>
+            <button class="btn btn-secondary btn-sm" id="btn-back-builder">Edit Funnel</button>
+          </div>
+        </div>
+        <div id="live-funnel-mount"></div>
+      </section>
+
+      <!-- VIEW 3: OUTBOUND B2B LEAD FINDER -->
+      <section id="view-finder" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>B2B Lead Finder (Any Category & Location)</h1>
+            <p>Search live public business directories for any niche and city, filter by contact info, save prospects to your CRM, or export CSV.</p>
+          </div>
+          <div class="row-inline">
+            <button class="btn btn-secondary" id="btn-export-finder" disabled>Export Search Results (CSV)</button>
+            <button class="btn btn-primary" id="btn-save-all-finder" disabled>Save All to CRM</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+          <form id="finder-form" class="row-inline">
+            <div style="flex: 1.4; min-width: 220px;">
+              <label for="finder-category" class="muted" style="display:block; font-weight:600; margin-bottom:4px;">Business Category</label>
+              <input type="text" id="finder-category" placeholder="e.g. Dentist, Plumber, Coffee Shop, Real Estate, Gym..." value="Coffee Shop" required />
+            </div>
+            <div style="flex: 1.4; min-width: 220px;">
+              <label for="finder-location" class="muted" style="display:block; font-weight:600; margin-bottom:4px;">City / Region</label>
+              <input type="text" id="finder-location" placeholder="e.g. Austin, TX or London, UK" value="Austin, TX" required />
+            </div>
+            <div style="align-self: flex-end;">
+              <button type="submit" class="btn btn-primary" id="btn-finder-search" style="height: 41px;">Find Leads</button>
+            </div>
+          </form>
+
+          <div class="chip-list" style="margin-top: 12px; margin-bottom: 0;">
+            <span class="muted" style="align-self: center; font-weight: 600;">Popular searches:</span>
+            <button type="button" class="chip finder-quick" data-cat="Dentist" data-loc="Chicago, IL">Dentists • Chicago</button>
+            <button type="button" class="chip finder-quick" data-cat="Plumber" data-loc="Phoenix, AZ">Plumbers • Phoenix</button>
+            <button type="button" class="chip finder-quick" data-cat="Coffee Shop" data-loc="Seattle, WA">Coffee Shops • Seattle</button>
+            <button type="button" class="chip finder-quick" data-cat="Real Estate" data-loc="Miami, FL">Real Estate • Miami</button>
+            <button type="button" class="chip finder-quick" data-cat="Gym" data-loc="Denver, CO">Gyms • Denver</button>
+          </div>
+        </div>
+
+        <div id="finder-status-banner" class="status-banner info hidden"></div>
+
+        <div class="row-inline" style="justify-content: space-between; margin-bottom: 12px;">
+          <div class="row-inline">
+            <label class="row-inline" style="gap: 6px; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="filter-has-phone" /> Has Phone
+            </label>
+            <label class="row-inline" style="gap: 6px; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="filter-has-website" /> Has Website
+            </label>
+            <label class="row-inline" style="gap: 6px; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="filter-no-website" /> Missing Website (Agency Opportunity)
+            </label>
+          </div>
+          <div class="muted" id="finder-result-count">Run a search to discover prospects.</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Business</th>
+                <th>Category Tag</th>
+                <th>Phone</th>
+                <th>Website / Email</th>
+                <th>Address</th>
+                <th>Score</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="finder-tbody">
+              <tr>
+                <td colspan="7" class="muted" style="text-align: center; padding: 32px;">
+                  Enter any category and city above and click <strong>Find Leads</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: LEADS CRM & EXPORT -->
+      <section id="view-crm" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Leads CRM & Pipeline</h1>
+            <p>All inbound funnel submissions and saved outbound B2B prospects in one unified workspace.</p>
+          </div>
+          <div class="row-inline">
+            <button class="btn btn-secondary" id="btn-export-crm">Export Filtered Leads (CSV)</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 18px;">
+          <div class="row-inline">
+            <input type="text" id="crm-search" placeholder="Search by name, email, phone, company, or notes..." style="flex: 2; min-width: 220px;" />
+            <select id="crm-source-filter" style="flex: 1; min-width: 150px;">
+              <option value="all">All Sources</option>
+              <option value="Inbound Funnel">Inbound Funnel</option>
+              <option value="Outbound Finder">Outbound Finder</option>
+            </select>
+            <select id="crm-status-filter" style="flex: 1; min-width: 150px;">
+              <option value="all">All Statuses</option>
+              <option value="New">New</option>
+              <option value="Contacted">Contacted</option>
+              <option value="Qualified">Qualified</option>
+              <option value="Converted">Converted</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lead / Business</th>
+                <th>Category & Source</th>
+                <th>Contact</th>
+                <th>Qualification / Notes</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="crm-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+

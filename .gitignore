@@ -1,0 +1,9 @@
+﻿node_modules/
+server/dist/
+.env
+.env.*
+!.env.example
+data/
+legacy-backup/
+*.log
+

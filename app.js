@@ -1,0 +1,700 @@
+import { generateFunnelForCategory } from './presets.js';
+import { store, calculateLeadScore, exportRowsToCsv } from './store.js';
+import { searchBusinesses } from './finder.js';
+
+const uiState = {
+  activeTab: 'builder',
+  activeFunnelId: null,
+  finderResults: [],
+  finderMeta: null,
+  savedFinderIds: new Set()
+};
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+// ==========================================
+// NAVIGATION & KPI STATS
+// ==========================================
+
+function switchTab(tabName) {
+  uiState.activeTab = tabName;
+  document.querySelectorAll('.nav-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.view-pane').forEach((pane) => {
+    pane.classList.toggle('hidden', pane.id !== `view-${tabName}`);
+  });
+
+  if (tabName === 'live') {
+    renderLiveFunnelView();
+  } else if (tabName === 'crm') {
+    renderCrmTable();
+  }
+}
+
+function updateStats() {
+  const leads = store.getLeads();
+  const funnels = store.getFunnels();
+  const inbound = leads.filter((l) => l.source === 'Inbound Funnel').length;
+  const outbound = leads.filter((l) => l.source === 'Outbound Finder').length;
+
+  document.getElementById('stat-total').textContent = leads.length;
+  document.getElementById('stat-inbound').textContent = inbound;
+  document.getElementById('stat-outbound').textContent = outbound;
+  document.getElementById('stat-funnels').textContent = funnels.length;
+  document.getElementById('crm-count').textContent = leads.length;
+}
+
+// ==========================================
+// INBOUND FUNNEL BUILDER + INTERACTIVE RUNNER
+// ==========================================
+
+function renderFunnelChips() {
+  const chipsEl = document.getElementById('funnel-chips');
+  const funnels = store.getFunnels();
+  chipsEl.innerHTML = funnels
+    .map(
+      (f) => `
+      <button type="button" class="chip ${f.id === uiState.activeFunnelId ? 'active' : ''}" data-funnel-id="${escapeHtml(f.id)}">
+        ${escapeHtml(f.category)}
+      </button>`
+    )
+    .join('');
+
+  chipsEl.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      uiState.activeFunnelId = chip.dataset.funnelId;
+      syncEditorWithActiveFunnel();
+    });
+  });
+
+  // Also keep Live Funnel selector synced
+  const liveSelect = document.getElementById('live-funnel-select');
+  liveSelect.innerHTML = funnels
+    .map((f) => `<option value="${escapeHtml(f.id)}" ${f.id === uiState.activeFunnelId ? 'selected' : ''}>${escapeHtml(f.category)} (${escapeHtml(f.brandName)})</option>`)
+    .join('');
+}
+
+function syncEditorWithActiveFunnel() {
+  const funnel = store.getFunnelById(uiState.activeFunnelId);
+  uiState.activeFunnelId = funnel.id;
+
+  document.getElementById('edit-category').value = funnel.category;
+  document.getElementById('edit-brand').value = funnel.brandName;
+  document.getElementById('edit-offer').value = funnel.offerBadge;
+  document.getElementById('edit-headline').value = funnel.headline;
+  document.getElementById('edit-subheadline').value = funnel.subheadline;
+  document.getElementById('edit-cta').value = funnel.ctaText;
+  document.getElementById('edit-color').value = funnel.accentColor || '#2563eb';
+  document.getElementById('edit-webhook').value = funnel.webhookUrl || '';
+
+  const qContainer = document.getElementById('questions-editor');
+  qContainer.innerHTML = funnel.questions
+    .map(
+      (q, idx) => `
+      <div class="question-editor-box" data-q-idx="${idx}">
+        <label style="font-size:0.78rem;">Step ${idx + 1} Question</label>
+        <input type="text" class="q-label-input" value="${escapeHtml(q.label)}" style="margin-bottom:8px;" />
+        <label style="font-size:0.75rem;">Options (comma-separated)</label>
+        <input type="text" class="q-options-input" value="${escapeHtml(q.options.join(', '))}" />
+      </div>`
+    )
+    .join('');
+
+  const shareUrl = `${window.location.origin}${window.location.pathname}#funnel/${encodeURIComponent(funnel.slug)}`;
+  document.getElementById('embed-code-box').textContent = `<iframe src="${shareUrl}" width="100%" height="620" style="border:none;border-radius:14px;"></iframe>`;
+
+  renderFunnelChips();
+  mountInteractiveFunnel(document.getElementById('builder-preview-mount'), funnel, false);
+}
+
+function mountInteractiveFunnel(container, funnel, standalone = false) {
+  let currentStep = 0; // 0..questions.length-1 = quiz, questions.length = contact form, +1 = thank you
+  const answers = new Array(funnel.questions.length).fill('');
+  const totalSteps = funnel.questions.length + 1;
+
+  function render() {
+    const accent = funnel.accentColor || '#2563eb';
+    const pct = Math.min(100, Math.round(((currentStep + 1) / totalSteps) * 100));
+
+    if (currentStep < funnel.questions.length) {
+      const q = funnel.questions[currentStep];
+      container.innerHTML = `
+        <div class="funnel-stage ${standalone ? 'standalone' : ''}">
+          <div class="funnel-brand">
+            <span>${escapeHtml(funnel.brandName)}</span>
+            <span>Step ${currentStep + 1} of ${totalSteps}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%; background:${escapeHtml(accent)};"></div>
+          </div>
+          <div class="offer-pill" style="background:${escapeHtml(accent)}18; color:${escapeHtml(accent)};">
+            ${escapeHtml(funnel.offerBadge)}
+          </div>
+          <h2 class="funnel-headline">${escapeHtml(funnel.headline)}</h2>
+          <p class="funnel-sub">${escapeHtml(funnel.subheadline)}</p>
+
+          <div style="font-weight:700; margin-bottom:12px; font-size:1rem;">${escapeHtml(q.label)}</div>
+          <div>
+            ${q.options
+              .map(
+                (opt) => `
+              <button type="button" class="quiz-option ${answers[currentStep] === opt ? 'selected' : ''}" data-opt="${escapeHtml(opt)}">
+                <span>${escapeHtml(opt)}</span>
+                <span>→</span>
+              </button>`
+              )
+              .join('')}
+          </div>
+          ${
+            currentStep > 0
+              ? `<button type="button" class="btn btn-secondary btn-sm" id="funnel-prev-btn" style="margin-top:8px;">← Back</button>`
+              : ''
+          }
+        </div>
+      `;
+
+      container.querySelectorAll('.quiz-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          answers[currentStep] = btn.dataset.opt;
+          currentStep += 1;
+          render();
+        });
+      });
+      const prevBtn = container.querySelector('#funnel-prev-btn');
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          currentStep = Math.max(0, currentStep - 1);
+          render();
+        });
+      }
+      return;
+    }
+
+    if (currentStep === funnel.questions.length) {
+      container.innerHTML = `
+        <div class="funnel-stage ${standalone ? 'standalone' : ''}">
+          <div class="funnel-brand">
+            <span>${escapeHtml(funnel.brandName)}</span>
+            <span>Final Step</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:100%; background:${escapeHtml(accent)};"></div>
+          </div>
+          <div class="offer-pill" style="background:${escapeHtml(accent)}18; color:${escapeHtml(accent)};">
+            Almost Done — Unlock Your Custom Result
+          </div>
+          <h2 class="funnel-headline" style="font-size:1.35rem;">Where should we send your ${escapeHtml(funnel.category)} plan?</h2>
+          <p class="funnel-sub" style="margin-bottom:14px;">Selected: ${answers.filter(Boolean).map(escapeHtml).join(' • ')}</p>
+
+          <form id="funnel-capture-form">
+            <div class="row-2">
+              <div class="field">
+                <label>Full Name *</label>
+                <input type="text" name="name" placeholder="Alex Rivera" required />
+              </div>
+              <div class="field">
+                <label>Work or Personal Email *</label>
+                <input type="email" name="email" placeholder="alex@company.com" required />
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>Phone Number *</label>
+                <input type="tel" name="phone" placeholder="(555) 123-4567" required />
+              </div>
+              <div class="field">
+                <label>Company / City (optional)</label>
+                <input type="text" name="company" placeholder="Acme Co. / Austin, TX" />
+              </div>
+            </div>
+            <div class="row-inline" style="justify-content: space-between; margin-top: 8px;">
+              <button type="button" class="btn btn-secondary" id="funnel-back-last">← Back</button>
+              <button type="submit" class="btn btn-primary" style="background:${escapeHtml(accent)};">
+                ${escapeHtml(funnel.ctaText || 'Submit Request')}
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      container.querySelector('#funnel-back-last').addEventListener('click', () => {
+        currentStep = funnel.questions.length - 1;
+        render();
+      });
+
+      container.querySelector('#funnel-capture-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const name = String(fd.get('name') || '').trim();
+        const email = String(fd.get('email') || '').trim();
+        const phone = String(fd.get('phone') || '').trim();
+        const company = String(fd.get('company') || '').trim();
+
+        const score = calculateLeadScore({ email, phone, answers });
+        await store.addLead({
+          source: 'Inbound Funnel',
+          category: funnel.category,
+          name,
+          email,
+          phone,
+          company,
+          status: score >= 85 ? 'Qualified' : 'New',
+          score,
+          notes: answers.filter(Boolean).join(' • '),
+          webhookUrl: funnel.webhookUrl
+        });
+
+        updateStats();
+        showToast(`Lead captured for ${funnel.category} (Score: ${score})`);
+        currentStep += 1;
+        render();
+      });
+      return;
+    }
+
+    // Thank you state
+    container.innerHTML = `
+      <div class="funnel-stage ${standalone ? 'standalone' : ''}" style="text-align:center; padding-top:36px; padding-bottom:36px;">
+        <div class="offer-pill" style="background:var(--success-soft); color:var(--success);">
+          Request Confirmed
+        </div>
+        <h2 class="funnel-headline">Thank You! Your ${escapeHtml(funnel.category)} Plan Is Ready.</h2>
+        <p class="funnel-sub">A specialist from <strong>${escapeHtml(funnel.brandName)}</strong> has received your answers and will reach out shortly.</p>
+        <div class="row-inline" style="justify-content:center;">
+          <button type="button" class="btn btn-secondary" id="funnel-restart-btn">Start Another Submission</button>
+          <button type="button" class="btn btn-primary" id="funnel-view-crm-btn">View Lead in CRM</button>
+        </div>
+      </div>
+    `;
+
+    container.querySelector('#funnel-restart-btn').addEventListener('click', () => {
+      answers.fill('');
+      currentStep = 0;
+      render();
+    });
+    container.querySelector('#funnel-view-crm-btn').addEventListener('click', () => {
+      switchTab('crm');
+    });
+  }
+
+  render();
+}
+
+function renderLiveFunnelView() {
+  const funnel = store.getFunnelById(uiState.activeFunnelId);
+  mountInteractiveFunnel(document.getElementById('live-funnel-mount'), funnel, true);
+}
+
+// ==========================================
+// OUTBOUND B2B LEAD FINDER
+// ==========================================
+
+function getFilteredFinderResults() {
+  const needPhone = document.getElementById('filter-has-phone').checked;
+  const needWeb = document.getElementById('filter-has-website').checked;
+  const noWeb = document.getElementById('filter-no-website').checked;
+
+  return uiState.finderResults.filter((item) => {
+    if (needPhone && !item.phone) return false;
+    if (needWeb && !item.website) return false;
+    if (noWeb && item.website) return false;
+    return true;
+  });
+}
+
+function renderFinderTable() {
+  const tbody = document.getElementById('finder-tbody');
+  const filtered = getFilteredFinderResults();
+  const countEl = document.getElementById('finder-result-count');
+
+  document.getElementById('btn-export-finder').disabled = filtered.length === 0;
+  document.getElementById('btn-save-all-finder').disabled = filtered.length === 0;
+
+  if (uiState.finderResults.length === 0) {
+    countEl.textContent = 'No businesses found yet.';
+    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:28px;">No results to display. Try another category or city.</td></tr>`;
+    return;
+  }
+
+  countEl.textContent = `Showing ${filtered.length} of ${uiState.finderResults.length} businesses`;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:28px;">No businesses match the selected filters.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((item) => {
+      const saved = uiState.savedFinderIds.has(item.id);
+      return `
+        <tr>
+          <td>
+            <div style="font-weight:700;">${escapeHtml(item.name)}</div>
+            <div class="muted" style="font-size:0.75rem;">${item.isLive ? 'Live Directory' : 'Sample Preview'}</div>
+          </td>
+          <td><span class="pill pill-slate">${escapeHtml(item.tag)}</span></td>
+          <td>${item.phone ? escapeHtml(item.phone) : '<span class="muted">—</span>'}</td>
+          <td>
+            ${
+              item.website
+                ? `<div><a href="${escapeHtml(item.website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.website.replace(/^https?:\/\//, ''))}</a></div>`
+                : '<span class="pill pill-amber">No Website</span>'
+            }
+            ${item.email ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(item.email)}</div>` : ''}
+          </td>
+          <td style="max-width:220px;">${escapeHtml(item.address)}</td>
+          <td><span class="pill ${item.score >= 85 ? 'pill-green' : 'pill-blue'}">${item.score}</span></td>
+          <td>
+            <button type="button" class="btn btn-sm ${saved ? 'btn-secondary' : 'btn-primary'} btn-save-prospect" data-id="${escapeHtml(item.id)}" ${saved ? 'disabled' : ''}>
+              ${saved ? 'Saved ✓' : 'Save to CRM'}
+            </button>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  tbody.querySelectorAll('.btn-save-prospect').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const item = uiState.finderResults.find((r) => r.id === btn.dataset.id);
+      if (!item || uiState.savedFinderIds.has(item.id)) return;
+      await saveProspectToCrm(item);
+      renderFinderTable();
+      showToast(`Saved "${item.name}" to CRM`);
+    });
+  });
+}
+
+async function saveProspectToCrm(item) {
+  uiState.savedFinderIds.add(item.id);
+  await store.addLead({
+    source: 'Outbound Finder',
+    category: item.category,
+    name: item.name,
+    email: item.email,
+    phone: item.phone,
+    company: item.name,
+    website: item.website,
+    address: item.address,
+    status: 'New',
+    score: item.score,
+    notes: `${item.isLive ? 'Live OpenStreetMap listing' : 'Sample listing'} • Tag: ${item.tag}`
+  });
+  updateStats();
+}
+
+async function runFinderSearch(category, location) {
+  const searchBtn = document.getElementById('btn-finder-search');
+  const banner = document.getElementById('finder-status-banner');
+  searchBtn.disabled = true;
+  searchBtn.textContent = 'Searching...';
+  banner.className = 'status-banner info';
+  banner.textContent = `Querying OpenStreetMap directory for "${category}" in "${location}"...`;
+  banner.classList.remove('hidden');
+
+  const response = await searchBusinesses(category, location);
+  uiState.finderResults = response.results;
+  uiState.finderMeta = response;
+
+  if (response.mode === 'live') {
+    banner.className = 'status-banner ok';
+    banner.textContent = `Live OpenStreetMap Data: Found ${response.results.length} "${category}" businesses near ${response.resolvedLocation}.`;
+  } else if (response.mode === 'empty-live') {
+    banner.className = 'status-banner warn';
+    banner.textContent = `No exact OpenStreetMap tags matched "${category}" in ${response.resolvedLocation}. Showing sample prospects so you can test the CRM & CSV export workflow.`;
+  } else {
+    banner.className = 'status-banner warn';
+    banner.textContent = `Live directory unreachable (${response.error}). Showing sample prospects for "${category}" in "${location}".`;
+  }
+
+  searchBtn.disabled = false;
+  searchBtn.textContent = 'Find Leads';
+  renderFinderTable();
+}
+
+// ==========================================
+// LEADS CRM & EXPORT
+// ==========================================
+
+function getFilteredCrmLeads() {
+  const q = document.getElementById('crm-search').value.trim().toLowerCase();
+  const source = document.getElementById('crm-source-filter').value;
+  const status = document.getElementById('crm-status-filter').value;
+
+  return store.getLeads().filter((l) => {
+    if (source !== 'all' && l.source !== source) return false;
+    if (status !== 'all' && l.status !== status) return false;
+    if (q) {
+      const hay = `${l.name} ${l.category} ${l.email} ${l.phone} ${l.company} ${l.address} ${l.notes}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderCrmTable() {
+  const tbody = document.getElementById('crm-tbody');
+  const leads = getFilteredCrmLeads();
+
+  if (leads.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:30px;">No leads match your current filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = leads
+    .map((l) => {
+      const sourcePill = l.source === 'Inbound Funnel' ? 'pill-blue' : 'pill-green';
+      return `
+        <tr>
+          <td>
+            <div style="font-weight:700;">${escapeHtml(l.name)}</div>
+            ${l.company && l.company !== l.name ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(l.company)}</div>` : ''}
+            ${l.address ? `<div class="muted" style="font-size:0.75rem;">${escapeHtml(l.address)}</div>` : ''}
+          </td>
+          <td>
+            <div style="font-weight:600; margin-bottom:4px;">${escapeHtml(l.category)}</div>
+            <span class="pill ${sourcePill}">${escapeHtml(l.source)}</span>
+          </td>
+          <td>
+            ${l.email ? `<div>${escapeHtml(l.email)}</div>` : ''}
+            ${l.phone ? `<div>${escapeHtml(l.phone)}</div>` : ''}
+            ${l.website ? `<div><a href="${escapeHtml(l.website)}" target="_blank" rel="noopener noreferrer">Website</a></div>` : ''}
+            ${!l.email && !l.phone && !l.website ? '<span class="muted">No contact info</span>' : ''}
+          </td>
+          <td style="max-width:250px;">
+            <div class="muted" style="font-size:0.82rem;">${escapeHtml(l.notes || '—')}</div>
+          </td>
+          <td><span class="pill ${l.score >= 85 ? 'pill-green' : 'pill-blue'}">${l.score}</span></td>
+          <td>
+            <select class="crm-status-select" data-id="${escapeHtml(l.id)}" style="padding:5px 8px; font-size:0.82rem; width:auto;">
+              ${['New', 'Contacted', 'Qualified', 'Converted']
+                .map((st) => `<option value="${st}" ${l.status === st ? 'selected' : ''}>${st}</option>`)
+                .join('')}
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn btn-secondary btn-sm crm-delete-btn" data-id="${escapeHtml(l.id)}">Remove</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  tbody.querySelectorAll('.crm-status-select').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      await store.updateLeadStatus(sel.dataset.id, sel.value);
+      showToast(`Status updated to ${sel.value}`);
+    });
+  });
+
+  tbody.querySelectorAll('.crm-delete-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await store.deleteLead(btn.dataset.id);
+      updateStats();
+      renderCrmTable();
+      showToast('Lead removed');
+    });
+  });
+}
+
+// ==========================================
+// BOOTSTRAP & EVENT WIRING
+// ==========================================
+
+async function bootstrap() {
+  await store.init();
+  const funnels = store.getFunnels();
+  uiState.activeFunnelId = funnels[0].id;
+
+  // Handle shareable hash links like #funnel/home-services
+  if (window.location.hash.startsWith('#funnel/')) {
+    const slug = decodeURIComponent(window.location.hash.slice('#funnel/'.length));
+    const found = store.getFunnelBySlug(slug);
+    if (found) {
+      uiState.activeFunnelId = found.id;
+      syncEditorWithActiveFunnel();
+      updateStats();
+      switchTab('live');
+    }
+  }
+
+  // Nav tabs
+  document.querySelectorAll('.nav-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Quick category generator
+  document.getElementById('quick-generate-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cat = document.getElementById('quick-category-input').value.trim();
+    const brand = document.getElementById('quick-brand-input').value.trim();
+    if (!cat) return;
+
+    const funnel = generateFunnelForCategory(cat, { brandName: brand || undefined });
+    await store.saveFunnel(funnel);
+    uiState.activeFunnelId = funnel.id;
+    document.getElementById('quick-category-input').value = '';
+    document.getElementById('quick-brand-input').value = '';
+    syncEditorWithActiveFunnel();
+    updateStats();
+    showToast(`Generated "${funnel.category}" lead funnel!`);
+  });
+
+  // Funnel editor save
+  document.getElementById('funnel-editor-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const current = store.getFunnelById(uiState.activeFunnelId);
+    const updatedQuestions = [];
+    document.querySelectorAll('#questions-editor .question-editor-box').forEach((box, idx) => {
+      const label = box.querySelector('.q-label-input').value.trim() || `Question ${idx + 1}`;
+      const options = box
+        .querySelector('.q-options-input')
+        .value.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      updatedQuestions.push({
+        id: current.questions[idx]?.id || `q${idx + 1}`,
+        label,
+        type: 'choice',
+        options: options.length > 0 ? options : ['Option A', 'Option B']
+      });
+    });
+
+    const updated = {
+      ...current,
+      category: document.getElementById('edit-category').value.trim(),
+      brandName: document.getElementById('edit-brand').value.trim(),
+      offerBadge: document.getElementById('edit-offer').value.trim(),
+      headline: document.getElementById('edit-headline').value.trim(),
+      subheadline: document.getElementById('edit-subheadline').value.trim(),
+      ctaText: document.getElementById('edit-cta').value.trim(),
+      accentColor: document.getElementById('edit-color').value,
+      webhookUrl: document.getElementById('edit-webhook').value.trim(),
+      questions: updatedQuestions
+    };
+
+    await store.saveFunnel(updated);
+    syncEditorWithActiveFunnel();
+    showToast('Funnel updated and live!');
+  });
+
+  document.getElementById('btn-delete-funnel').addEventListener('click', async () => {
+    const ok = await store.deleteFunnel(uiState.activeFunnelId);
+    if (!ok) {
+      showToast('Keep at least one active funnel.');
+      return;
+    }
+    uiState.activeFunnelId = store.getFunnels()[0].id;
+    syncEditorWithActiveFunnel();
+    updateStats();
+    showToast('Funnel deleted');
+  });
+
+  document.getElementById('btn-open-live').addEventListener('click', () => switchTab('live'));
+  document.getElementById('btn-back-builder').addEventListener('click', () => switchTab('builder'));
+
+  document.getElementById('live-funnel-select').addEventListener('change', (e) => {
+    uiState.activeFunnelId = e.target.value;
+    syncEditorWithActiveFunnel();
+    renderLiveFunnelView();
+  });
+
+  document.getElementById('btn-copy-share').addEventListener('click', async () => {
+    const funnel = store.getFunnelById(uiState.activeFunnelId);
+    const shareUrl = `${window.location.origin}${window.location.pathname}#funnel/${encodeURIComponent(funnel.slug)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Shareable funnel link copied!');
+    } catch {
+      showToast(`Share URL: ${shareUrl}`);
+    }
+  });
+
+  // B2B Lead Finder events
+  document.getElementById('finder-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const cat = document.getElementById('finder-category').value;
+    const loc = document.getElementById('finder-location').value;
+    runFinderSearch(cat, loc);
+  });
+
+  document.querySelectorAll('.finder-quick').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('finder-category').value = btn.dataset.cat;
+      document.getElementById('finder-location').value = btn.dataset.loc;
+      runFinderSearch(btn.dataset.cat, btn.dataset.loc);
+    });
+  });
+
+  ['filter-has-phone', 'filter-has-website', 'filter-no-website'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', renderFinderTable);
+  });
+
+  document.getElementById('btn-save-all-finder').addEventListener('click', async () => {
+    const filtered = getFilteredFinderResults();
+    let added = 0;
+    for (const item of filtered) {
+      if (!uiState.savedFinderIds.has(item.id)) {
+        await saveProspectToCrm(item);
+        added += 1;
+      }
+    }
+    renderFinderTable();
+    showToast(`Saved ${added} prospects to CRM`);
+  });
+
+  document.getElementById('btn-export-finder').addEventListener('click', () => {
+    const filtered = getFilteredFinderResults();
+    const rows = filtered.map((item) => ({
+      name: item.name,
+      category: item.category,
+      source: 'Outbound Finder',
+      status: 'New',
+      score: item.score,
+      email: item.email,
+      phone: item.phone,
+      company: item.name,
+      website: item.website,
+      address: item.address,
+      notes: item.tag,
+      createdAt: new Date().toISOString()
+    }));
+    exportRowsToCsv('b2b-prospects.csv', rows);
+    showToast(`Exported ${rows.length} prospects to CSV`);
+  });
+
+  // CRM events
+  ['crm-search', 'crm-source-filter', 'crm-status-filter'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderCrmTable);
+    document.getElementById(id).addEventListener('change', renderCrmTable);
+  });
+
+  document.getElementById('btn-export-crm').addEventListener('click', () => {
+    const leads = getFilteredCrmLeads();
+    exportRowsToCsv('leadpulse-crm-leads.csv', leads);
+    showToast(`Exported ${leads.length} CRM leads to CSV`);
+  });
+
+  syncEditorWithActiveFunnel();
+  updateStats();
+  renderCrmTable();
+}
+
+bootstrap();
+
