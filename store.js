@@ -45,13 +45,41 @@ class LeadStore {
       activeFunnelId: DEFAULT_PRESETS[0].id
     };
     this.serverAvailable = false;
+    this.session = null;
+  }
+
+  async fetchSession() {
+    if (!window.location.protocol.startsWith('http')) return null;
+    try {
+      const res = await fetch('/api/auth/me', {
+        cache: 'no-store',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        this.session = await res.json();
+        this.serverAvailable = true;
+        return this.session;
+      }
+      if (res.status === 401) {
+        this.session = null;
+        this.serverAvailable = false;
+      }
+    } catch {
+      this.session = null;
+      this.serverAvailable = false;
+    }
+    return null;
   }
 
   async init() {
-    // Check if running against local PowerShell API server
+    // Check if running against the Node.js + PostgreSQL API server with an active session
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('/api/state', { cache: 'no-store' });
+        await this.fetchSession();
+        const res = await fetch('/api/state', {
+          cache: 'no-store',
+          credentials: 'include',
+        });
         if (res.ok) {
           const data = await res.json();
           if (data && Array.isArray(data.funnels) && Array.isArray(data.leads)) {
@@ -60,9 +88,19 @@ class LeadStore {
             this._saveLocal();
             return this.state;
           }
+        } else if (res.status === 404 && this.session) {
+          // Authenticated workspace has no saved rows yet — seed defaults into DB on first save
+          this.serverAvailable = true;
+          this.state = {
+            funnels: [...DEFAULT_PRESETS],
+            leads: [...INITIAL_LEADS],
+            activeFunnelId: DEFAULT_PRESETS[0].id,
+          };
+          await this.persist();
+          return this.state;
         }
       } catch {
-        // Fall back to localStorage cleanly
+        // Fall back to localStorage cleanly when offline
       }
     }
 
@@ -97,6 +135,7 @@ class LeadStore {
         await fetch('/api/state', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify(this.state)
         });
       } catch {

@@ -26,6 +26,11 @@
             4. Leads CRM <span class="badge-count" id="crm-count">0</span>
           </button>
         </nav>
+
+        <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
+          <span class="ws-dot" id="ws-status-dot" aria-hidden="true"></span>
+          <span id="ws-trigger-label">Sign In</span>
+        </button>
       </div>
     </header>
 
@@ -299,6 +304,92 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Auth & Workspace Switcher Modal (Step 1) -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="auth-modal-title" style="margin:0;font-size:1.12rem;">Account &amp; Workspace</h2>
+          <p class="muted" style="margin:2px 0 0;">Sign in to sync this workspace with PostgreSQL + RLS.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-auth-modal" aria-label="Close">✕</button>
+      </div>
+
+      <div id="auth-error-banner" class="status-banner warn hidden" style="margin-top:12px;"></div>
+
+      <!-- Signed-out view -->
+      <div id="auth-signed-out-pane">
+        <div class="nav-tabs" style="margin:14px 0;">
+          <button type="button" class="nav-tab active" id="auth-mode-login" style="flex:1;justify-content:center;">Sign In</button>
+          <button type="button" class="nav-tab" id="auth-mode-signup" style="flex:1;justify-content:center;">Create Account</button>
+        </div>
+
+        <form id="auth-login-form">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" autocomplete="current-password" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+        </form>
+
+        <form id="auth-signup-form" class="hidden">
+          <div class="row-2">
+            <div class="field">
+              <label for="signup-name">Full Name</label>
+              <input type="text" id="signup-name" required />
+            </div>
+            <div class="field">
+              <label for="signup-workspace">Workspace Name</label>
+              <input type="text" id="signup-workspace" placeholder="Acme Marketing" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input type="email" id="signup-email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="signup-password">Password (min 8 chars)</label>
+            <input type="password" id="signup-password" minlength="8" autocomplete="new-password" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Create Account &amp; Workspace</button>
+        </form>
+      </div>
+
+      <!-- Signed-in view -->
+      <div id="auth-signed-in-pane" class="hidden" style="margin-top:14px;">
+        <div class="status-banner ok" style="margin-bottom:14px;">
+          <div>
+            <div style="font-weight:700;" id="signed-in-user-email"></div>
+            <div style="font-size:0.78rem;">Active role: <strong id="signed-in-user-role"></strong></div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-logout">Sign Out</button>
+        </div>
+
+        <div class="field">
+          <label for="workspace-switch-select">Switch Workspace</label>
+          <div class="row-inline">
+            <select id="workspace-switch-select" style="flex:1;"></select>
+            <button type="button" class="btn btn-secondary" id="btn-switch-workspace">Switch</button>
+          </div>
+        </div>
+
+        <form id="create-workspace-form" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="new-workspace-name">Create New Workspace</label>
+            <div class="row-inline">
+              <input type="text" id="new-workspace-name" placeholder="Client Sub-Account Name" style="flex:1;" required />
+              <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast"></div>

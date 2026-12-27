@@ -1,0 +1,42 @@
+{
+  "name": "leadpulse",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "LeadPulse multi-tenant SaaS backend (Step 1 of 18) preserving the existing 4-tab LeadPulse UI.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch server/src/index.ts",
+    "start": "node server/dist/index.js",
+    "worker": "node server/dist/worker.js",
+    "worker:dev": "tsx watch server/src/worker.ts",
+    "db:migrate": "tsx server/src/db/migrate.ts",
+    "migrate:legacy": "node scripts/migrate-legacy-leadpulse.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:unit": "tsx --test tests/step1-unit.test.ts",
+    "test:rls": "tsx --test tests/rls-isolation.test.ts",
+    "test": "npm.cmd run test:unit && npm.cmd run test:rls"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.777.0",
+    "@aws-sdk/s3-request-presigner": "^3.777.0",
+    "bullmq": "^5.45.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.40.1",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.5.0",
+    "pg": "^8.14.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "drizzle-kit": "^0.30.5",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

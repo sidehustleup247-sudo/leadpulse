@@ -1,0 +1,1129 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { getEnv } from './env.js';
+import {
+  encryptSecret,
+  generateApiKey,
+  generateOpaqueToken,
+  hashPassword,
+  sha256Hex,
+  verifyPassword,
+} from './crypto.js';
+import { checkDbHealth, getSystemDb, withTenantDb } from './db/index.js';
+import {
+  agencies,
+  apiKeys,
+  auditLogs,
+  jobs,
+  legacyFunnels,
+  legacyLeads,
+  mediaAssets,
+  sessions,
+  users,
+  webhookEndpoints,
+  workspaceMemberships,
+  workspaces,
+} from './db/schema.js';
+import { checkRedisHealth, createRedisRateLimiter } from './redis.js';
+import { enqueueWorkspaceJob } from './queue.js';
+import {
+  buildPrivateObjectKey,
+  createPresignedDownloadUrl,
+  createPresignedUploadUrl,
+} from './storage.js';
+import { requireAuth, requireRole, SESSION_COOKIE_NAME } from './middleware/auth.js';
+import {
+  createApiKeySchema,
+  createWebhookSchema,
+  createWorkspaceSchema,
+  enqueueJobSchema,
+  legacyStateSchema,
+  loginSchema,
+  mediaUploadRequestSchema,
+  signupSchema,
+  slugify,
+  switchWorkspaceSchema,
+} from './validation.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_ROOT = path.resolve(__dirname, '../..');
+
+const ALLOWED_STATIC_FILES: Record<string, string> = {
+  '/': 'index.html',
+  '/index.html': 'index.html',
+  '/styles.css': 'styles.css',
+  '/app.js': 'app.js',
+  '/finder.js': 'finder.js',
+  '/presets.js': 'presets.js',
+  '/store.js': 'store.js',
+};
+
+const MIME_BY_EXT: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+};
+
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+
+function setSessionCookie(res: Response, rawToken: string) {
+  const env = getEnv();
+  res.cookie(SESSION_COOKIE_NAME, rawToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.COOKIE_SECURE,
+    path: '/',
+    maxAge: SESSION_TTL_MS,
+  });
+}
+
+function clearSessionCookie(res: Response) {
+  const env = getEnv();
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.COOKIE_SECURE,
+    path: '/',
+  });
+}
+
+async function writeAuditLog(params: {
+  userId: string;
+  workspaceId: string;
+  action: string;
+  entityType: string;
+  entityId?: string;
+  metadata?: Record<string, unknown>;
+  ip?: string;
+}) {
+  await withTenantDb(
+    { userId: params.userId, workspaceId: params.workspaceId },
+    async (tx) => {
+      await tx.insert(auditLogs).values({
+        workspaceId: params.workspaceId,
+        actorUserId: params.userId,
+        action: params.action,
+        entityType: params.entityType,
+        entityId: params.entityId ?? null,
+        metadataJson: params.metadata ?? {},
+        ipAddress: params.ip ?? null,
+      });
+    }
+  );
+}
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: [
+            "'self'",
+            'https://nominatim.openstreetmap.org',
+            'https://overpass-api.de',
+          ],
+          frameSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+    })
+  );
+
+  app.use(express.json({ limit: '2mb' }));
+  app.use(cookieParser());
+
+  const authRateLimit = createRedisRateLimiter({
+    keyPrefix: 'auth',
+    limit: 20,
+    windowSeconds: 60,
+  });
+  const apiRateLimit = createRedisRateLimiter({
+    keyPrefix: 'api',
+    limit: 120,
+    windowSeconds: 60,
+  });
+
+  // Health check (DB + Redis)
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    const [dbOk, redisOk] = await Promise.all([checkDbHealth(), checkRedisHealth()]);
+    const healthy = dbOk && redisOk;
+    res.status(healthy ? 200 : 503).json({
+      ok: healthy,
+      postgres: dbOk ? 'ok' : 'down',
+      redis: redisOk ? 'ok' : 'down',
+    });
+  });
+
+  // ==========================================
+  // AUTHENTICATION (Real DB + scrypt + revocable sessions)
+  // ==========================================
+
+  app.post('/api/auth/signup', authRateLimit, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = signupSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid signup input.' });
+        return;
+      }
+      const { email, password, fullName, workspaceName, agencyName } = parsed.data;
+      const sysDb = getSystemDb();
+
+      const existing = await sysDb
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+      if (existing.length > 0) {
+        res.status(409).json({ error: 'An account with this email already exists.' });
+        return;
+      }
+
+      const uniqueSuffix = generateOpaqueToken(4).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+      const created = await sysDb.transaction(async (tx) => {
+        const [user] = await tx
+          .insert(users)
+          .values({
+            email,
+            passwordHash: hashPassword(password),
+            fullName,
+            lastLoginAt: new Date(),
+          })
+          .returning({ id: users.id, email: users.email, fullName: users.fullName });
+
+        const agencyLabel = agencyName || `${fullName}'s Agency`;
+        const [agency] = await tx
+          .insert(agencies)
+          .values({
+            name: agencyLabel,
+            slug: `${slugify(agencyLabel, 'agency')}-${uniqueSuffix}`,
+            brandName: workspaceName,
+          })
+          .returning();
+
+        const [workspace] = await tx
+          .insert(workspaces)
+          .values({
+            agencyId: agency.id,
+            name: workspaceName,
+            slug: `${slugify(workspaceName, 'workspace')}-${uniqueSuffix}`,
+          })
+          .returning();
+
+        await tx.insert(workspaceMemberships).values({
+          workspaceId: workspace.id,
+          userId: user.id,
+          role: 'owner',
+        });
+
+        const rawToken = generateOpaqueToken(32);
+        await tx.insert(sessions).values({
+          userId: user.id,
+          activeWorkspaceId: workspace.id,
+          tokenHash: sha256Hex(rawToken),
+          ipAddress: req.ip ?? null,
+          userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 300) : null,
+          expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        });
+
+        return { user, workspace, agency, rawToken };
+      });
+
+      setSessionCookie(res, created.rawToken);
+      await writeAuditLog({
+        userId: created.user.id,
+        workspaceId: created.workspace.id,
+        action: 'auth.signup',
+        entityType: 'workspace',
+        entityId: created.workspace.id,
+        ip: req.ip,
+      });
+
+      res.status(201).json({
+        user: created.user,
+        activeWorkspace: {
+          id: created.workspace.id,
+          name: created.workspace.name,
+          slug: created.workspace.slug,
+          role: 'owner',
+        },
+        workspaces: [
+          {
+            id: created.workspace.id,
+            name: created.workspace.name,
+            slug: created.workspace.slug,
+            role: 'owner',
+          },
+        ],
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/auth/login', authRateLimit, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Please enter a valid email and password.' });
+        return;
+      }
+      const { email, password } = parsed.data;
+      const sysDb = getSystemDb();
+
+      const [user] = await sysDb
+        .select()
+        .from(users)
+        .where(and(eq(users.email, email), eq(users.isActive, true)))
+        .limit(1);
+
+      if (!user || !verifyPassword(password, user.passwordHash)) {
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+
+      const memberships = await sysDb
+        .select({
+          id: workspaces.id,
+          name: workspaces.name,
+          slug: workspaces.slug,
+          role: workspaceMemberships.role,
+        })
+        .from(workspaceMemberships)
+        .innerJoin(workspaces, eq(workspaces.id, workspaceMemberships.workspaceId))
+        .where(eq(workspaceMemberships.userId, user.id))
+        .orderBy(asc(workspaces.createdAt));
+
+      if (memberships.length === 0) {
+        res.status(403).json({ error: 'This account does not belong to any workspace.' });
+        return;
+      }
+
+      const active = memberships[0];
+      const rawToken = generateOpaqueToken(32);
+
+      await sysDb.transaction(async (tx) => {
+        await tx
+          .update(users)
+          .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+          .where(eq(users.id, user.id));
+
+        await tx.insert(sessions).values({
+          userId: user.id,
+          activeWorkspaceId: active.id,
+          tokenHash: sha256Hex(rawToken),
+          ipAddress: req.ip ?? null,
+          userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 300) : null,
+          expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        });
+      });
+
+      setSessionCookie(res, rawToken);
+      await writeAuditLog({
+        userId: user.id,
+        workspaceId: active.id,
+        action: 'auth.login',
+        entityType: 'user',
+        entityId: user.id,
+        ip: req.ip,
+      });
+
+      res.json({
+        user: { id: user.id, email: user.email, fullName: user.fullName },
+        activeWorkspace: active,
+        workspaces: memberships,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/auth/logout', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const rawToken =
+        typeof req.cookies?.[SESSION_COOKIE_NAME] === 'string'
+          ? req.cookies[SESSION_COOKIE_NAME]
+          : '';
+      if (rawToken) {
+        await getSystemDb()
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(eq(sessions.tokenHash, sha256Hex(rawToken)));
+      }
+      clearSessionCookie(res);
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/auth/me', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const wsRows = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select({
+              id: workspaces.id,
+              name: workspaces.name,
+              slug: workspaces.slug,
+              role: workspaceMemberships.role,
+            })
+            .from(workspaceMemberships)
+            .innerJoin(workspaces, eq(workspaces.id, workspaceMemberships.workspaceId))
+            .where(eq(workspaceMemberships.userId, auth.userId))
+            .orderBy(asc(workspaces.createdAt))
+      );
+
+      res.json({
+        user: { id: auth.userId, email: auth.email, fullName: auth.fullName },
+        activeWorkspace: {
+          id: auth.workspaceId,
+          name: auth.workspaceName,
+          slug: auth.workspaceSlug,
+          role: auth.role,
+        },
+        workspaces: wsRows,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================
+  // WORKSPACES & SWITCHING
+  // ==========================================
+
+  app.get('/api/workspaces', apiRateLimit, requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const rows = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select({
+              id: workspaces.id,
+              name: workspaces.name,
+              slug: workspaces.slug,
+              agencyId: workspaces.agencyId,
+              role: workspaceMemberships.role,
+            })
+            .from(workspaceMemberships)
+            .innerJoin(workspaces, eq(workspaces.id, workspaceMemberships.workspaceId))
+            .where(eq(workspaceMemberships.userId, auth.userId))
+            .orderBy(asc(workspaces.createdAt))
+      );
+      res.json({ workspaces: rows, activeWorkspaceId: auth.workspaceId });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/workspaces', apiRateLimit, requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const parsed = createWorkspaceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid workspace input.' });
+        return;
+      }
+
+      const sysDb = getSystemDb();
+      const [currentWs] = await sysDb
+        .select({ agencyId: workspaces.agencyId })
+        .from(workspaces)
+        .where(eq(workspaces.id, auth.workspaceId))
+        .limit(1);
+      if (!currentWs) {
+        res.status(404).json({ error: 'Current workspace not found.' });
+        return;
+      }
+
+      const suffix = generateOpaqueToken(4).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+      const created = await sysDb.transaction(async (tx) => {
+        const [ws] = await tx
+          .insert(workspaces)
+          .values({
+            agencyId: currentWs.agencyId,
+            name: parsed.data.name,
+            slug: `${slugify(parsed.data.name, 'workspace')}-${suffix}`,
+            timezone: parsed.data.timezone,
+          })
+          .returning();
+
+        await tx.insert(workspaceMemberships).values({
+          workspaceId: ws.id,
+          userId: auth.userId,
+          role: 'owner',
+        });
+
+        if (auth.sessionId) {
+          await tx
+            .update(sessions)
+            .set({ activeWorkspaceId: ws.id })
+            .where(eq(sessions.id, auth.sessionId));
+        }
+        return ws;
+      });
+
+      await writeAuditLog({
+        userId: auth.userId,
+        workspaceId: created.id,
+        action: 'workspace.created',
+        entityType: 'workspace',
+        entityId: created.id,
+        ip: req.ip,
+      });
+
+      res.status(201).json({
+        workspace: { id: created.id, name: created.name, slug: created.slug, role: 'owner' },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/workspaces/switch', apiRateLimit, requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const parsed = switchWorkspaceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Invalid workspaceId.' });
+        return;
+      }
+      if (!auth.sessionId) {
+        res.status(400).json({ error: 'Workspace switching requires a session cookie login.' });
+        return;
+      }
+
+      const [membership] = await withTenantDb(
+        { userId: auth.userId, workspaceId: parsed.data.workspaceId },
+        async (tx) =>
+          tx
+            .select({
+              id: workspaces.id,
+              name: workspaces.name,
+              slug: workspaces.slug,
+              role: workspaceMemberships.role,
+            })
+            .from(workspaceMemberships)
+            .innerJoin(workspaces, eq(workspaces.id, workspaceMemberships.workspaceId))
+            .where(
+              and(
+                eq(workspaceMemberships.userId, auth.userId),
+                eq(workspaceMemberships.workspaceId, parsed.data.workspaceId)
+              )
+            )
+            .limit(1)
+      );
+
+      if (!membership) {
+        res.status(403).json({ error: 'You do not have access to that workspace.' });
+        return;
+      }
+
+      await getSystemDb()
+        .update(sessions)
+        .set({ activeWorkspaceId: membership.id })
+        .where(eq(sessions.id, auth.sessionId));
+
+      res.json({ activeWorkspace: membership });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================
+  // COMPATIBILITY ENDPOINT: /api/state (preserves all 4 existing LeadPulse tabs under RLS!)
+  // ==========================================
+
+  app.get('/api/state', apiRateLimit, requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const state = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) => {
+          const [ws] = await tx
+            .select({ activeLegacyFunnelId: workspaces.activeLegacyFunnelId })
+            .from(workspaces)
+            .where(eq(workspaces.id, auth.workspaceId))
+            .limit(1);
+
+          const funnelRows = await tx
+            .select()
+            .from(legacyFunnels)
+            .where(and(eq(legacyFunnels.workspaceId, auth.workspaceId), isNull(legacyFunnels.deletedAt)))
+            .orderBy(asc(legacyFunnels.sortOrder), desc(legacyFunnels.createdAt));
+
+          const leadRows = await tx
+            .select()
+            .from(legacyLeads)
+            .where(and(eq(legacyLeads.workspaceId, auth.workspaceId), isNull(legacyLeads.deletedAt)))
+            .orderBy(desc(legacyLeads.createdAt));
+
+          if (funnelRows.length === 0) {
+            return null;
+          }
+
+          return {
+            funnels: funnelRows.map((f) => ({
+              id: f.legacyId,
+              category: f.category,
+              slug: f.slug,
+              brandName: f.brandName,
+              accentColor: f.accentColor,
+              headline: f.headline,
+              subheadline: f.subheadline,
+              offerBadge: f.offerBadge,
+              ctaText: f.ctaText,
+              webhookUrl: f.webhookUrl,
+              questions: f.questionsJson,
+            })),
+            leads: leadRows.map((l) => ({
+              id: l.legacyId,
+              source: l.source,
+              category: l.category,
+              name: l.name,
+              email: l.email,
+              phone: l.phone,
+              company: l.company,
+              website: l.website,
+              address: l.address,
+              status: l.status,
+              score: l.score,
+              notes: l.notes,
+              createdAt: l.createdAt.toISOString(),
+            })),
+            activeFunnelId: ws?.activeLegacyFunnelId || funnelRows[0].legacyId,
+          };
+        }
+      );
+
+      if (!state) {
+        res.status(404).json({ missing: true });
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(state);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post(
+    '/api/state',
+    apiRateLimit,
+    requireAuth,
+    requireRole('owner', 'admin', 'manager', 'agent'),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const auth = req.auth!;
+        const parsed = legacyStateSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid state payload.' });
+          return;
+        }
+        const { funnels, leads, activeFunnelId } = parsed.data;
+
+        await withTenantDb(
+          { userId: auth.userId, workspaceId: auth.workspaceId },
+          async (tx) => {
+            const incomingFunnelIds = new Set(funnels.map((f) => f.id));
+            const existingFunnels = await tx
+              .select({ id: legacyFunnels.id, legacyId: legacyFunnels.legacyId })
+              .from(legacyFunnels)
+              .where(eq(legacyFunnels.workspaceId, auth.workspaceId));
+
+            for (let i = 0; i < funnels.length; i++) {
+              const f = funnels[i];
+              await tx
+                .insert(legacyFunnels)
+                .values({
+                  workspaceId: auth.workspaceId,
+                  legacyId: f.id,
+                  slug: f.slug,
+                  category: f.category,
+                  brandName: f.brandName,
+                  accentColor: f.accentColor,
+                  headline: f.headline,
+                  subheadline: f.subheadline,
+                  offerBadge: f.offerBadge,
+                  ctaText: f.ctaText,
+                  webhookUrl: f.webhookUrl,
+                  questionsJson: f.questions,
+                  sortOrder: i,
+                  deletedAt: null,
+                  updatedAt: new Date(),
+                })
+                .onConflictDoUpdate({
+                  target: [legacyFunnels.workspaceId, legacyFunnels.legacyId],
+                  set: {
+                    slug: f.slug,
+                    category: f.category,
+                    brandName: f.brandName,
+                    accentColor: f.accentColor,
+                    headline: f.headline,
+                    subheadline: f.subheadline,
+                    offerBadge: f.offerBadge,
+                    ctaText: f.ctaText,
+                    webhookUrl: f.webhookUrl,
+                    questionsJson: f.questions,
+                    sortOrder: i,
+                    deletedAt: null,
+                    updatedAt: new Date(),
+                  },
+                });
+            }
+
+            for (const row of existingFunnels) {
+              if (!incomingFunnelIds.has(row.legacyId)) {
+                await tx
+                  .update(legacyFunnels)
+                  .set({ deletedAt: new Date(), updatedAt: new Date() })
+                  .where(eq(legacyFunnels.id, row.id));
+              }
+            }
+
+            const incomingLeadIds = new Set(leads.map((l) => l.id));
+            const existingLeads = await tx
+              .select({ id: legacyLeads.id, legacyId: legacyLeads.legacyId })
+              .from(legacyLeads)
+              .where(eq(legacyLeads.workspaceId, auth.workspaceId));
+
+            for (const l of leads) {
+              const parsedDate = l.createdAt ? new Date(l.createdAt) : new Date();
+              const safeCreatedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+              await tx
+                .insert(legacyLeads)
+                .values({
+                  workspaceId: auth.workspaceId,
+                  legacyId: l.id,
+                  source: l.source,
+                  category: l.category,
+                  name: l.name,
+                  email: l.email,
+                  phone: l.phone,
+                  company: l.company,
+                  website: l.website,
+                  address: l.address,
+                  status: l.status,
+                  score: l.score,
+                  notes: l.notes,
+                  createdAt: safeCreatedAt,
+                  deletedAt: null,
+                  updatedAt: new Date(),
+                })
+                .onConflictDoUpdate({
+                  target: [legacyLeads.workspaceId, legacyLeads.legacyId],
+                  set: {
+                    source: l.source,
+                    category: l.category,
+                    name: l.name,
+                    email: l.email,
+                    phone: l.phone,
+                    company: l.company,
+                    website: l.website,
+                    address: l.address,
+                    status: l.status,
+                    score: l.score,
+                    notes: l.notes,
+                    deletedAt: null,
+                    updatedAt: new Date(),
+                  },
+                });
+            }
+
+            for (const row of existingLeads) {
+              if (!incomingLeadIds.has(row.legacyId)) {
+                await tx
+                  .update(legacyLeads)
+                  .set({ deletedAt: new Date(), updatedAt: new Date() })
+                  .where(eq(legacyLeads.id, row.id));
+              }
+            }
+
+            if (activeFunnelId) {
+              await tx
+                .update(workspaces)
+                .set({ activeLegacyFunnelId: activeFunnelId, updatedAt: new Date() })
+                .where(eq(workspaces.id, auth.workspaceId));
+            }
+          }
+        );
+
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // ==========================================
+  // CORE STEP 1 PLATFORM ENDPOINTS (API Keys, Webhooks, Private Media, Jobs, Audit Logs)
+  // ==========================================
+
+  app.get('/api/api-keys', apiRateLimit, requireAuth, requireRole('owner', 'admin'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const rows = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select({
+              id: apiKeys.id,
+              name: apiKeys.name,
+              keyPrefix: apiKeys.keyPrefix,
+              scopes: apiKeys.scopes,
+              lastUsedAt: apiKeys.lastUsedAt,
+              revokedAt: apiKeys.revokedAt,
+              createdAt: apiKeys.createdAt,
+            })
+            .from(apiKeys)
+            .where(eq(apiKeys.workspaceId, auth.workspaceId))
+            .orderBy(desc(apiKeys.createdAt))
+      );
+      res.json({ apiKeys: rows });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/api-keys', apiRateLimit, requireAuth, requireRole('owner', 'admin'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const parsed = createApiKeySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid API key input.' });
+        return;
+      }
+
+      const generated = generateApiKey();
+      const [created] = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .insert(apiKeys)
+            .values({
+              workspaceId: auth.workspaceId,
+              createdByUserId: auth.userId,
+              name: parsed.data.name,
+              keyPrefix: generated.keyPrefix,
+              keyHash: generated.keyHash,
+              scopes: parsed.data.scopes,
+            })
+            .returning({
+              id: apiKeys.id,
+              name: apiKeys.name,
+              keyPrefix: apiKeys.keyPrefix,
+              scopes: apiKeys.scopes,
+              createdAt: apiKeys.createdAt,
+            })
+      );
+
+      await writeAuditLog({
+        userId: auth.userId,
+        workspaceId: auth.workspaceId,
+        action: 'api_key.created',
+        entityType: 'api_key',
+        entityId: created.id,
+        metadata: { name: created.name, keyPrefix: created.keyPrefix },
+        ip: req.ip,
+      });
+
+      res.status(201).json({ apiKey: created, rawKey: generated.rawKey });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/api-keys/:id', apiRateLimit, requireAuth, requireRole('owner', 'admin'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const keyId = String(req.params.id);
+      const updated = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .update(apiKeys)
+            .set({ revokedAt: new Date() })
+            .where(and(eq(apiKeys.id, keyId), eq(apiKeys.workspaceId, auth.workspaceId)))
+            .returning({ id: apiKeys.id })
+      );
+      if (updated.length === 0) {
+        res.status(404).json({ error: 'API key not found.' });
+        return;
+      }
+      await writeAuditLog({
+        userId: auth.userId,
+        workspaceId: auth.workspaceId,
+        action: 'api_key.revoked',
+        entityType: 'api_key',
+        entityId: keyId,
+        ip: req.ip,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/webhooks', apiRateLimit, requireAuth, requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const rows = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select({
+              id: webhookEndpoints.id,
+              name: webhookEndpoints.name,
+              url: webhookEndpoints.url,
+              events: webhookEndpoints.events,
+              isActive: webhookEndpoints.isActive,
+              createdAt: webhookEndpoints.createdAt,
+            })
+            .from(webhookEndpoints)
+            .where(and(eq(webhookEndpoints.workspaceId, auth.workspaceId), isNull(webhookEndpoints.deletedAt)))
+            .orderBy(desc(webhookEndpoints.createdAt))
+      );
+      res.json({ webhooks: rows });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/webhooks', apiRateLimit, requireAuth, requireRole('owner', 'admin'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const parsed = createWebhookSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid webhook input.' });
+        return;
+      }
+      const env = getEnv();
+      const rawSecret = parsed.data.signingSecret || `whsec_${generateOpaqueToken(24)}`;
+      const encrypted = encryptSecret(rawSecret, env.ENCRYPTION_MASTER_KEY);
+
+      const [created] = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .insert(webhookEndpoints)
+            .values({
+              workspaceId: auth.workspaceId,
+              name: parsed.data.name,
+              url: parsed.data.url,
+              signingSecretEncrypted: encrypted,
+              events: parsed.data.events,
+            })
+            .returning({
+              id: webhookEndpoints.id,
+              name: webhookEndpoints.name,
+              url: webhookEndpoints.url,
+              events: webhookEndpoints.events,
+              isActive: webhookEndpoints.isActive,
+              createdAt: webhookEndpoints.createdAt,
+            })
+      );
+
+      await writeAuditLog({
+        userId: auth.userId,
+        workspaceId: auth.workspaceId,
+        action: 'webhook.created',
+        entityType: 'webhook_endpoint',
+        entityId: created.id,
+        ip: req.ip,
+      });
+
+      res.status(201).json({ webhook: created, signingSecret: rawSecret });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/media/upload-url', apiRateLimit, requireAuth, requireRole('owner', 'admin', 'manager', 'agent'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const parsed = mediaUploadRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid media upload request.' });
+        return;
+      }
+      const objectKey = buildPrivateObjectKey(auth.workspaceId, parsed.data.filename);
+      const signed = await createPresignedUploadUrl({
+        objectKey,
+        mimeType: parsed.data.mimeType,
+        sizeBytes: parsed.data.sizeBytes,
+      });
+
+      const [asset] = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .insert(mediaAssets)
+            .values({
+              workspaceId: auth.workspaceId,
+              uploadedByUserId: auth.userId,
+              storageProvider: signed.provider,
+              bucket: signed.bucket,
+              objectKey,
+              originalFilename: parsed.data.filename,
+              mimeType: parsed.data.mimeType,
+              sizeBytes: parsed.data.sizeBytes,
+            })
+            .returning()
+      );
+
+      res.status(201).json({
+        assetId: asset.id,
+        objectKey: asset.objectKey,
+        uploadUrl: signed.uploadUrl,
+        expiresIn: signed.expiresIn,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/media/:id/download-url', apiRateLimit, requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const assetId = String(req.params.id);
+      const [asset] = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select()
+            .from(mediaAssets)
+            .where(and(eq(mediaAssets.id, assetId), isNull(mediaAssets.deletedAt)))
+            .limit(1)
+      );
+      if (!asset) {
+        res.status(404).json({ error: 'Media asset not found.' });
+        return;
+      }
+      const signed = await createPresignedDownloadUrl({
+        objectKey: asset.objectKey,
+        downloadFilename: asset.originalFilename,
+      });
+      res.json(signed);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/jobs', apiRateLimit, requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const rows = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select()
+            .from(jobs)
+            .where(eq(jobs.workspaceId, auth.workspaceId))
+            .orderBy(desc(jobs.createdAt))
+            .limit(50)
+      );
+      res.json({ jobs: rows });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/jobs/test', apiRateLimit, requireAuth, requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const parsed = enqueueJobSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid job payload.' });
+        return;
+      }
+      const result = await enqueueWorkspaceJob({
+        workspaceId: auth.workspaceId,
+        actorUserId: auth.userId,
+        jobType: parsed.data.jobType,
+        idempotencyKey: parsed.data.idempotencyKey,
+        payload: parsed.data.payload,
+      });
+      res.status(202).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/audit-logs', apiRateLimit, requireAuth, requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const rows = await withTenantDb(
+        { userId: auth.userId, workspaceId: auth.workspaceId },
+        async (tx) =>
+          tx
+            .select()
+            .from(auditLogs)
+            .where(eq(auditLogs.workspaceId, auth.workspaceId))
+            .orderBy(desc(auditLogs.createdAt))
+            .limit(100)
+      );
+      res.json({ auditLogs: rows });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/api/')) {
+      next();
+      return;
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.status(405).send('Method Not Allowed');
+      return;
+    }
+    const filename = ALLOWED_STATIC_FILES[req.path];
+    if (!filename) {
+      res.status(404).send('Not Found');
+      return;
+    }
+    const fullPath = path.join(FRONTEND_ROOT, filename);
+    if (!fs.existsSync(fullPath)) {
+      res.status(404).send('Not Found');
+      return;
+    }
+    const ext = path.extname(filename).toLowerCase();
+    res.setHeader('Content-Type', MIME_BY_EXT[ext] || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(fullPath);
+  });
+
+  // Fallback API 404
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Centralized error handler
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('[server] unhandled error:', err);
+    if (res.headersSent) return;
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    res.status(500).json({ error: process.env.NODE_ENV === 'production' ? 'Internal server error' : message });
+  });
+
+  return app;
+}

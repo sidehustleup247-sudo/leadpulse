@@ -1,0 +1,45 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+const envSchema = z.object({
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  APP_ORIGIN: z.string().url().default('http://127.0.0.1:8080'),
+  COOKIE_SECURE: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  DATABASE_MIGRATION_URL: z.string().optional().default(''),
+  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
+  ENCRYPTION_MASTER_KEY: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, 'ENCRYPTION_MASTER_KEY must be 64 hex chars (32 bytes)'),
+  REDIS_URL: z.string().min(1, 'REDIS_URL is required for rate limiting and BullMQ queue'),
+  STORAGE_PROVIDER: z.enum(['s3', 'r2', 'supabase']).default('r2'),
+  STORAGE_BUCKET: z.string().default('leadpulse-private'),
+  STORAGE_REGION: z.string().default('auto'),
+  STORAGE_ENDPOINT: z.string().optional().default(''),
+  STORAGE_ACCESS_KEY_ID: z.string().optional().default(''),
+  STORAGE_SECRET_ACCESS_KEY: z.string().optional().default(''),
+  SUPABASE_URL: z.string().optional().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
+});
+
+export type AppEnv = z.infer<typeof envSchema>;
+
+let cachedEnv: AppEnv | null = null;
+
+export function getEnv(): AppEnv {
+  if (cachedEnv) return cachedEnv;
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid or missing LeadPulse environment variables:\n${issues}\nCopy .env.example to .env and fill in the required values.`);
+  }
+  cachedEnv = parsed.data;
+  return cachedEnv;
+}

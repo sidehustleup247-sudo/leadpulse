@@ -514,11 +514,222 @@ function renderCrmTable() {
 }
 
 // ==========================================
+// ACCOUNT & WORKSPACE SWITCHER MODAL (Step 1)
+// ==========================================
+
+function setAuthError(message) {
+  const banner = document.getElementById('auth-error-banner');
+  if (!message) {
+    banner.textContent = '';
+    banner.classList.add('hidden');
+    return;
+  }
+  banner.textContent = message;
+  banner.classList.remove('hidden');
+}
+
+function renderAuthState() {
+  const session = store.session;
+  const triggerLabel = document.getElementById('ws-trigger-label');
+  const dot = document.getElementById('ws-status-dot');
+  const signedOutPane = document.getElementById('auth-signed-out-pane');
+  const signedInPane = document.getElementById('auth-signed-in-pane');
+
+  if (!session) {
+    triggerLabel.textContent = 'Sign In';
+    dot.classList.remove('online');
+    signedOutPane.classList.remove('hidden');
+    signedInPane.classList.add('hidden');
+    return;
+  }
+
+  triggerLabel.textContent = session.activeWorkspace.name;
+  dot.classList.add('online');
+  signedOutPane.classList.add('hidden');
+  signedInPane.classList.remove('hidden');
+  document.getElementById('signed-in-user-email').textContent = session.user.email;
+  document.getElementById('signed-in-user-role').textContent = session.activeWorkspace.role;
+
+  const select = document.getElementById('workspace-switch-select');
+  select.innerHTML = (session.workspaces || [])
+    .map(
+      (ws) =>
+        `<option value="${escapeHtml(ws.id)}" ${ws.id === session.activeWorkspace.id ? 'selected' : ''}>${escapeHtml(ws.name)} (${escapeHtml(ws.role)})</option>`
+    )
+    .join('');
+}
+
+function setupAuthModal() {
+  const modal = document.getElementById('auth-modal');
+  const loginTab = document.getElementById('auth-mode-login');
+  const signupTab = document.getElementById('auth-mode-signup');
+  const loginForm = document.getElementById('auth-login-form');
+  const signupForm = document.getElementById('auth-signup-form');
+
+  const closeModal = () => {
+    modal.classList.add('hidden');
+    setAuthError('');
+  };
+
+  document.getElementById('btn-open-auth-modal').addEventListener('click', () => {
+    renderAuthState();
+    modal.classList.remove('hidden');
+  });
+  document.getElementById('btn-close-auth-modal').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  loginTab.addEventListener('click', () => {
+    loginTab.classList.add('active');
+    signupTab.classList.remove('active');
+    loginForm.classList.remove('hidden');
+    signupForm.classList.add('hidden');
+    setAuthError('');
+  });
+  signupTab.addEventListener('click', () => {
+    signupTab.classList.add('active');
+    loginTab.classList.remove('active');
+    signupForm.classList.remove('hidden');
+    loginForm.classList.add('hidden');
+    setAuthError('');
+  });
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value.trim(),
+          password: document.getElementById('login-password').value,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAuthError(json.error || 'Sign in failed.');
+        return;
+      }
+      await store.init();
+      uiState.activeFunnelId = store.getFunnels()[0].id;
+      syncEditorWithActiveFunnel();
+      updateStats();
+      renderCrmTable();
+      renderAuthState();
+      closeModal();
+      showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
+    } catch {
+      setAuthError('Could not reach backend server.');
+    }
+  });
+
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          fullName: document.getElementById('signup-name').value.trim(),
+          workspaceName: document.getElementById('signup-workspace').value.trim(),
+          email: document.getElementById('signup-email').value.trim(),
+          password: document.getElementById('signup-password').value,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAuthError(json.error || 'Account creation failed.');
+        return;
+      }
+      await store.init();
+      uiState.activeFunnelId = store.getFunnels()[0].id;
+      syncEditorWithActiveFunnel();
+      updateStats();
+      renderCrmTable();
+      renderAuthState();
+      closeModal();
+      showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
+    } catch {
+      setAuthError('Could not reach backend server.');
+    }
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => undefined);
+    store.session = null;
+    store.serverAvailable = false;
+    renderAuthState();
+    closeModal();
+    showToast('Signed out');
+  });
+
+  document.getElementById('btn-switch-workspace').addEventListener('click', async () => {
+    setAuthError('');
+    const workspaceId = document.getElementById('workspace-switch-select').value;
+    if (!workspaceId) return;
+    const res = await fetch('/api/workspaces/switch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ workspaceId }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setAuthError(json.error || 'Could not switch workspace.');
+      return;
+    }
+    await store.init();
+    uiState.activeFunnelId = store.getFunnels()[0].id;
+    syncEditorWithActiveFunnel();
+    updateStats();
+    renderCrmTable();
+    renderAuthState();
+    closeModal();
+    showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
+  });
+
+  document.getElementById('create-workspace-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const input = document.getElementById('new-workspace-name');
+    const name = input.value.trim();
+    if (!name) return;
+    const res = await fetch('/api/workspaces', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ name }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setAuthError(json.error || 'Could not create workspace.');
+      return;
+    }
+    input.value = '';
+    await store.init();
+    uiState.activeFunnelId = store.getFunnels()[0].id;
+    syncEditorWithActiveFunnel();
+    updateStats();
+    renderCrmTable();
+    renderAuthState();
+    showToast(`Created workspace "${name}"`);
+  });
+
+  renderAuthState();
+}
+
+// ==========================================
 // BOOTSTRAP & EVENT WIRING
 // ==========================================
 
 async function bootstrap() {
   await store.init();
+  setupAuthModal();
   const funnels = store.getFunnels();
   uiState.activeFunnelId = funnels[0].id;
 
