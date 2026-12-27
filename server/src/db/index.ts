@@ -53,6 +53,7 @@ export async function withTenantDb<T>(
   try {
     await client.query('BEGIN');
     await client.query('SET LOCAL ROLE leadpulse_app');
+    await client.query('SET LOCAL search_path = lp_v2');
     await client.query('SELECT set_config($1, $2, true), set_config($3, $4, true)', [
       'app.current_user_id',
       ctx.userId,

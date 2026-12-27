@@ -2,15 +2,17 @@ import {
   boolean,
   integer,
   jsonb,
-  pgEnum,
-  pgTable,
+  pgSchema,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const workspaceRoleEnum = pgEnum('workspace_role', [
+// Isolated Postgres schema `lp_v2` so existing Supabase `public` tables (leadpulse-app) are never touched.
+export const lpV2 = pgSchema('lp_v2');
+
+export const workspaceRoleEnum = lpV2.enum('workspace_role', [
   'owner',
   'admin',
   'manager',
@@ -19,7 +21,7 @@ export const workspaceRoleEnum = pgEnum('workspace_role', [
   'portal_member',
 ]);
 
-export const jobStatusEnum = pgEnum('job_status', [
+export const jobStatusEnum = lpV2.enum('job_status', [
   'queued',
   'running',
   'completed',
@@ -27,7 +29,7 @@ export const jobStatusEnum = pgEnum('job_status', [
   'dead_letter',
 ]);
 
-export const agencies = pgTable('agencies', {
+export const agencies = lpV2.table('agencies', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
@@ -39,7 +41,7 @@ export const agencies = pgTable('agencies', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
-export const workspaces = pgTable('workspaces', {
+export const workspaces = lpV2.table('workspaces', {
   id: uuid('id').defaultRandom().primaryKey(),
   agencyId: uuid('agency_id')
     .notNull()
@@ -53,7 +55,7 @@ export const workspaces = pgTable('workspaces', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
-export const users = pgTable('users', {
+export const users = lpV2.table('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
@@ -65,7 +67,7 @@ export const users = pgTable('users', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
-export const workspaceMemberships = pgTable(
+export const workspaceMemberships = lpV2.table(
   'workspace_memberships',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -85,7 +87,7 @@ export const workspaceMemberships = pgTable(
   (t) => [uniqueIndex('workspace_memberships_ws_user_uniq').on(t.workspaceId, t.userId)]
 );
 
-export const sessions = pgTable('sessions', {
+export const sessions = lpV2.table('sessions', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id')
     .notNull()
@@ -101,7 +103,7 @@ export const sessions = pgTable('sessions', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const customDomains = pgTable('custom_domains', {
+export const customDomains = lpV2.table('custom_domains', {
   id: uuid('id').defaultRandom().primaryKey(),
   workspaceId: uuid('workspace_id')
     .notNull()
@@ -116,7 +118,7 @@ export const customDomains = pgTable('custom_domains', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
-export const apiKeys = pgTable('api_keys', {
+export const apiKeys = lpV2.table('api_keys', {
   id: uuid('id').defaultRandom().primaryKey(),
   workspaceId: uuid('workspace_id')
     .notNull()
@@ -133,7 +135,7 @@ export const apiKeys = pgTable('api_keys', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const mediaAssets = pgTable('media_assets', {
+export const mediaAssets = lpV2.table('media_assets', {
   id: uuid('id').defaultRandom().primaryKey(),
   workspaceId: uuid('workspace_id')
     .notNull()
@@ -152,7 +154,7 @@ export const mediaAssets = pgTable('media_assets', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
-export const webhookEndpoints = pgTable('webhook_endpoints', {
+export const webhookEndpoints = lpV2.table('webhook_endpoints', {
   id: uuid('id').defaultRandom().primaryKey(),
   workspaceId: uuid('workspace_id')
     .notNull()
@@ -167,7 +169,7 @@ export const webhookEndpoints = pgTable('webhook_endpoints', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
-export const auditLogs = pgTable('audit_logs', {
+export const auditLogs = lpV2.table('audit_logs', {
   id: uuid('id').defaultRandom().primaryKey(),
   workspaceId: uuid('workspace_id')
     .notNull()
@@ -183,7 +185,7 @@ export const auditLogs = pgTable('audit_logs', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const jobs = pgTable(
+export const jobs = lpV2.table(
   'jobs',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -206,7 +208,7 @@ export const jobs = pgTable(
   (t) => [uniqueIndex('jobs_ws_idempotency_uniq').on(t.workspaceId, t.idempotencyKey)]
 );
 
-export const legacyFunnels = pgTable(
+export const legacyFunnels = lpV2.table(
   'legacy_funnels',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -235,7 +237,7 @@ export const legacyFunnels = pgTable(
   (t) => [uniqueIndex('legacy_funnels_ws_legacy_uniq').on(t.workspaceId, t.legacyId)]
 );
 
-export const legacyLeads = pgTable(
+export const legacyLeads = lpV2.table(
   'legacy_leads',
   {
     id: uuid('id').defaultRandom().primaryKey(),
