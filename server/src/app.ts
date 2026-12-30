@@ -112,6 +112,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
   '/theme-init.js': 'theme-init.js',
+  '/ui-feedback.js': 'ui-feedback.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {

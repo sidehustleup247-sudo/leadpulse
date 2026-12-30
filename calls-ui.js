@@ -135,7 +135,7 @@ function renderCallsModal() {
           const data = await cApi(`/api/calls/recordings/${btn.getAttribute('data-play-rec')}/playback-url`);
           window.open(data.downloadUrl, '_blank', 'noopener');
         } catch (err) {
-          callCtx.showToast(err.message);
+          callCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -147,7 +147,7 @@ function renderCallsModal() {
           callCtx.showToast('Transcript & sentiment updated!');
           await refreshCallsModal();
         } catch (err) {
-          callCtx.showToast(err.message);
+          callCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -159,7 +159,7 @@ function renderCallsModal() {
           callCtx.showToast(`Google Ads hook status: ${data.result?.status}`);
           await refreshCallsModal();
         } catch (err) {
-          callCtx.showToast(err.message);
+          callCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -186,7 +186,7 @@ export async function refreshCallsModal() {
     callState.calls = data.calls || [];
     renderCallsModal();
   } catch (err) {
-    callCtx.showToast(err.message);
+    callCtx.showToast(err, { type: 'error' });
   }
 }
 
@@ -213,7 +213,7 @@ export function initCallsUi(ctx) {
       const res = await cApi('/api/calls/install-missed-call-workflow', { method: 'POST' });
       callCtx.showToast(`Installed & published "${res.workflow?.name}"!`);
     } catch (err) {
-      callCtx.showToast(err.message);
+      callCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -240,7 +240,7 @@ export function initCallsUi(ctx) {
       callCtx.showToast('Tracking pool created!');
       await refreshCallsModal();
     } catch (err) {
-      callCtx.showToast(err.message);
+      callCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -278,13 +278,13 @@ export function initCallsUi(ctx) {
               callCtx.showToast('Tracking number assigned!');
               await refreshCallsModal();
             } catch (err) {
-              callCtx.showToast(err.message);
+              callCtx.showToast(err, { type: 'error' });
             }
           });
         });
       }
     } catch (err) {
-      callCtx.showToast(err.message);
+      callCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -307,7 +307,7 @@ export function initCallsUi(ctx) {
       callCtx.showToast('IVR menu saved!');
       await refreshCallsModal();
     } catch (err) {
-      callCtx.showToast(err.message);
+      callCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -328,7 +328,7 @@ export function initCallsUi(ctx) {
       callCtx.showToast('Call logged!');
       await refreshCallsModal();
     } catch (err) {
-      callCtx.showToast(err.message);
+      callCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -337,7 +337,7 @@ export function initCallsUi(ctx) {
       const data = await cApi('/api/calls/softphone/token');
       callCtx.showToast(`WebRTC token minted for ${data.identity}!`);
     } catch (err) {
-      callCtx.showToast(err.message);
+      callCtx.showToast(err, { type: 'error' });
     }
   });
 }

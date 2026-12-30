@@ -1,5 +1,5 @@
-const CACHE_NAME = 'leadpulse-pwa-v3';
-const SHELL_ASSETS = ['/', '/theme-init.js', '/styles.css', '/app.js', '/shell-ui.js', '/pwa-mobile.js', '/manifest.webmanifest'];
+const CACHE_NAME = 'leadpulse-pwa-v4';
+const SHELL_ASSETS = ['/', '/theme-init.js', '/ui-feedback.js', '/styles.css', '/app.js', '/shell-ui.js', '/pwa-mobile.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

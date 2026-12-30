@@ -231,7 +231,7 @@ export async function refreshSitesView() {
     loadActivePageDraft();
     await loadSiteSideData();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -505,7 +505,7 @@ function renderVersions() {
         renderVersions();
         deps.showToast(`Rolled back → new immutable v${res.version.versionNumber}`);
       } catch (err) {
-        deps.showToast(err.message);
+        deps.showToast(err, { type: 'error' });
       }
     })
   );
@@ -612,7 +612,7 @@ async function handleCreateSite(e) {
     state.activePageId = res.site.pages?.[0]?.id || null;
     deps.showToast(`Created site "${res.site.name}"`);
     await refreshSitesView();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleCreatePage(e) {
@@ -625,7 +625,7 @@ async function handleCreatePage(e) {
     state.activePageId = res.page.id;
     deps.showToast(`Created page "${res.page.title}"`);
     await refreshSitesView();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleSaveDraft() {
@@ -635,7 +635,7 @@ async function handleSaveDraft() {
     await api(`/api/pages/${pg.id}`, { method: 'PATCH', body: JSON.stringify({ draftAst: state.draftAst }) });
     deps.showToast('Draft JSON AST saved');
     await refreshSitesView();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handlePublishPage() {
@@ -652,7 +652,7 @@ async function handlePublishPage() {
     renderEditor();
     renderVersions();
     deps.showToast(`Published immutable v${res.version.versionNumber}`);
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleSaveBrand(e) {
@@ -665,7 +665,7 @@ async function handleSaveBrand(e) {
     state.brandBoard = res.brandBoard;
     renderPreview();
     deps.showToast('Global Brand Board saved');
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleSaveBlogPost(e) {
@@ -692,7 +692,7 @@ async function handleSaveBlogPost(e) {
     e.target.reset();
     deps.showToast('Blog post saved');
     await loadSiteSideData();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleSaveSeo(e) {
@@ -713,7 +713,7 @@ async function handleSaveSeo(e) {
     });
     deps.showToast('SEO & robots.txt saved');
     await refreshSitesView();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleAddRedirect(e) {
@@ -733,7 +733,7 @@ async function handleAddRedirect(e) {
     e.target.reset();
     deps.showToast('Redirect added');
     await loadSiteSideData();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleAddDomain(e) {
@@ -752,5 +752,5 @@ async function handleAddDomain(e) {
     e.target.reset();
     deps.showToast('Custom domain added — configure DNS records below');
     await loadSiteSideData();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }

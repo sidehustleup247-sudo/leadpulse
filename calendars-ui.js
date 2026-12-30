@@ -130,7 +130,7 @@ function renderCalendarsView() {
             renderCalendarsView();
             calCtx.showToast('Calendar deleted');
           } catch (err) {
-            calCtx.showToast(err.message);
+            calCtx.showToast(err, { type: 'error' });
           }
         });
       });
@@ -229,7 +229,7 @@ function renderRulesEditor() {
       cal.rules = res.rules;
       calCtx.showToast('Weekly availability saved!');
     } catch (err) {
-      calCtx.showToast(err.message);
+      calCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -255,7 +255,7 @@ function renderRulesEditor() {
       renderRulesEditor();
       calCtx.showToast('Date override added');
     } catch (err) {
-      calCtx.showToast(err.message);
+      calCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -268,7 +268,7 @@ function renderRulesEditor() {
         renderRulesEditor();
         calCtx.showToast('Override removed');
       } catch (err) {
-        calCtx.showToast(err.message);
+        calCtx.showToast(err, { type: 'error' });
       }
     });
   });
@@ -306,7 +306,7 @@ function renderConnections() {
         calCtx.showToast('Webhook watch renewed!');
         await refreshCalendarsView();
       } catch (err) {
-        calCtx.showToast(err.message);
+        calCtx.showToast(err, { type: 'error' });
       }
     });
   });
@@ -317,7 +317,7 @@ function renderConnections() {
         calCtx.showToast('Disconnected calendar.');
         await refreshCalendarsView();
       } catch (err) {
-        calCtx.showToast(err.message);
+        calCtx.showToast(err, { type: 'error' });
       }
     });
   });
@@ -371,7 +371,7 @@ function renderBookingsTable() {
         calCtx.showToast(`Booking marked ${status}`);
         await refreshCalendarsView();
       } catch (err) {
-        calCtx.showToast(err.message);
+        calCtx.showToast(err, { type: 'error' });
       }
     });
   });
@@ -403,7 +403,7 @@ export async function refreshCalendarsView() {
     }
     renderCalendarsView();
   } catch (err) {
-    if (seq === calState.refreshSeq) calCtx.showToast(err.message);
+    if (seq === calState.refreshSeq) calCtx.showToast(err, { type: 'error' });
   }
 }
 
@@ -424,6 +424,12 @@ export function initCalendarsModule(ctx) {
   document.getElementById('cal-create-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
+    const fb = window.__lpFeedback;
+    fb?.clearFieldErrors(f);
+    if (!f.name.value.trim()) {
+      fb?.showFieldError(f.name, 'Enter a calendar name.');
+      return;
+    }
     const payload = {
       name: f.name.value.trim(),
       description: f.description.value.trim(),
@@ -443,27 +449,31 @@ export function initCalendarsModule(ctx) {
       autoConference: f.autoConference.value,
       color: f.color.value || '#2563eb',
     };
-    try {
-      const res = await apiJson('/api/calendars', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      f.reset();
-      f.timezone.value = 'America/New_York';
-      f.durationMinutes.value = '30';
-      f.slotIncrementMinutes.value = '30';
-      syncTypeFields();
+    const submitBtn = f.querySelector('button[type="submit"]');
+    const run = async () => {
+      try {
+        const res = await apiJson('/api/calendars', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        f.reset();
+        f.timezone.value = 'America/New_York';
+        f.durationMinutes.value = '30';
+        f.slotIncrementMinutes.value = '30';
+        syncTypeFields();
       calState.calendars = [
         { ...res.calendar, hosts: [], rules: [], overrides: [] },
         ...calState.calendars,
       ];
       calState.selectedCalendarId = res.calendar.id;
       renderCalendarsView();
-      calCtx.showToast(`Created calendar "${res.calendar.name}"!`);
+      calCtx.showToast(`Created calendar "${res.calendar.name}"!`, { type: 'success' });
       void refreshCalendarsView();
     } catch (err) {
-      calCtx.showToast(err.message);
+      calCtx.showToast(err, { type: 'error', context: 'creating calendar', retry: run });
     }
+    };
+    await (fb ? fb.withButtonLoading(submitBtn, 'Creating...', run) : run());
   });
 
   document.getElementById('btn-connect-google-cal')?.addEventListener('click', async () => {
@@ -471,7 +481,7 @@ export function initCalendarsModule(ctx) {
       const res = await apiJson('/api/calendar-connections/google/authorize', { method: 'POST' });
       if (res.authorizeUrl) window.location.href = res.authorizeUrl;
     } catch (err) {
-      calCtx.showToast(err.message);
+      calCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -480,7 +490,7 @@ export function initCalendarsModule(ctx) {
       const res = await apiJson('/api/calendar-connections/microsoft/authorize', { method: 'POST' });
       if (res.authorizeUrl) window.location.href = res.authorizeUrl;
     } catch (err) {
-      calCtx.showToast(err.message);
+      calCtx.showToast(err, { type: 'error' });
     }
   });
 

@@ -70,26 +70,35 @@ export async function refreshPlatformModal() {
         </div>
       </div>`;
 
-    document.getElementById('plat-export-snap')?.addEventListener('click', async () => {
-      try {
-        await pApi('/api/platform/snapshots/export', { method: 'POST', body: JSON.stringify({ name: 'Agency Blueprint', niche: 'General' }) });
-        platCtx.showToast('Snapshot exported!');
-        await refreshPlatformModal();
-      } catch (err) { platCtx.showToast(err.message); }
+    document.getElementById('plat-export-snap')?.addEventListener('click', async (e) => {
+      const run = async () => {
+        try {
+          await pApi('/api/platform/snapshots/export', { method: 'POST', body: JSON.stringify({ name: 'Agency Blueprint', niche: 'General' }) });
+          platCtx.showToast('Snapshot exported!', { type: 'success' });
+          await refreshPlatformModal();
+        } catch (err) { platCtx.showToast(err, { type: 'error', context: 'exporting snapshot', retry: run }); }
+      };
+      await (window.__lpFeedback ? window.__lpFeedback.withButtonLoading(e.currentTarget, 'Exporting...', run) : run());
     });
-    document.getElementById('plat-seed-plans')?.addEventListener('click', async () => {
-      try {
-        await pApi('/api/platform/plans/seed-defaults', { method: 'POST' });
-        platCtx.showToast('Seeded $97 / $297 / $497 SaaS plans!');
-        await refreshPlatformModal();
-      } catch (err) { platCtx.showToast(err.message); }
+    document.getElementById('plat-seed-plans')?.addEventListener('click', async (e) => {
+      const run = async () => {
+        try {
+          await pApi('/api/platform/plans/seed-defaults', { method: 'POST' });
+          platCtx.showToast('Seeded $97 / $297 / $497 SaaS plans!', { type: 'success' });
+          await refreshPlatformModal();
+        } catch (err) { platCtx.showToast(err, { type: 'error', context: 'seeding SaaS plans', retry: run }); }
+      };
+      await (window.__lpFeedback ? window.__lpFeedback.withButtonLoading(e.currentTarget, 'Seeding...', run) : run());
     });
-    document.getElementById('plat-gdpr-export')?.addEventListener('click', async () => {
-      try {
-        await pApi('/api/platform/privacy/export', { method: 'POST', body: JSON.stringify({ regulation: 'DPDP' }) });
-        platCtx.showToast('Privacy ZIP export ready!');
-        await refreshPlatformModal();
-      } catch (err) { platCtx.showToast(err.message); }
+    document.getElementById('plat-gdpr-export')?.addEventListener('click', async (e) => {
+      const run = async () => {
+        try {
+          await pApi('/api/platform/privacy/export', { method: 'POST', body: JSON.stringify({ regulation: 'DPDP' }) });
+          platCtx.showToast('Privacy ZIP export ready!', { type: 'success' });
+          await refreshPlatformModal();
+        } catch (err) { platCtx.showToast(err, { type: 'error', context: 'generating privacy export', retry: run }); }
+      };
+      await (window.__lpFeedback ? window.__lpFeedback.withButtonLoading(e.currentTarget, 'Generating...', run) : run());
     });
   } catch (err) {
     box.innerHTML = `<div class="status-banner warn">${platCtx.escapeHtml(err.message)}</div>`;

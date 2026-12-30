@@ -385,7 +385,7 @@ function renderEnrollments() {
             wfState.selectedEnrollmentLogs = data.logs || [];
             renderEnrollments();
           } catch (err) {
-            wfCtx.showToast(err.message);
+            wfCtx.showToast(err, { type: 'error' });
           }
         });
       });
@@ -398,7 +398,7 @@ function renderEnrollments() {
             wfCtx.showToast('Retried failed workflow step!');
             await loadEnrollments();
           } catch (err) {
-            wfCtx.showToast(err.message);
+            wfCtx.showToast(err, { type: 'error' });
           }
         });
       });
@@ -465,7 +465,7 @@ export async function refreshWorkflowsView() {
     renderWorkflowsView();
     if (chosen) await loadEnrollments();
   } catch (err) {
-    if (seq === wfState.refreshSeq) wfCtx.showToast(err.message);
+    if (seq === wfState.refreshSeq) wfCtx.showToast(err, { type: 'error' });
   }
 }
 
@@ -503,7 +503,7 @@ export function initWorkflowsModule(ctx) {
       renderWorkflowsView();
       wfCtx.showToast(`Created workflow "${created.name}"!`);
     } catch (err) {
-      wfCtx.showToast(err.message);
+      wfCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -541,23 +541,28 @@ export function initWorkflowsModule(ctx) {
         box.classList.remove('hidden');
       }
     } catch (err) {
-      wfCtx.showToast(err.message);
+      wfCtx.showToast(err, { type: 'error' });
     }
   });
 
-  document.getElementById('btn-wf-save')?.addEventListener('click', async () => {
+  document.getElementById('btn-wf-save')?.addEventListener('click', async (e) => {
     const wf = getSelectedWorkflow();
     if (!wf) return;
-    try {
-      const res = await wfApi(`/api/workflows/${wf.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ graph: wfState.draftGraph }),
-      });
-      wf.draftGraphJson = res.workflow.draftGraphJson;
-      wfCtx.showToast('Workflow draft saved!');
-    } catch (err) {
-      wfCtx.showToast(err.message);
-    }
+    const btn = e.currentTarget;
+    const fb = window.__lpFeedback;
+    const run = async () => {
+      try {
+        const res = await wfApi(`/api/workflows/${wf.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ graph: wfState.draftGraph }),
+        });
+        wf.draftGraphJson = res.workflow.draftGraphJson;
+        wfCtx.showToast('Workflow draft saved!', { type: 'success' });
+      } catch (err) {
+        wfCtx.showToast(err, { type: 'error', context: 'saving workflow draft', retry: run });
+      }
+    };
+    await (fb ? fb.withButtonLoading(btn, 'Saving...', run) : run());
   });
 
   document.getElementById('btn-wf-publish')?.addEventListener('click', async () => {
@@ -581,7 +586,7 @@ export function initWorkflowsModule(ctx) {
         box.textContent = err.message;
         box.classList.remove('hidden');
       }
-      wfCtx.showToast(err.message);
+      wfCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -596,7 +601,7 @@ export function initWorkflowsModule(ctx) {
       wfCtx.showToast('Triggered manual test enrollment!');
       await loadEnrollments();
     } catch (err) {
-      wfCtx.showToast(err.message);
+      wfCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -610,7 +615,7 @@ export function initWorkflowsModule(ctx) {
       renderWorkflowsView();
       wfCtx.showToast(res.workflowsPaused ? 'All workflows paused!' : 'Workflows resumed!');
     } catch (err) {
-      wfCtx.showToast(err.message);
+      wfCtx.showToast(err, { type: 'error' });
     }
   });
 

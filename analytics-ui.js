@@ -152,7 +152,7 @@ function renderAnalyticsView() {
           anCtx.showToast(`Synced ${r.syncedRows} metric rows!`);
           await refreshAnalyticsView();
         } catch (err) {
-          anCtx.showToast(err.message);
+          anCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -205,6 +205,10 @@ export async function refreshAnalyticsView() {
   const days = document.getElementById('an-days-select')?.value || '30';
   const model = document.getElementById('an-model-select')?.value || 'position_based';
   const seq = ++anState.refreshSeq;
+  const grid = document.getElementById('an-widgets-grid');
+  if (grid && !anState.overview && window.__lpFeedback) {
+    grid.innerHTML = window.__lpFeedback.skeletonHtml('cards', 4);
+  }
   try {
     const [ov, roll] = await Promise.all([
       aApi(`/api/analytics/overview?days=${encodeURIComponent(days)}&model=${encodeURIComponent(model)}`),
@@ -215,7 +219,9 @@ export async function refreshAnalyticsView() {
     anState.rollup = roll.workspaces || [];
     renderAnalyticsView();
   } catch (err) {
-    if (seq === anState.refreshSeq) anCtx.showToast(err.message);
+    if (seq === anState.refreshSeq) {
+      anCtx.showToast(err, { type: 'error', context: 'loading analytics', retry: () => refreshAnalyticsView() });
+    }
   }
 }
 
@@ -243,7 +249,7 @@ export function initAnalyticsModule(ctx) {
       anCtx.showToast('Connector saved with encrypted token.');
       await refreshAnalyticsView();
     } catch (err) {
-      anCtx.showToast(err.message);
+      anCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -263,7 +269,7 @@ export function initAnalyticsModule(ctx) {
       }
       e.currentTarget.reset();
     } catch (err) {
-      anCtx.showToast(err.message);
+      anCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -284,7 +290,7 @@ export function initAnalyticsModule(ctx) {
       anCtx.showToast('White-label executive PDF report generated!');
       await refreshAnalyticsView();
     } catch (err) {
-      anCtx.showToast(err.message);
+      anCtx.showToast(err, { type: 'error' });
     }
   });
 

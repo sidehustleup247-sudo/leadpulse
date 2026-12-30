@@ -115,7 +115,7 @@ export async function refreshEmailView() {
     state.sink = kRes.emails || [];
     renderAll();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -240,7 +240,7 @@ function renderCampaigns() {
         deps.showToast(`Dispatched: ${res.stats.sent} sent, ${res.stats.skipped} skipped`);
         await refreshEmailView();
       } catch (err) {
-        deps.showToast(err.message);
+        deps.showToast(err, { type: 'error' });
       }
     })
   );
@@ -301,7 +301,7 @@ async function handleCreateDomain(e) {
       renderCampaignFormOptions();
     }
     deps.showToast('Sending domain added — verify SPF/DKIM/DMARC before bulk sends');
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleCompilePreview() {
@@ -326,20 +326,33 @@ async function handleCompilePreview() {
 
 async function handleSaveTemplate(e) {
   e.preventDefault();
-  const fd = new FormData(e.target);
-  try {
-    const res = await api('/api/email/templates', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: String(fd.get('name') || '').trim(),
-        subject: String(fd.get('subject') || '').trim(),
-        physicalAddress: String(fd.get('physicalAddress') || '').trim(),
-        ast: state.ast,
-      }),
-    });
-    deps.showToast(`Template saved (${(res.warnings || []).length} lint warning(s))`);
-    await refreshEmailView();
-  } catch (err) { deps.showToast(err.message); }
+  const form = e.target;
+  const fb = window.__lpFeedback;
+  fb?.clearFieldErrors(form);
+  const fd = new FormData(form);
+  const name = String(fd.get('name') || '').trim();
+  const subject = String(fd.get('subject') || '').trim();
+  if (!name) { fb?.showFieldError(form.elements.name, 'Enter a template name.'); return; }
+  if (!subject) { fb?.showFieldError(form.elements.subject, 'Enter a subject line.'); return; }
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const run = async () => {
+    try {
+      const res = await api('/api/email/templates', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          subject,
+          physicalAddress: String(fd.get('physicalAddress') || '').trim(),
+          ast: state.ast,
+        }),
+      });
+      deps.showToast(`Template saved (${(res.warnings || []).length} lint warning(s))`, { type: 'success' });
+      await refreshEmailView();
+    } catch (err) {
+      deps.showToast(err, { type: 'error', context: 'saving email template', retry: run });
+    }
+  };
+  await (fb ? fb.withButtonLoading(submitBtn, 'Saving...', run) : run());
 }
 
 async function handleTestSend() {
@@ -360,7 +373,7 @@ async function handleTestSend() {
     state.sink = sinkRes.emails || [];
     renderSink();
     deps.showToast(`Test email sent to dev sink (${to})`);
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleCreateCampaign(e) {
@@ -383,7 +396,7 @@ async function handleCreateCampaign(e) {
     e.target.reset();
     deps.showToast('Campaign created');
     await refreshEmailView();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }
 
 async function handleAddSuppression(e) {
@@ -396,5 +409,5 @@ async function handleAddSuppression(e) {
     });
     e.target.reset();
     await refreshEmailView();
-  } catch (err) { deps.showToast(err.message); }
+  } catch (err) { deps.showToast(err, { type: 'error' }); }
 }

@@ -130,7 +130,7 @@ function renderCoursesView() {
           lmsCtx.showToast(`Granted offer access to ${email}!`);
           await refreshCoursesView();
         } catch (err) {
-          lmsCtx.showToast(err.message);
+          lmsCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -152,13 +152,19 @@ export async function refreshCoursesView() {
     return;
   }
   const seq = ++lmsState.refreshSeq;
+  const prodBox = document.getElementById('lms-products-list');
+  if (prodBox && !lmsState.products.length && window.__lpFeedback) {
+    prodBox.innerHTML = window.__lpFeedback.skeletonHtml('cards', 3);
+  }
   try {
     const data = await lApi('/api/lms/overview');
     if (seq !== lmsState.refreshSeq) return;
     Object.assign(lmsState, data);
     renderCoursesView();
   } catch (err) {
-    if (seq === lmsState.refreshSeq) lmsCtx.showToast(err.message);
+    if (seq === lmsState.refreshSeq) {
+      lmsCtx.showToast(err, { type: 'error', context: 'loading courses', retry: () => refreshCoursesView() });
+    }
   }
 }
 
@@ -181,7 +187,7 @@ export function initCoursesModule(ctx) {
       lmsCtx.showToast('Course / Product created!');
       await refreshCoursesView();
     } catch (err) {
-      lmsCtx.showToast(err.message);
+      lmsCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -216,7 +222,7 @@ export function initCoursesModule(ctx) {
       lmsCtx.showToast('Module & lesson added!');
       await refreshCoursesView();
     } catch (err) {
-      lmsCtx.showToast(err.message);
+      lmsCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -242,7 +248,7 @@ export function initCoursesModule(ctx) {
       lmsCtx.showToast('Decoupled Offer created & linked to Step 4 Stripe product!');
       await refreshCoursesView();
     } catch (err) {
-      lmsCtx.showToast(err.message);
+      lmsCtx.showToast(err, { type: 'error' });
     }
   });
 

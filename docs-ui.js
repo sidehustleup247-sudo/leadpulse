@@ -90,7 +90,7 @@ function renderDocsView() {
           docCtx.showToast('Sent envelope via self-hosted Documenso!');
           await refreshDocsView();
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -101,7 +101,7 @@ function renderDocsView() {
           const res = await dApi(`/api/docs/${btn.getAttribute('data-remind-doc')}/remind`, { method: 'POST' });
           docCtx.showToast(`Sent reminder to ${res.remindedCount || 0} signer(s).`);
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -116,7 +116,7 @@ function renderDocsView() {
           docCtx.showToast(`Created invoice ${res.invoice?.invoiceNumber}!`);
           await refreshDocsView();
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -127,7 +127,7 @@ function renderDocsView() {
           const res = await dApi(`/api/docs/${btn.getAttribute('data-ver-doc')}/verify-integrity`);
           docCtx.showToast(`SHA-256 Verified (${res.eventCount} immutable events, WORM: ${res.isWormLocked})`);
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -139,7 +139,7 @@ function renderDocsView() {
           docCtx.showToast('Document voided.');
           await refreshDocsView();
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -174,7 +174,7 @@ function renderDocsView() {
           docCtx.showToast('Invoice reminder recorded.');
           await refreshDocsView();
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -190,7 +190,7 @@ function renderDocsView() {
           docCtx.showToast('Payment recorded & PDF receipt generated!');
           await refreshDocsView();
         } catch (err) {
-          docCtx.showToast(err.message);
+          docCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -214,7 +214,7 @@ export async function refreshDocsView() {
     docState.invoices = data.invoices || [];
     renderDocsView();
   } catch (err) {
-    if (seq === docState.refreshSeq) docCtx.showToast(err.message);
+    if (seq === docState.refreshSeq) docCtx.showToast(err, { type: 'error' });
   }
 }
 
@@ -262,41 +262,46 @@ export function initDocsModule(ctx) {
       uploadedPdfBase64 = btoa(bin);
     }
 
-    try {
-      const res = await dApi('/api/docs', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: f.title.value.trim(),
-          mode: f.mode.value,
-          uploadedPdfBase64,
-          signingOrder: f.signingOrder.value,
-          sections: [{ heading: 'Scope & Terms', body: f.scopeBody.value.trim() }],
-          items,
-          discountCents: Math.round(Number(f.discountDollars.value || 0) * 100),
-          signers,
-          fields: [
-            { signerIndex: 0, fieldType: 'signature', label: 'Client Signature', pageNumber: 1, x: 48, y: 520 },
-          ],
-        }),
-      });
-      const linkBox = document.getElementById('docs-created-links');
-      if (linkBox) {
-        const esc = docCtx.escapeHtml;
-        linkBox.innerHTML =
-          `<div style="width:100%;">` +
-          `<div><strong>Created! SHA-256:</strong> <code>${esc(res.originalPdfSha256.slice(0, 18))}…</code></div>` +
-          (res.signingLinks || [])
-            .map((l) => `<div>${esc(l.roleName)} (#${l.signingOrder}): <a href="${esc(l.signingUrl)}" target="_blank">${esc(l.signingUrl)}</a></div>`)
-            .join('') +
-          `</div>`;
-        linkBox.classList.remove('hidden');
+    const submitBtn = f.querySelector('button[type="submit"]');
+    const fb = window.__lpFeedback;
+    const run = async () => {
+      try {
+        const res = await dApi('/api/docs', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: f.title.value.trim(),
+            mode: f.mode.value,
+            uploadedPdfBase64,
+            signingOrder: f.signingOrder.value,
+            sections: [{ heading: 'Scope & Terms', body: f.scopeBody.value.trim() }],
+            items,
+            discountCents: Math.round(Number(f.discountDollars.value || 0) * 100),
+            signers,
+            fields: [
+              { signerIndex: 0, fieldType: 'signature', label: 'Client Signature', pageNumber: 1, x: 48, y: 520 },
+            ],
+          }),
+        });
+        const linkBox = document.getElementById('docs-created-links');
+        if (linkBox) {
+          const esc = docCtx.escapeHtml;
+          linkBox.innerHTML =
+            `<div style="width:100%;">` +
+            `<div><strong>Created! SHA-256:</strong> <code>${esc(res.originalPdfSha256.slice(0, 18))}…</code></div>` +
+            (res.signingLinks || [])
+              .map((l) => `<div>${esc(l.roleName)} (#${l.signingOrder}): <a href="${esc(l.signingUrl)}" target="_blank">${esc(l.signingUrl)}</a></div>`)
+              .join('') +
+            `</div>`;
+          linkBox.classList.remove('hidden');
+        }
+        f.reset();
+        docCtx.showToast('Proposal created with SHA-256 hash & single-use signing link!', { type: 'success' });
+        await refreshDocsView();
+      } catch (err) {
+        docCtx.showToast(err, { type: 'error', context: 'creating proposal', retry: run });
       }
-      f.reset();
-      docCtx.showToast('Proposal created with SHA-256 hash & single-use signing link!');
-      await refreshDocsView();
-    } catch (err) {
-      docCtx.showToast(err.message);
-    }
+    };
+    await (fb ? fb.withButtonLoading(submitBtn, 'Creating...', run) : run());
   });
 
   document.getElementById('btn-docs-refresh')?.addEventListener('click', () => {

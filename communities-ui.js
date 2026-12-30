@@ -119,7 +119,7 @@ function renderCommunitiesView() {
           commCtx.showToast(`Member status updated to ${btn.getAttribute('data-status')}.`);
           await refreshCommunitiesView();
         } catch (err) {
-          commCtx.showToast(err.message);
+          commCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -159,7 +159,7 @@ function renderCommunitiesView() {
           commCtx.showToast('Moderation action applied.');
           await refreshCommunitiesView();
         } catch (err) {
-          commCtx.showToast(err.message);
+          commCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -179,7 +179,7 @@ export async function refreshCommunitiesView() {
     Object.assign(commState, data);
     renderCommunitiesView();
   } catch (err) {
-    if (seq === commState.refreshSeq) commCtx.showToast(err.message);
+    if (seq === commState.refreshSeq) commCtx.showToast(err, { type: 'error' });
   }
 }
 
@@ -202,7 +202,7 @@ export function initCommunitiesModule(ctx) {
       commCtx.showToast('Community created with default spaces!');
       await refreshCommunitiesView();
     } catch (err) {
-      commCtx.showToast(err.message);
+      commCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -225,7 +225,7 @@ export function initCommunitiesModule(ctx) {
       commCtx.showToast('Space created!');
       await refreshCommunitiesView();
     } catch (err) {
-      commCtx.showToast(err.message);
+      commCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -242,7 +242,7 @@ export function initCommunitiesModule(ctx) {
       commCtx.showToast('Updated course community-level unlock gate!');
       await refreshCommunitiesView();
     } catch (err) {
-      commCtx.showToast(err.message);
+      commCtx.showToast(err, { type: 'error' });
     }
   });
 

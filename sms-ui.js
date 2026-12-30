@@ -65,7 +65,7 @@ export function initSmsUi(providedDeps) {
       if (balEl && res.balanceMicros !== undefined) balEl.textContent = `$${(res.balanceMicros / 1_000_000).toFixed(4)}`;
       deps.showToast('Added $10.00 SMS wallet credit');
       await loadSmsModalData();
-    } catch (err) { deps.showToast(err.message); }
+    } catch (err) { deps.showToast(err, { type: 'error' }); }
   });
   document.getElementById('sms-num-search-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -87,7 +87,7 @@ export function initSmsUi(providedDeps) {
             numsEl.insertAdjacentHTML('afterbegin', `<div class="task-item" style="font-size:0.8rem;"><strong>${esc(buyRes.number.phoneE164)}</strong> <span class="pill pill-slate">${esc(buyRes.number.numberType)} · ${esc(buyRes.number.provider)}</span></div>`);
           }
           deps.showToast(`Provisioned ${b.dataset.ph}`);
-        } catch (err) { deps.showToast(err.message); }
+        } catch (err) { deps.showToast(err, { type: 'error' }); }
       })
     );
   });
@@ -116,7 +116,7 @@ export function initSmsUi(providedDeps) {
         a2pEl.insertAdjacentHTML('afterbegin', `<div class="task-item" style="font-size:0.78rem;"><span><strong>${esc(r.brandName)}</strong> (${esc(r.region)}) ${r.dltEntityId ? `· DLT ${esc(r.dltEntityId)}` : ''}</span><span class="pill pill-amber">${esc(r.status)}</span></div>`);
       }
       deps.showToast('A2P 10DLC / DLT registration saved');
-    } catch (err) { deps.showToast(err.message); }
+    } catch (err) { deps.showToast(err, { type: 'error' }); }
   });
 }
 
@@ -146,7 +146,7 @@ export async function loadSmsModalData() {
         .join('') || '<div class="muted" style="font-size:0.78rem;">No A2P 10DLC / TRAI DLT registrations yet.</div>';
     }
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 

@@ -182,7 +182,7 @@ export async function syncFormsFromServer(activeLegacyFunnel) {
     }
     renderBuilderEnhancements();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
     formsState.draft = legacyFunnelToDraft(activeLegacyFunnel);
     renderBuilderEnhancements();
   }
@@ -257,7 +257,7 @@ async function handlePublishForm() {
     deps.showToast(`Published v${res.version.versionNumber} at /f/${res.form.slug}`);
     renderBuilderEnhancements();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -268,7 +268,7 @@ async function handleTestWebhook() {
     const status = res.result?.status || 'unknown';
     deps.showToast(`Test webhook: ${status} (${res.result?.attempts || 0} attempts)`);
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 

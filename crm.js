@@ -263,6 +263,10 @@ async function loadContacts() {
   if (crmState.activeSegmentId) params.set('segmentId', crmState.activeSegmentId);
   else if (crmState.activeAst) params.set('ast', JSON.stringify(crmState.activeAst));
 
+  const tbody = document.getElementById('crm-tbody');
+  if (tbody && !crmState.contacts.length && window.__lpFeedback) {
+    tbody.innerHTML = `<tr><td colspan="7">${window.__lpFeedback.skeletonHtml('table', 5)}</td></tr>`;
+  }
   try {
     const data = await api(`/api/contacts?${params.toString()}`);
     crmState.contacts = data.contacts || [];
@@ -273,7 +277,7 @@ async function loadContacts() {
     if (totalStat) totalStat.textContent = String(crmState.totalContacts);
     renderContactsTable();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -353,7 +357,7 @@ function renderContactsTable() {
         });
         deps.showToast(`Status updated to ${sel.value}`);
       } catch (err) {
-        deps.showToast(err.message);
+        deps.showToast(err, { type: 'error' });
       }
     });
   });
@@ -390,14 +394,28 @@ function openNewContactModal() {
 
 async function handleCreateContact(e) {
   e.preventDefault();
+  const form = e.target;
   const errEl = document.getElementById('new-contact-error');
   errEl.classList.add('hidden');
-  const fd = new FormData(e.target);
+  const fb = window.__lpFeedback;
+  fb?.clearFieldErrors(form);
+  const fd = new FormData(form);
+  const fullName = String(fd.get('fullName') || '').trim();
+  const email = String(fd.get('email') || '').trim();
+  const phone = String(fd.get('phone') || '').trim();
+  if (!fullName) {
+    fb?.showFieldError(form.elements.fullName, 'Enter the contact name.');
+    return;
+  }
+  if (email && !email.includes('@')) {
+    fb?.showFieldError(form.elements.email, 'Enter a valid email address.');
+    return;
+  }
   const tagRaw = String(fd.get('tags') || '');
   const payload = {
-    fullName: String(fd.get('fullName') || '').trim(),
-    email: String(fd.get('email') || '').trim(),
-    phone: String(fd.get('phone') || '').trim(),
+    fullName,
+    email,
+    phone,
     companyName: String(fd.get('companyName') || '').trim(),
     source: String(fd.get('source') || 'Manual Entry'),
     category: String(fd.get('category') || 'General').trim(),
@@ -405,19 +423,25 @@ async function handleCreateContact(e) {
     tagNames: tagRaw ? tagRaw.split(',').map((s) => s.trim()).filter(Boolean) : [],
     allowDuplicate: fd.get('allowDuplicate') === 'on',
   };
-  try {
-    const res = await api('/api/contacts', { method: 'POST', body: JSON.stringify(payload) });
-    document.getElementById('new-contact-modal').classList.add('hidden');
-    deps.showToast(`Contact saved (Score: ${res.contact.leadScore})`);
-    await loadMetadata();
-    await loadContacts();
-  } catch (err) {
-    errEl.textContent =
-      err.status === 409
-        ? `Duplicate found (${(err.data?.duplicates || []).map((d) => d.fullName).join(', ')}). Check "Allow duplicate" or merge from Duplicates.`
-        : err.message;
-    errEl.classList.remove('hidden');
-  }
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const run = async () => {
+    try {
+      const res = await api('/api/contacts', { method: 'POST', body: JSON.stringify(payload) });
+      document.getElementById('new-contact-modal').classList.add('hidden');
+      deps.showToast(`Contact saved (Score: ${res.contact.leadScore})`, { type: 'success' });
+      await loadMetadata();
+      await loadContacts();
+    } catch (err) {
+      errEl.textContent =
+        err.status === 409
+          ? `Duplicate found (${(err.data?.duplicates || []).map((d) => d.fullName).join(', ')}). Check "Allow duplicate" or merge from Duplicates.`
+          : fb
+          ? fb.translateError(err, 'saving contact').message
+          : err.message;
+      errEl.classList.remove('hidden');
+    }
+  };
+  await (fb ? fb.withButtonLoading(submitBtn, 'Saving...', run) : run());
 }
 
 // ==========================================
@@ -522,7 +546,7 @@ async function openContact360(contactId) {
 
     document.getElementById('contact-drawer')?.classList.remove('hidden');
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -552,7 +576,7 @@ async function handleDrawerSaveContact(e) {
     await openContact360(crmState.activeContactId);
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -570,7 +594,7 @@ async function handleDrawerAssignTags() {
     await openContact360(crmState.activeContactId);
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -591,7 +615,7 @@ async function handleDrawerAddNote(e) {
     await openContact360(crmState.activeContactId);
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -616,7 +640,7 @@ async function handleDrawerAddTask(e) {
     deps.showToast('Task added');
     await openContact360(crmState.activeContactId);
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -629,7 +653,7 @@ async function handleDrawerDeleteContact() {
     deps.showToast('Contact archived');
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -700,7 +724,7 @@ async function openDuplicateModal() {
           await openDuplicateModal();
           await loadContacts();
         } catch (err) {
-          deps.showToast(err.message);
+          deps.showToast(err, { type: 'error' });
         }
       });
     });
@@ -775,7 +799,7 @@ async function handleSaveSegment(e) {
     await loadMetadata();
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -832,7 +856,7 @@ async function handleCsvPreview() {
       .join('');
     document.getElementById('csv-map-section')?.classList.remove('hidden');
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -855,7 +879,7 @@ async function handleCsvImportSubmit(e) {
     await loadMetadata();
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -864,6 +888,10 @@ async function handleCsvImportSubmit(e) {
 // ==========================================
 async function loadPipelinesAndOpps() {
   if (!deps.store.session) return;
+  const board = document.getElementById('crm-kanban-board');
+  if (board && !crmState.opportunities.length && window.__lpFeedback) {
+    board.innerHTML = window.__lpFeedback.skeletonHtml('kanban', 4);
+  }
   const res = await api('/api/pipelines');
   crmState.pipelines = res.pipelines || [];
   if (!crmState.activePipelineId && crmState.pipelines.length > 0) {
@@ -978,7 +1006,7 @@ async function moveOpportunity(oppId, stageId, status, lossReason) {
     deps.showToast('Deal stage updated');
     await loadOpportunities();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1030,7 +1058,7 @@ async function handleCreateOpportunity(e) {
     deps.showToast('Deal created');
     await loadOpportunities();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1043,7 +1071,7 @@ async function handleCreatePipeline() {
     deps.showToast(`Pipeline "${name.trim()}" created`);
     await loadPipelinesAndOpps();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1090,7 +1118,7 @@ async function handleCreateCompany() {
     deps.showToast('Company added');
     await loadCompanies();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1168,7 +1196,7 @@ async function handleCreateTag(e) {
     e.target.reset();
     await loadSettingsData();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1188,7 +1216,7 @@ async function handleCreateCustomField(e) {
     e.target.reset();
     await loadSettingsData();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1216,7 +1244,7 @@ async function handleCreateScoringRule(e) {
     e.target.reset();
     await loadSettingsData();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -1226,6 +1254,6 @@ async function handleRecalcScores() {
     deps.showToast(`Recalculated scores (${res.updatedCount} updated)`);
     await loadContacts();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }

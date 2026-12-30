@@ -196,6 +196,10 @@ export async function refreshInboxView() {
   hint?.classList.add('hidden');
   body?.classList.remove('hidden');
   connectWs();
+  const threadListEl = document.getElementById('inbox-thread-list');
+  if (threadListEl && !state.conversations.length && window.__lpFeedback) {
+    threadListEl.innerHTML = window.__lpFeedback.skeletonHtml('threads', 4);
+  }
 
   try {
     const [metaRes, snRes, wRes] = await Promise.all([
@@ -210,7 +214,7 @@ export async function refreshInboxView() {
     if (!document.getElementById('inbox-snippets-modal')?.classList.contains('hidden')) renderSnippetsModal();
     await loadConversations();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error', context: 'loading inbox', retry: () => refreshInboxView() });
   }
 }
 
@@ -344,7 +348,7 @@ function renderTimeline() {
         const res = await api(`/api/media/${btn.dataset.asset}/download-url`);
         if (res.downloadUrl) window.open(res.downloadUrl, '_blank', 'noopener,noreferrer');
       } catch (err) {
-        deps.showToast(err.message);
+        deps.showToast(err, { type: 'error' });
       }
     })
   );
@@ -392,7 +396,7 @@ function renderContactSidebar() {
         });
         deps.showToast('Deal stage updated in pipeline!');
       } catch (err) {
-        deps.showToast(err.message);
+        deps.showToast(err, { type: 'error' });
       }
     })
   );
@@ -436,31 +440,36 @@ async function handleSendMessage(e) {
   const ta = document.getElementById('inbox-composer-input');
   const body = ta?.value.trim();
   if (!body) return;
+  const submitBtn = e.currentTarget?.querySelector('button[type="submit"]');
   const isInternal = state.composerMode === 'internal_note';
   const chSel = document.getElementById('inbox-reply-channel');
-  try {
-    const res = await api(`/api/inbox/conversations/${state.activeId}/messages`, {
-      method: 'POST',
-      body: JSON.stringify({
-        body,
-        channel: isInternal ? 'internal_note' : chSel?.value || state.activeDetail?.conversation?.channel || 'web_chat',
-        isInternal,
-        attachments: state.pendingAttachments,
-      }),
-    });
-    ta.value = '';
-    updateSmsSegmentBar();
-    state.pendingAttachments = [];
-    document.getElementById('inbox-att-list').textContent = '';
-    document.getElementById('inbox-snippet-popup')?.classList.add('hidden');
-    if (res.message && state.activeDetail && !state.activeDetail.messages.some((m) => m.id === res.message.id)) {
-      state.activeDetail.messages.push(res.message);
-      renderTimeline();
+  const fb = window.__lpFeedback;
+  const run = async () => {
+    try {
+      const res = await api(`/api/inbox/conversations/${state.activeId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          body,
+          channel: isInternal ? 'internal_note' : chSel?.value || state.activeDetail?.conversation?.channel || 'web_chat',
+          isInternal,
+          attachments: state.pendingAttachments,
+        }),
+      });
+      ta.value = '';
+      updateSmsSegmentBar();
+      state.pendingAttachments = [];
+      document.getElementById('inbox-att-list').textContent = '';
+      document.getElementById('inbox-snippet-popup')?.classList.add('hidden');
+      if (res.message && state.activeDetail && !state.activeDetail.messages.some((m) => m.id === res.message.id)) {
+        state.activeDetail.messages.push(res.message);
+        renderTimeline();
+      }
+      void loadConversations();
+    } catch (err) {
+      deps.showToast(err, { type: 'error', context: 'sending message', retry: run });
     }
-    void loadConversations();
-  } catch (err) {
-    deps.showToast(err.message);
-  }
+  };
+  await (fb ? fb.withButtonLoading(submitBtn, 'Sending...', run) : run());
 }
 
 async function handleAttachFile(e) {
@@ -476,7 +485,7 @@ async function handleAttachFile(e) {
     document.getElementById('inbox-att-list').textContent = state.pendingAttachments.map((a) => `📎 ${a.filename}`).join('  ');
     deps.showToast(`Attached ${file.name}`);
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
   e.target.value = '';
 }

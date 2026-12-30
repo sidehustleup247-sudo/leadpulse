@@ -29,6 +29,15 @@ import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.
 import { initAnalyticsModule, refreshAnalyticsView } from './analytics-ui.js';
 import { initPlatformUi, refreshPlatformModal } from './platform-ui.js';
 import { initAppShell, syncShellChrome, syncSidebarAuthMirror } from './shell-ui.js';
+import {
+  clearFieldErrors,
+  createDraftGuard,
+  initOfflineBanner,
+  showFieldError,
+  showToast as fbShowToast,
+  translateError,
+  withButtonLoading,
+} from './ui-feedback.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -48,12 +57,71 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function showToast(message) {
-  const toast = document.getElementById('toast');
-  toast.textContent = message;
-  toast.classList.add('show');
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+function showToast(message, opts) {
+  return fbShowToast(message, opts);
+}
+
+function attachFormDraftGuard(key, formId, fieldNames, clearOnSubmit = true) {
+  const form = document.getElementById(formId);
+  if (!form) return null;
+  let statusEl = document.getElementById(`draft-status-${key}`);
+  if (!statusEl) {
+    statusEl = document.createElement('span');
+    statusEl.id = `draft-status-${key}`;
+    statusEl.className = 'draft-status';
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn && submitBtn.parentElement) {
+      submitBtn.parentElement.appendChild(statusEl);
+    } else {
+      form.appendChild(statusEl);
+    }
+  }
+
+  const readFields = () => {
+    const out = {};
+    for (const name of fieldNames) {
+      const el = form.elements[name] || document.getElementById(name);
+      if (el) out[name] = el.value;
+    }
+    return out;
+  };
+  const writeFields = (data) => {
+    if (!data || typeof data !== 'object') return;
+    for (const name of fieldNames) {
+      const el = form.elements[name] || document.getElementById(name);
+      if (el && typeof data[name] === 'string') el.value = data[name];
+    }
+  };
+
+  const guard = createDraftGuard(key, readFields, writeFields, statusEl);
+  form.addEventListener('input', () => guard.markDirty());
+  form.addEventListener('change', () => guard.markDirty());
+  if (clearOnSubmit) {
+    form.addEventListener('submit', () => {
+      // Wait briefly so async save failures don't discard unsaved input
+      setTimeout(() => {
+        if (!form.querySelector('.input-invalid')) guard.markSynced();
+      }, 150);
+    });
+  }
+  guard.checkRestore(form);
+  return guard;
+}
+
+function initEditorDraftGuards() {
+  attachFormDraftGuard('funnel-builder', 'funnel-editor-form', [
+    'edit-category', 'edit-brand', 'edit-offer', 'edit-headline', 'edit-subheadline', 'edit-cta', 'edit-color', 'edit-webhook',
+  ]);
+  attachFormDraftGuard('blog-post', 'blog-post-form', [
+    'title', 'category', 'tags', 'status', 'excerpt', 'markdown', 'seoTitle', 'coverImageUrl',
+  ]);
+  attachFormDraftGuard('email-template', 'email-tpl-form', ['name', 'subject', 'physicalAddress']);
+  const wfGuard = attachFormDraftGuard('workflow-editor', 'wf-create-form', ['name', 'template']);
+  document.getElementById('btn-wf-save')?.addEventListener('click', () => wfGuard?.markSynced());
+  attachFormDraftGuard('doc-proposal', 'docs-create-form', [
+    'title', 'mode', 'scopeBody', 'itemDesc', 'itemPrice', 'discountDollars', 'taxPct', 'signer1Name', 'signer1Email',
+  ]);
+  attachFormDraftGuard('inbox-composer', 'inbox-composer-form', ['inbox-composer-input']);
 }
 
 // ==========================================
@@ -555,6 +623,7 @@ function renderAuthState() {
   const signedInPane = document.getElementById('auth-signed-in-pane');
 
   if (!session) {
+    window.__lpActiveWorkspaceId = 'local';
     triggerLabel.textContent = 'Sign In';
     dot.classList.remove('online');
     signedOutPane.classList.remove('hidden');
@@ -563,6 +632,7 @@ function renderAuthState() {
     return;
   }
 
+  window.__lpActiveWorkspaceId = session.activeWorkspace.id;
   triggerLabel.textContent = session.activeWorkspace.name;
   dot.classList.add('online');
   syncSidebarAuthMirror(session);
@@ -619,91 +689,115 @@ function setupAuthModal() {
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     setAuthError('');
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          email: document.getElementById('login-email').value.trim(),
-          password: document.getElementById('login-password').value,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setAuthError(json.error || 'Sign in failed.');
-        return;
-      }
-      await store.init();
-      uiState.activeFunnelId = store.getFunnels()[0].id;
-      syncEditorWithActiveFunnel();
-      updateStats();
-      if (uiState.activeTab === 'crm') renderCrmTable();
-      if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
-      if (uiState.activeTab === 'sites') void refreshSitesView();
-      if (uiState.activeTab === 'inbox') void refreshInboxView();
-      if (uiState.activeTab === 'email') void refreshEmailView();
-      if (uiState.activeTab === 'calendars') void refreshCalendarsView();
-      if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
-      if (uiState.activeTab === 'docs') void refreshDocsView();
-      if (uiState.activeTab === 'courses') void refreshCoursesView();
-      if (uiState.activeTab === 'communities') void refreshCommunitiesView();
-      if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
-      if (uiState.activeTab === 'calls') void refreshCallsModal();
-      if (uiState.activeTab === 'reviews') void refreshReviewsModal();
-      if (uiState.activeTab === 'platform') void refreshPlatformModal();
-      renderAuthState();
-      closeModal();
-      showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
-    } catch {
-      setAuthError('Could not reach backend server.');
+    clearFieldErrors(loginForm);
+    const emailEl = document.getElementById('login-email');
+    const pwEl = document.getElementById('login-password');
+    const email = emailEl.value.trim();
+    const password = pwEl.value;
+    if (!email || !email.includes('@')) {
+      showFieldError(emailEl, 'Enter a valid email address.');
+      return;
     }
+    if (!password) {
+      showFieldError(pwEl, 'Enter your password.');
+      return;
+    }
+    const submitBtn = loginForm.querySelector('button[type="submit"]');
+    await withButtonLoading(submitBtn, 'Signing in...', async () => {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, password }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setAuthError(translateError({ status: res.status, message: json.error || 'Sign in failed.' }, 'signing in').message);
+          return;
+        }
+        await store.init();
+        uiState.activeFunnelId = store.getFunnels()[0].id;
+        syncEditorWithActiveFunnel();
+        updateStats();
+        if (uiState.activeTab === 'crm') renderCrmTable();
+        if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
+        if (uiState.activeTab === 'sites') void refreshSitesView();
+        if (uiState.activeTab === 'inbox') void refreshInboxView();
+        if (uiState.activeTab === 'email') void refreshEmailView();
+        if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+        if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
+        if (uiState.activeTab === 'docs') void refreshDocsView();
+        if (uiState.activeTab === 'courses') void refreshCoursesView();
+        if (uiState.activeTab === 'communities') void refreshCommunitiesView();
+        if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
+        if (uiState.activeTab === 'calls') void refreshCallsModal();
+        if (uiState.activeTab === 'reviews') void refreshReviewsModal();
+        if (uiState.activeTab === 'platform') void refreshPlatformModal();
+        renderAuthState();
+        closeModal();
+        showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`, { type: 'success' });
+      } catch (err) {
+        setAuthError(translateError(err, 'connecting to server').message);
+      }
+    });
   });
 
   signupForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     setAuthError('');
-    try {
-      const res = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          fullName: document.getElementById('signup-name').value.trim(),
-          workspaceName: document.getElementById('signup-workspace').value.trim(),
-          email: document.getElementById('signup-email').value.trim(),
-          password: document.getElementById('signup-password').value,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setAuthError(json.error || 'Account creation failed.');
-        return;
+    clearFieldErrors(signupForm);
+    const nameEl = document.getElementById('signup-name');
+    const wsEl = document.getElementById('signup-workspace');
+    const emailEl = document.getElementById('signup-email');
+    const pwEl = document.getElementById('signup-password');
+    const fullName = nameEl.value.trim();
+    const workspaceName = wsEl.value.trim();
+    const email = emailEl.value.trim();
+    const password = pwEl.value;
+    if (!fullName) { showFieldError(nameEl, 'Enter your full name.'); return; }
+    if (!workspaceName) { showFieldError(wsEl, 'Enter a workspace name.'); return; }
+    if (!email || !email.includes('@')) { showFieldError(emailEl, 'Enter a valid email address.'); return; }
+    if (password.length < 8) { showFieldError(pwEl, 'Use at least 8 characters for your password.'); return; }
+    const submitBtn = signupForm.querySelector('button[type="submit"]');
+    await withButtonLoading(submitBtn, 'Creating...', async () => {
+      try {
+        const res = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ fullName, workspaceName, email, password }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setAuthError(translateError({ status: res.status, message: json.error || 'Account creation failed.' }, 'creating your workspace').message);
+          return;
+        }
+        await store.init();
+        uiState.activeFunnelId = store.getFunnels()[0].id;
+        syncEditorWithActiveFunnel();
+        updateStats();
+        if (uiState.activeTab === 'crm') renderCrmTable();
+        if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
+        if (uiState.activeTab === 'sites') void refreshSitesView();
+        if (uiState.activeTab === 'inbox') void refreshInboxView();
+        if (uiState.activeTab === 'email') void refreshEmailView();
+        if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+        if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
+        if (uiState.activeTab === 'docs') void refreshDocsView();
+        if (uiState.activeTab === 'courses') void refreshCoursesView();
+        if (uiState.activeTab === 'communities') void refreshCommunitiesView();
+        if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
+        if (uiState.activeTab === 'calls') void refreshCallsModal();
+        if (uiState.activeTab === 'reviews') void refreshReviewsModal();
+        if (uiState.activeTab === 'platform') void refreshPlatformModal();
+        renderAuthState();
+        closeModal();
+        showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`, { type: 'success' });
+      } catch (err) {
+        setAuthError(translateError(err, 'creating your workspace').message);
       }
-      await store.init();
-      uiState.activeFunnelId = store.getFunnels()[0].id;
-      syncEditorWithActiveFunnel();
-      updateStats();
-      if (uiState.activeTab === 'crm') renderCrmTable();
-      if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
-      if (uiState.activeTab === 'sites') void refreshSitesView();
-      if (uiState.activeTab === 'inbox') void refreshInboxView();
-      if (uiState.activeTab === 'email') void refreshEmailView();
-      if (uiState.activeTab === 'calendars') void refreshCalendarsView();
-      if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
-      if (uiState.activeTab === 'docs') void refreshDocsView();
-      if (uiState.activeTab === 'courses') void refreshCoursesView();
-      if (uiState.activeTab === 'communities') void refreshCommunitiesView();
-      if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
-      if (uiState.activeTab === 'calls') void refreshCallsModal();
-      if (uiState.activeTab === 'reviews') void refreshReviewsModal();
-      if (uiState.activeTab === 'platform') void refreshPlatformModal();
-      renderAuthState();
-      closeModal();
-      showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
-    } catch {
-      setAuthError('Could not reach backend server.');
-    }
+    });
   });
 
   document.getElementById('btn-logout').addEventListener('click', async () => {
@@ -834,54 +928,78 @@ async function bootstrap() {
   // Quick category generator
   document.getElementById('quick-generate-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const cat = document.getElementById('quick-category-input').value.trim();
-    const brand = document.getElementById('quick-brand-input').value.trim();
-    if (!cat) return;
+    const form = e.currentTarget;
+    clearFieldErrors(form);
+    const catEl = document.getElementById('quick-category-input');
+    const brandEl = document.getElementById('quick-brand-input');
+    const cat = catEl.value.trim();
+    const brand = brandEl.value.trim();
+    if (!cat) {
+      showFieldError(catEl, 'Enter a niche or category first (e.g. Dental, Solar, Roofing).');
+      return;
+    }
 
-    const funnel = generateFunnelForCategory(cat, { brandName: brand || undefined });
-    await store.saveFunnel(funnel);
-    uiState.activeFunnelId = funnel.id;
-    document.getElementById('quick-category-input').value = '';
-    document.getElementById('quick-brand-input').value = '';
-    syncEditorWithActiveFunnel();
-    updateStats();
-    showToast(`Generated "${funnel.category}" lead funnel!`);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    await withButtonLoading(submitBtn, 'Generating...', async () => {
+      try {
+        const funnel = generateFunnelForCategory(cat, { brandName: brand || undefined });
+        await store.saveFunnel(funnel);
+        uiState.activeFunnelId = funnel.id;
+        catEl.value = '';
+        brandEl.value = '';
+        syncEditorWithActiveFunnel();
+        updateStats();
+        showToast(`Generated "${funnel.category}" lead funnel!`, { type: 'success' });
+      } catch (err) {
+        showToast(err, { type: 'error', context: 'generating your funnel' });
+      }
+    });
   });
 
   // Funnel editor save (syncs both legacy state + Step 3 lp_v2.forms draft)
   document.getElementById('funnel-editor-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const current = store.getFunnelById(uiState.activeFunnelId);
-    const updated = {
-      ...current,
-      category: document.getElementById('edit-category').value.trim(),
-      brandName: document.getElementById('edit-brand').value.trim(),
-      offerBadge: document.getElementById('edit-offer').value.trim(),
-      headline: document.getElementById('edit-headline').value.trim(),
-      subheadline: document.getElementById('edit-subheadline').value.trim(),
-      ctaText: document.getElementById('edit-cta').value.trim(),
-      accentColor: document.getElementById('edit-color').value,
-      webhookUrl: document.getElementById('edit-webhook').value.trim(),
-    };
+    const form = e.currentTarget;
+    clearFieldErrors(form);
+    const catEl = document.getElementById('edit-category');
+    const headEl = document.getElementById('edit-headline');
+    if (!catEl.value.trim()) { showFieldError(catEl, 'Category is required.'); return; }
+    if (!headEl.value.trim()) { showFieldError(headEl, 'Main headline is required.'); return; }
 
-    await store.saveFunnel(updated);
-    try {
-      await saveFormDraftFromEditor({
-        legacyFunnelId: updated.id,
-        category: updated.category,
-        brandName: updated.brandName,
-        offerBadge: updated.offerBadge,
-        headline: updated.headline,
-        subheadline: updated.subheadline,
-        ctaText: updated.ctaText,
-        accentColor: updated.accentColor,
-        webhookUrl: updated.webhookUrl,
-      });
-      renderFunnelChips();
-      showToast('Form draft saved!');
-    } catch (err) {
-      showToast(err.message || 'Could not save form draft.');
-    }
+    const submitBtn = form.querySelector('button[type="submit"]');
+    await withButtonLoading(submitBtn, 'Saving...', async () => {
+      const current = store.getFunnelById(uiState.activeFunnelId);
+      const updated = {
+        ...current,
+        category: catEl.value.trim(),
+        brandName: document.getElementById('edit-brand').value.trim(),
+        offerBadge: document.getElementById('edit-offer').value.trim(),
+        headline: headEl.value.trim(),
+        subheadline: document.getElementById('edit-subheadline').value.trim(),
+        ctaText: document.getElementById('edit-cta').value.trim(),
+        accentColor: document.getElementById('edit-color').value,
+        webhookUrl: document.getElementById('edit-webhook').value.trim(),
+      };
+
+      await store.saveFunnel(updated);
+      try {
+        await saveFormDraftFromEditor({
+          legacyFunnelId: updated.id,
+          category: updated.category,
+          brandName: updated.brandName,
+          offerBadge: updated.offerBadge,
+          headline: updated.headline,
+          subheadline: updated.subheadline,
+          ctaText: updated.ctaText,
+          accentColor: updated.accentColor,
+          webhookUrl: updated.webhookUrl,
+        });
+        renderFunnelChips();
+        showToast('Form draft saved!', { type: 'success' });
+      } catch (err) {
+        showToast(err, { type: 'error', context: 'saving your funnel draft' });
+      }
+    });
   });
 
   document.getElementById('btn-delete-funnel').addEventListener('click', async () => {
@@ -958,7 +1076,7 @@ async function bootstrap() {
         renderFinderTable();
         showToast(`Promoted ${res.count} prospects to CRM${opts.createDeal ? ' + Deals' : ''}`);
       } catch (err) {
-        showToast(err.message);
+        showToast(err, { type: 'error' });
       }
       return;
     }
@@ -985,7 +1103,7 @@ async function bootstrap() {
       banner.classList.remove('hidden');
       renderFinderTable();
     } catch (err) {
-      showToast(err.message);
+      showToast(err, { type: 'error' });
     }
   });
 
@@ -1027,6 +1145,8 @@ async function bootstrap() {
   initAnalyticsModule({ store, escapeHtml, showToast });
   initPlatformUi({ store, escapeHtml, showToast });
   initAppShell({ switchTab, escapeHtml });
+  initOfflineBanner();
+  initEditorDraftGuards();
 
   document.querySelectorAll('[data-open-analytics="true"]').forEach((card) => {
     card.addEventListener('click', () => switchTab('analytics'));

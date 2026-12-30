@@ -94,7 +94,7 @@ export async function refreshFunnelsSuite() {
     }
     renderAll();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -154,7 +154,7 @@ function renderTemplates() {
         deps.showToast(`Created funnel "${res.funnel.name}"`);
         await refreshFunnelsSuite();
       } catch (err) {
-        deps.showToast(err.message);
+        deps.showToast(err, { type: 'error' });
       }
     })
   );
@@ -246,7 +246,7 @@ function renderStepsAndExperiments() {
           deps.showToast('Winner variant promoted to live step!');
           await refreshFunnelsSuite();
         } catch (err) {
-          deps.showToast(err.message);
+          deps.showToast(err, { type: 'error' });
         }
       })
     );
@@ -273,7 +273,7 @@ async function handleStripeConnect() {
     const res = await api('/api/stripe/connect/authorize', { method: 'POST' });
     if (res.authorizeUrl) window.location.href = res.authorizeUrl;
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -295,7 +295,7 @@ async function handleCreateFunnel(e) {
     deps.showToast(`Created funnel "${res.funnel.name}"`);
     await refreshFunnelsSuite();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -306,7 +306,7 @@ async function handlePublishFunnel() {
     deps.showToast(`Published /p/${res.funnel.slug}`);
     await refreshFunnelsSuite();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -327,7 +327,7 @@ async function handleCreateProduct(e) {
     deps.showToast('Product & price created');
     await refreshFunnelsSuite();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -347,7 +347,7 @@ async function handleCreateCoupon(e) {
     deps.showToast('Coupon created');
     await refreshFunnelsSuite();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }
 
@@ -369,6 +369,6 @@ async function handleCreateExperiment(e) {
     deps.showToast('A/B split test started (50/50)');
     await refreshFunnelsSuite();
   } catch (err) {
-    deps.showToast(err.message);
+    deps.showToast(err, { type: 'error' });
   }
 }

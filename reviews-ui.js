@@ -79,7 +79,7 @@ function renderReviewsModal() {
           revCtx.showToast('AI draft reply generated for approval!');
           await refreshReviewsModal();
         } catch (err) {
-          revCtx.showToast(err.message);
+          revCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -101,7 +101,7 @@ function renderReviewsModal() {
           revCtx.showToast('Review reply published!');
           await refreshReviewsModal();
         } catch (err) {
-          revCtx.showToast(err.message);
+          revCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -143,7 +143,7 @@ function renderReviewsModal() {
           revCtx.showToast(`Synced ${data.result?.insertedCount ?? 0} new review(s)!`);
           await refreshReviewsModal();
         } catch (err) {
-          revCtx.showToast(err.message);
+          revCtx.showToast(err, { type: 'error' });
         }
       });
     });
@@ -224,7 +224,7 @@ export async function refreshReviewsModal() {
     revState.templates = data.templates || [];
     renderReviewsModal();
   } catch (err) {
-    revCtx.showToast(err.message);
+    revCtx.showToast(err, { type: 'error' });
   }
 }
 
@@ -267,7 +267,7 @@ export function initReviewsUi(ctx) {
       revCtx.showToast('Review connection added!');
       await refreshReviewsModal();
     } catch (err) {
-      revCtx.showToast(err.message);
+      revCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -293,7 +293,7 @@ export function initReviewsUi(ctx) {
       revCtx.showToast('Review request created!');
       await refreshReviewsModal();
     } catch (err) {
-      revCtx.showToast(err.message);
+      revCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -314,7 +314,7 @@ export function initReviewsUi(ctx) {
       revCtx.showToast('Review widget created!');
       await refreshReviewsModal();
     } catch (err) {
-      revCtx.showToast(err.message);
+      revCtx.showToast(err, { type: 'error' });
     }
   });
 
@@ -334,7 +334,7 @@ export function initReviewsUi(ctx) {
       revCtx.showToast('Reply template saved!');
       await refreshReviewsModal();
     } catch (err) {
-      revCtx.showToast(err.message);
+      revCtx.showToast(err, { type: 'error' });
     }
   });
 }

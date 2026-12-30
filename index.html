@@ -226,7 +226,7 @@
             <span>Quick-Generate Any Category</span>
             <span class="muted">Type any niche (e.g. Solar, Dental, SEO Agency, Pet Grooming)</span>
           </div>
-          <form id="quick-generate-form" class="row-inline">
+          <form id="quick-generate-form" class="row-inline" novalidate>
             <input type="text" id="quick-category-input" placeholder="Enter any category (e.g. Wedding Photography, Commercial Roofing, AI Consulting)..." style="flex: 2; min-width: 240px;" required />
             <input type="text" id="quick-brand-input" placeholder="Brand / Business Name (optional)" style="flex: 1; min-width: 180px;" />
             <button type="submit" class="btn btn-primary">Generate Funnel</button>
@@ -246,7 +246,7 @@
               <button class="btn btn-secondary btn-sm" id="btn-delete-funnel" title="Delete current funnel">Delete</button>
             </div>
 
-            <form id="funnel-editor-form">
+            <form id="funnel-editor-form" novalidate>
               <div class="row-2">
                 <div class="field">
                   <label for="edit-category">Category / Niche</label>
@@ -1118,7 +1118,7 @@
                   <button type="button" class="ast-palette-btn email-add-block" data-type="image">+ Image</button>
                   <button type="button" class="ast-palette-btn email-add-block" data-type="divider">+ Divider</button>
                 </div>
-                <form id="email-tpl-form">
+                <form id="email-tpl-form" novalidate>
                   <div class="row-2" style="margin-bottom:6px;">
                     <input type="text" name="name" placeholder="Template name" required />
                     <input type="text" name="subject" value="Welcome, {{first_name | default: &quot;friend&quot;}}" placeholder="Subject" required />
@@ -1215,7 +1215,7 @@
           <div class="grid-2" style="margin-bottom:20px;">
             <div class="card">
               <div class="card-title"><span>Create Booking Calendar</span></div>
-              <form id="cal-create-form">
+              <form id="cal-create-form" novalidate>
                 <div class="row-2">
                   <div class="field"><label>Calendar Name *</label><input type="text" name="name" placeholder="30-Min Discovery Call" required /></div>
                   <div class="field">
@@ -2085,7 +2085,7 @@
           <button type="button" class="nav-tab" id="auth-mode-signup" style="flex:1;justify-content:center;">Create Account</button>
         </div>
 
-        <form id="auth-login-form">
+        <form id="auth-login-form" novalidate>
           <div class="field">
             <label for="login-email">Email</label>
             <input type="email" id="login-email" autocomplete="email" required />
@@ -2097,7 +2097,7 @@
           <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
         </form>
 
-        <form id="auth-signup-form" class="hidden">
+        <form id="auth-signup-form" class="hidden" novalidate>
           <div class="row-2">
             <div class="field">
               <label for="signup-name">Full Name</label>
@@ -2254,7 +2254,7 @@
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-new-contact">✕</button>
       </div>
       <div id="new-contact-error" class="status-banner warn hidden" style="margin-top:10px;"></div>
-      <form id="new-contact-form" style="margin-top:12px;">
+      <form id="new-contact-form" style="margin-top:12px;" novalidate>
         <div class="field"><label>Full Name *</label><input type="text" name="fullName" required /></div>
         <div class="row-2">
           <div class="field"><label>Email</label><input type="email" name="email" /></div>
@@ -2384,7 +2384,9 @@
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="hidden" aria-hidden="true"></div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+  <div id="toast-alert-stack" class="toast-stack toast-stack-alert" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
   <!-- Step 6 Chat Widget & Embed Modal -->
   <div id="inbox-widget-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
