@@ -2291,3 +2291,265 @@ export const payments = lpV2.table('payments', {
   paidAt: timestamp('paid_at', { withTimezone: true }).defaultNow().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 14 OF 18 (Phase 7A): Courses, Digital Products (LMS), Offers & Member Portal
+// ==========================================
+
+export const lmsProductTypeEnum = lpV2.enum('lms_product_type', [
+  'course',
+  'coaching',
+  'audio_series',
+  'digital_download',
+]);
+export const lmsLessonTypeEnum = lpV2.enum('lms_lesson_type', [
+  'video',
+  'audio',
+  'text',
+  'pdf',
+  'quiz',
+  'homework',
+]);
+export const lmsDripModeEnum = lpV2.enum('lms_drip_mode', [
+  'immediate',
+  'days_after_enroll',
+  'specific_date',
+  'prereq_quiz',
+]);
+export const lmsOfferBillingEnum = lpV2.enum('lms_offer_billing', [
+  'one_time',
+  'subscription',
+  'payment_plan',
+]);
+export const lmsEnrollmentStatusEnum = lpV2.enum('lms_enrollment_status', [
+  'active',
+  'paused',
+  'revoked',
+  'expired',
+]);
+
+export const lmsProducts = lpV2.table(
+  'lms_products',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    description: text('description').default('').notNull(),
+    productType: lmsProductTypeEnum('product_type').default('course').notNull(),
+    thumbnailUrl: text('thumbnail_url').default('').notNull(),
+    isPublished: boolean('is_published').default(false).notNull(),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('lms_products_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const lmsModules = lpV2.table('lms_modules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => lmsProducts.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description').default('').notNull(),
+  position: integer('position').default(0).notNull(),
+  dripMode: lmsDripModeEnum('drip_mode').default('immediate').notNull(),
+  dripDays: integer('drip_days').default(0).notNull(),
+  dripAt: timestamp('drip_at', { withTimezone: true }),
+  prereqQuizId: uuid('prereq_quiz_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const lmsLessons = lpV2.table('lms_lessons', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => lmsProducts.id, { onDelete: 'cascade' }),
+  moduleId: uuid('module_id')
+    .notNull()
+    .references(() => lmsModules.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  lessonType: lmsLessonTypeEnum('lesson_type').default('video').notNull(),
+  position: integer('position').default(0).notNull(),
+  contentText: text('content_text').default('').notNull(),
+  audioUrl: text('audio_url').default('').notNull(),
+  attachmentObjectKey: text('attachment_object_key'),
+  attachmentFilename: text('attachment_filename'),
+  videoProvider: text('video_provider'),
+  videoAssetId: text('video_asset_id'),
+  videoPlaybackId: text('video_playback_id'),
+  videoDurationSec: integer('video_duration_sec').default(0).notNull(),
+  videoUploadStatus: text('video_upload_status').default('none').notNull(),
+  dripMode: lmsDripModeEnum('drip_mode').default('immediate').notNull(),
+  dripDays: integer('drip_days').default(0).notNull(),
+  dripAt: timestamp('drip_at', { withTimezone: true }),
+  prereqQuizId: uuid('prereq_quiz_id'),
+  homeworkPrompt: text('homework_prompt').default('').notNull(),
+  isPreview: boolean('is_preview').default(false).notNull(),
+  commentsJson: jsonb('comments_json')
+    .$type<Array<{ id: string; userId: string; authorName: string; body: string; createdAt: string }>>()
+    .default([])
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const lmsQuizzes = lpV2.table('lms_quizzes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => lmsProducts.id, { onDelete: 'cascade' }),
+  lessonId: uuid('lesson_id')
+    .notNull()
+    .unique()
+    .references(() => lmsLessons.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  passPercent: integer('pass_percent').default(70).notNull(),
+  maxAttempts: integer('max_attempts').default(3).notNull(),
+  questionsJson: jsonb('questions_json')
+    .$type<Array<{ id: string; prompt: string; options: string[]; correctIndex: number }>>()
+    .default([])
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const lmsOffers = lpV2.table(
+  'lms_offers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    description: text('description').default('').notNull(),
+    billingType: lmsOfferBillingEnum('billing_type').default('one_time').notNull(),
+    priceCents: integer('price_cents').default(0).notNull(),
+    currency: text('currency').default('USD').notNull(),
+    billingInterval: text('billing_interval'),
+    installmentCount: integer('installment_count').default(1).notNull(),
+    couponCode: text('coupon_code'),
+    step4ProductId: uuid('step4_product_id').references(() => products.id, { onDelete: 'set null' }),
+    step4PriceId: uuid('step4_price_id').references(() => prices.id, { onDelete: 'set null' }),
+    isPublished: boolean('is_published').default(true).notNull(),
+    crossSellHeadline: text('cross_sell_headline').default('').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('lms_offers_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const offerProducts = lpV2.table(
+  'offer_products',
+  {
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => lmsOffers.id, { onDelete: 'cascade' }),
+    lmsProductId: uuid('lms_product_id')
+      .notNull()
+      .references(() => lmsProducts.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.offerId, t.lmsProductId] })]
+);
+
+export const enrollments = lpV2.table(
+  'enrollments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+    offerId: uuid('offer_id').references(() => lmsOffers.id, { onDelete: 'set null' }),
+    lmsProductId: uuid('lms_product_id')
+      .notNull()
+      .references(() => lmsProducts.id, { onDelete: 'cascade' }),
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    stripeSubscriptionId: text('stripe_subscription_id'),
+    status: lmsEnrollmentStatusEnum('status').default('active').notNull(),
+    statusReason: text('status_reason').default('').notNull(),
+    source: text('source').default('manual').notNull(),
+    enrolledAt: timestamp('enrolled_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('enrollments_ws_user_prod_uniq').on(t.workspaceId, t.userId, t.lmsProductId)]
+);
+
+export const lessonProgress = lpV2.table(
+  'lesson_progress',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    enrollmentId: uuid('enrollment_id')
+      .notNull()
+      .references(() => enrollments.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lessonId: uuid('lesson_id')
+      .notNull()
+      .references(() => lmsLessons.id, { onDelete: 'cascade' }),
+    completed: boolean('completed').default(false).notNull(),
+    watchedSec: integer('watched_sec').default(0).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    quizScorePercent: integer('quiz_score_percent'),
+    quizPassed: boolean('quiz_passed').default(false).notNull(),
+    quizAttemptsCount: integer('quiz_attempts_count').default(0).notNull(),
+    quizAnswersJson: jsonb('quiz_answers_json').$type<Record<string, number>>().default({}).notNull(),
+    homeworkText: text('homework_text').default('').notNull(),
+    homeworkSubmittedAt: timestamp('homework_submitted_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('lesson_progress_enr_lesson_uniq').on(t.enrollmentId, t.lessonId)]
+);
+
+export const certificates = lpV2.table('certificates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  enrollmentId: uuid('enrollment_id')
+    .notNull()
+    .unique()
+    .references(() => enrollments.id, { onDelete: 'cascade' }),
+  lmsProductId: uuid('lms_product_id')
+    .notNull()
+    .references(() => lmsProducts.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  recipientName: text('recipient_name').notNull(),
+  recipientEmail: text('recipient_email').notNull(),
+  courseTitle: text('course_title').notNull(),
+  verificationCode: text('verification_code').notNull().unique(),
+  pdfSha256: text('pdf_sha256').notNull(),
+  issuedAt: timestamp('issued_at', { withTimezone: true }).defaultNow().notNull(),
+});

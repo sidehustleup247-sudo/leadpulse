@@ -432,6 +432,39 @@ async function executeSingleNode(params: {
       return { status: 'succeeded', output: { reviewRequestId: res.request.id, trackingUrl: res.trackingUrl }, nextNodeId: defaultNext };
     }
 
+    case 'grant_offer': {
+      const offerId = String(cfg.offerId || '').trim();
+      if (!offerId || !contactId) {
+        return { status: 'skipped', output: { reason: 'missing offerId or contactId' }, nextNodeId: defaultNext };
+      }
+      const { grantOfferToUser } = await import('../lms/service.js');
+      const res = await grantOfferToUser({
+        workspaceId: wsId,
+        actorUserId,
+        offerId,
+        contactId,
+        source: 'workflow_grant_offer',
+      });
+      return { status: 'succeeded', output: { offerId, enrolledProductIds: res.enrolledProductIds, userId: res.userId }, nextNodeId: defaultNext };
+    }
+
+    case 'revoke_offer': {
+      const offerId = String(cfg.offerId || '').trim();
+      if (!offerId || !contactId) {
+        return { status: 'skipped', output: { reason: 'missing offerId or contactId' }, nextNodeId: defaultNext };
+      }
+      const { revokeOfferFromUser } = await import('../lms/service.js');
+      const res = await revokeOfferFromUser({
+        workspaceId: wsId,
+        actorUserId,
+        offerId,
+        contactId,
+        targetStatus: cfg.targetStatus === 'paused' ? 'paused' : 'revoked',
+        reason: String(cfg.reason || 'workflow_revoke_offer'),
+      });
+      return { status: 'succeeded', output: { offerId, affectedCount: res.affectedCount }, nextNodeId: defaultNext };
+    }
+
     case 'exit_workflow':
       return {
         status: 'succeeded',

@@ -13,7 +13,7 @@
     "db:migrate": "tsx server/src/db/migrate.ts",
     "migrate:legacy": "node scripts/migrate-legacy-leadpulse.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "tsx --test tests/step1-unit.test.ts tests/step2-crm-unit.test.ts tests/step3-forms-unit.test.ts tests/step4-funnels-unit.test.ts tests/step5-sites-unit.test.ts tests/step6-inbox-unit.test.ts tests/step7-email-unit.test.ts tests/step8-sms-unit.test.ts tests/step9-calendars-unit.test.ts tests/step10-workflows-unit.test.ts tests/step11-calls-unit.test.ts tests/step12-reviews-unit.test.ts tests/step13-docs-unit.test.ts",
+    "test:unit": "tsx --test tests/step1-unit.test.ts tests/step2-crm-unit.test.ts tests/step3-forms-unit.test.ts tests/step4-funnels-unit.test.ts tests/step5-sites-unit.test.ts tests/step6-inbox-unit.test.ts tests/step7-email-unit.test.ts tests/step8-sms-unit.test.ts tests/step9-calendars-unit.test.ts tests/step10-workflows-unit.test.ts tests/step11-calls-unit.test.ts tests/step12-reviews-unit.test.ts tests/step13-docs-unit.test.ts tests/step14-lms-unit.test.ts",
     "test:rls": "tsx --test tests/rls-isolation.test.ts",
     "test:step2": "tsx --test tests/step2-crm-integration.test.ts",
     "test:step3": "tsx --test tests/step3-forms-integration.test.ts",
@@ -27,7 +27,8 @@
     "test:step11": "tsx --test tests/step11-calls-integration.test.ts",
     "test:step12": "tsx --test tests/step12-reviews-integration.test.ts",
     "test:step13": "tsx --test tests/step13-docs-integration.test.ts",
-    "test": "npm.cmd run test:unit && npm.cmd run test:rls && npm.cmd run test:step2 && npm.cmd run test:step3 && npm.cmd run test:step4 && npm.cmd run test:step5 && npm.cmd run test:step6 && npm.cmd run test:step7 && npm.cmd run test:step8 && npm.cmd run test:step9 && npm.cmd run test:step10 && npm.cmd run test:step11 && npm.cmd run test:step12 && npm.cmd run test:step13"
+    "test:step14": "tsx --test tests/step14-lms-integration.test.ts",
+    "test": "npm.cmd run test:unit && npm.cmd run test:rls && npm.cmd run test:step2 && npm.cmd run test:step3 && npm.cmd run test:step4 && npm.cmd run test:step5 && npm.cmd run test:step6 && npm.cmd run test:step7 && npm.cmd run test:step8 && npm.cmd run test:step9 && npm.cmd run test:step10 && npm.cmd run test:step11 && npm.cmd run test:step12 && npm.cmd run test:step13 && npm.cmd run test:step14"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.777.0",

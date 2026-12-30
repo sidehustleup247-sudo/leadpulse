@@ -55,6 +55,21 @@ const envSchema = z.object({
   DOCUMENSO_API_KEY: z.string().optional().default(''),
   DOCUMENSO_WEBHOOK_SECRET: z.string().optional().default(''),
   DOCUMENSO_EMBED_ORIGIN: z.string().optional().default(''),
+  LMS_VIDEO_PROVIDER: z.enum(['mux', 'cloudflare_stream', 'bunny_stream']).optional().default('mux'),
+  LMS_PLAYBACK_TTL_SECONDS: z.coerce.number().int().min(10).max(3600).optional().default(300),
+  LMS_PLAYBACK_SIGNING_SECRET: z.string().optional().default(''),
+  MUX_TOKEN_ID: z.string().optional().default(''),
+  MUX_TOKEN_SECRET: z.string().optional().default(''),
+  MUX_SIGNING_KEY_ID: z.string().optional().default(''),
+  MUX_SIGNING_PRIVATE_KEY: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_ACCOUNT_ID: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_API_TOKEN: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_SIGNING_KEY_ID: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_SIGNING_KEY_JWK: z.string().optional().default(''),
+  BUNNY_STREAM_LIBRARY_ID: z.string().optional().default(''),
+  BUNNY_STREAM_API_KEY: z.string().optional().default(''),
+  BUNNY_STREAM_TOKEN_KEY: z.string().optional().default(''),
+  BUNNY_STREAM_CDN_HOST: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

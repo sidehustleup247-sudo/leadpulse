@@ -24,6 +24,7 @@ export const WORKFLOW_TRIGGER_TYPES = [
   'document.signed',
   'document.declined',
   'invoice.paid',
+  'course.completed',
   'payment.succeeded',
   'payment.refunded',
   'inbound.webhook',
@@ -50,6 +51,8 @@ export const WORKFLOW_NODE_TYPES = [
   'ab_split',
   'goal',
   'request_review',
+  'grant_offer',
+  'revoke_offer',
   'exit_workflow',
 ] as const;
 

@@ -53,6 +53,7 @@ import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './route
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
 import { createReviewsAdminRouter, createReviewsPublicRouter } from './routes/reviews.js';
 import { createDocumentsAdminRouter, createDocumentsPublicRouter } from './routes/documents.js';
+import { createLmsAdminRouter, createLmsPublicRouter } from './routes/lms.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -99,6 +100,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/reviews-ui.js': 'reviews-ui.js',
   '/review-widget.js': 'review-widget.js',
   '/docs-ui.js': 'docs-ui.js',
+  '/courses-ui.js': 'courses-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1170,6 +1172,9 @@ export function createApp() {
   // Step 13 Public Signing Portal (/sign/:token), /sign-page.js & Documenso Webhook
   app.use('/', createDocumentsPublicRouter());
 
+  // Step 14 Public Member Portal (/portal), /portal-ui.js, Signed Video Gate & Certificate Verification
+  app.use('/', createLmsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1205,6 +1210,9 @@ export function createApp() {
 
   // Step 13 Admin Documents, Embedded Documenso Envelopes, Certificates & Invoicing Bridge
   app.use('/api', createDocumentsAdminRouter(apiRateLimit));
+
+  // Step 14 Admin Courses / Digital Products (LMS), Protected Video Uploads, Offers & Enrollments
+  app.use('/api', createLmsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

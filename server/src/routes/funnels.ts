@@ -33,6 +33,10 @@ import {
   pageAstSchema,
 } from '../funnels/pricing.js';
 import { getStripeAdapter } from '../funnels/stripe-service.js';
+import {
+  syncLmsEntitlementsBySubscriptionId,
+  syncLmsEntitlementsForOrderEvent,
+} from '../lms/service.js';
 import { createRedisRateLimiter, getRedis } from '../redis.js';
 import { slugify } from '../validation.js';
 import { MIGRATED_PRESET_TEMPLATES, generateFunnelBlueprint } from '../funnels/templates.js';
@@ -365,10 +369,23 @@ export function createFunnelsPublicRouter() {
     const sysDb = getSystemDb();
     try {
       const obj = event.data.object as Record<string, any>;
+      if (event.type === 'customer.subscription.deleted') {
+        const subId = String(obj.id || '');
+        const affected = subId
+          ? await syncLmsEntitlementsBySubscriptionId({
+              stripeSubscriptionId: subId,
+              status: 'paused',
+              reason: 'subscription_cancelled',
+            })
+          : 0;
+        res.json({ received: true, subscriptionCancelled: true, affectedEnrollments: affected });
+        return;
+      }
+
       const piId =
         event.type.startsWith('payment_intent.')
           ? String(obj.id || '')
-          : event.type === 'charge.refunded'
+          : event.type === 'charge.refunded' || event.type === 'charge.dispute.created'
           ? String(obj.payment_intent || '')
           : '';
       const orderIdMeta = String(obj.metadata?.leadpulseOrderId || '');
@@ -404,6 +421,13 @@ export function createFunnelsPublicRouter() {
           paymentMethodId: typeof obj.payment_method === 'string' ? obj.payment_method : null,
         });
         if (applied && !applied.deduplicated) {
+          await syncLmsEntitlementsForOrderEvent({
+            workspaceId: ord.workspaceId,
+            actorUserId: member.userId,
+            orderId: ord.id,
+            action: 'grant',
+            reason: `stripe_${event.type}`,
+          });
           await domainEvents.emit({
             type: 'payment.succeeded',
             workspaceId: ord.workspaceId,
@@ -425,6 +449,13 @@ export function createFunnelsPublicRouter() {
           stripeEventId: event.id,
         });
         if (applied && !applied.deduplicated) {
+          await syncLmsEntitlementsForOrderEvent({
+            workspaceId: ord.workspaceId,
+            actorUserId: member.userId,
+            orderId: ord.id,
+            action: 'revoke',
+            reason: 'stripe_refund',
+          });
           await domainEvents.emit({
             type: 'payment.refunded',
             workspaceId: ord.workspaceId,
@@ -435,6 +466,18 @@ export function createFunnelsPublicRouter() {
           });
         }
         res.json({ received: true, deduplicated: Boolean(applied?.deduplicated), status: 'refunded' });
+        return;
+      }
+
+      if (event.type === 'charge.dispute.created') {
+        await syncLmsEntitlementsForOrderEvent({
+          workspaceId: ord.workspaceId,
+          actorUserId: member.userId,
+          orderId: ord.id,
+          action: 'pause',
+          reason: 'stripe_chargeback_dispute',
+        });
+        res.json({ received: true, status: 'paused_chargeback' });
         return;
       }
 

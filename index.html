@@ -34,6 +34,7 @@
           <button class="nav-tab" data-tab="calendars">8. Calendars</button>
           <button class="nav-tab" data-tab="workflows">9. Workflows</button>
           <button class="nav-tab" data-tab="docs">10. Docs</button>
+          <button class="nav-tab" data-tab="courses">11. Courses</button>
         </nav>
 
         <div class="row-inline" style="gap:5px;">
@@ -1356,6 +1357,99 @@
                 <thead><tr><th>Invoice</th><th>Status</th><th>Paid / Total</th><th>Actions</th></tr></thead>
                 <tbody id="docs-invoices-tbody"></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 11: COURSES, DIGITAL PRODUCTS (LMS), OFFERS & MEMBER PORTAL (STEP 14) -->
+      <section id="view-courses" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Courses &amp; Digital Products (LMS)</h1>
+            <p>Build courses (<code>Products → Modules → Lessons</code>), drip unlocks, protected signed video streams (Mux / Cloudflare Stream / Bunny), decoupled Stripe Offers &amp; completion certificates.</p>
+          </div>
+          <div class="row-inline">
+            <span class="pill pill-amber" id="lms-video-status-pill">Video</span>
+            <a href="/portal" target="_blank" class="btn btn-primary btn-sm">Open /portal ↗</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-courses-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="courses-auth-notice" class="status-banner warn">
+          Sign in to build courses, configure protected video uploads, and manage decoupled Offers.
+        </div>
+
+        <div id="courses-workspace-content" class="hidden">
+          <div id="lms-stats-line" class="muted" style="margin-bottom:14px;font-size:0.84rem;font-weight:600;"></div>
+
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <div class="card-title"><span>1. Create Product / Course</span></div>
+              <form id="lms-create-product-form">
+                <div class="row-2">
+                  <div class="field"><label>Title *</label><input type="text" name="title" placeholder="Agency Growth Accelerator" required /></div>
+                  <div class="field"><label>Type</label><select name="productType"><option value="course">Course</option><option value="coaching">Coaching</option><option value="audio_series">Audio Series</option><option value="digital_download">Digital Download</option></select></div>
+                </div>
+                <div class="field"><label>Description</label><textarea name="description" rows="2" placeholder="What students achieve..."></textarea></div>
+                <button type="submit" class="btn btn-primary btn-sm">Create Course Product</button>
+              </form>
+
+              <div style="border-top:1px solid var(--border);margin:16px 0;padding-top:14px;">
+                <div class="card-title" style="margin-bottom:10px;"><span>2. Add Module &amp; Lesson (Drip + Protected Video)</span></div>
+                <form id="lms-create-module-form">
+                  <div class="row-2">
+                    <div class="field"><label>Course *</label><select name="productId" class="lms-product-select" required></select></div>
+                    <div class="field"><label>Module Title *</label><input type="text" name="title" placeholder="Module 1: Foundations" required /></div>
+                  </div>
+                  <div class="row-2">
+                    <div class="field"><label>Drip Rule</label><select name="dripMode"><option value="immediate">Immediate</option><option value="days_after_enroll">N Days After Enroll</option><option value="specific_date">Specific Date</option><option value="prereq_quiz">Prerequisite Quiz</option></select></div>
+                    <div class="field"><label>Drip Days (if N days)</label><input type="number" name="dripDays" min="0" value="0" /></div>
+                  </div>
+                  <div class="row-2">
+                    <div class="field"><label>First Lesson Title</label><input type="text" name="firstLessonTitle" placeholder="Welcome Video" /></div>
+                    <div class="field"><label>Lesson Type</label><select name="lessonType"><option value="video">Protected Video</option><option value="text">Text / Guide</option><option value="audio">Audio</option><option value="pdf">PDF Download</option><option value="quiz">Quiz</option><option value="homework">Homework</option></select></div>
+                  </div>
+                  <div class="field"><label>Protected Video Playback ID (Mux / Cloudflare / Bunny — never raw MP4)</label><input type="text" name="videoPlaybackId" placeholder="pb_123abc (signed URL minted per request)" /></div>
+                  <div class="field"><label>Lesson Text Content</label><textarea name="contentText" rows="2"></textarea></div>
+                  <button type="submit" class="btn btn-secondary btn-sm">Add Module &amp; Lesson</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>3. Course Catalog &amp; Curriculum</span></div>
+              <div id="lms-products-list"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>4. Create Decoupled Offer (Stripe Checkout Bundle)</span></div>
+              <form id="lms-create-offer-form">
+                <div class="row-2">
+                  <div class="field"><label>Offer Title *</label><input type="text" name="title" placeholder="VIP All-Access Pass" required /></div>
+                  <div class="field"><label>Bundled Course *</label><select name="productId" class="lms-product-select" required></select></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Billing Model</label><select name="billingType"><option value="one_time">One-Time</option><option value="subscription">Monthly Subscription</option><option value="payment_plan">Payment Plan</option></select></div>
+                  <div class="field"><label>Price ($ USD)</label><input type="number" name="priceDollars" min="0" step="0.01" value="497" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Installments (Payment Plan)</label><input type="number" name="installments" min="1" value="3" /></div>
+                  <div class="field"><label>Cross-Sell Headline</label><input type="text" name="crossSellHeadline" placeholder="Unlock the full accelerator!" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Create Offer</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Published Offers &amp; Manual Grants</span></div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Offer</th><th>Billing</th><th>Price</th><th>Actions</th></tr></thead>
+                  <tbody id="lms-offers-tbody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
