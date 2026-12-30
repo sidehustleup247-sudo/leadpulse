@@ -1212,3 +1212,169 @@ export const snippets = lpV2.table('snippets', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
+
+// ==========================================
+// STEP 7 OF 18 (Phase 3B): Email Marketing Engine, Domains, Templates, Campaigns & Suppressions
+// ==========================================
+
+export const emailStreamEnum = lpV2.enum('email_stream', ['transactional', 'marketing']);
+export const emailDomainStatusEnum = lpV2.enum('email_domain_status', ['pending', 'verified', 'failed']);
+export const emailProviderEnum = lpV2.enum('email_provider', ['dev_sink', 'resend', 'postmark', 'ses']);
+export const campaignStatusEnum = lpV2.enum('campaign_status', [
+  'draft',
+  'scheduled',
+  'sending',
+  'sent',
+  'paused',
+  'cancelled',
+]);
+export const recipientStatusEnum = lpV2.enum('recipient_status', [
+  'queued',
+  'sent',
+  'delivered',
+  'opened',
+  'clicked',
+  'replied',
+  'bounced',
+  'complained',
+  'unsubscribed',
+  'skipped_suppressed',
+  'failed',
+]);
+export const suppressionReasonEnum = lpV2.enum('suppression_reason', [
+  'unsubscribe',
+  'hard_bounce',
+  'complaint',
+  'manual',
+  'double_opt_in_pending',
+]);
+
+export const emailDomains = lpV2.table('email_domains', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  domain: text('domain').notNull(),
+  stream: emailStreamEnum('stream').default('marketing').notNull(),
+  provider: emailProviderEnum('provider').default('dev_sink').notNull(),
+  dkimSelector: text('dkim_selector').default('lp1').notNull(),
+  trackingSubdomain: text('tracking_subdomain').default('').notNull(),
+  dnsRecordsJson: jsonb('dns_records_json')
+    .$type<Array<{ type: string; name: string; value: string; purpose?: string }>>()
+    .default([])
+    .notNull(),
+  status: emailDomainStatusEnum('status').default('pending').notNull(),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
+  warmupEnabled: boolean('warmup_enabled').default(true).notNull(),
+  dailyCap: integer('daily_cap').default(250).notNull(),
+  sentToday: integer('sent_today').default(0).notNull(),
+  sentTodayDate: date('sent_today_date').defaultNow().notNull(),
+  lastError: text('last_error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const emailTemplates = lpV2.table('email_templates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  subject: text('subject').notNull(),
+  preheader: text('preheader').default('').notNull(),
+  astJson: jsonb('ast_json')
+    .$type<Record<string, unknown>>()
+    .default({ version: 1, blocks: [] })
+    .notNull(),
+  mjmlSource: text('mjml_source').default('').notNull(),
+  compiledHtml: text('compiled_html').default('').notNull(),
+  compiledText: text('compiled_text').default('').notNull(),
+  physicalAddress: text('physical_address').default('').notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const campaigns = lpV2.table('campaigns', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  stream: emailStreamEnum('stream').default('marketing').notNull(),
+  emailDomainId: uuid('email_domain_id').references(() => emailDomains.id, { onDelete: 'set null' }),
+  templateId: uuid('template_id').references(() => emailTemplates.id, { onDelete: 'set null' }),
+  segmentId: uuid('segment_id').references(() => savedSegments.id, { onDelete: 'set null' }),
+  fromName: text('from_name').default('').notNull(),
+  fromEmail: text('from_email').default('').notNull(),
+  replyTo: text('reply_to').default('').notNull(),
+  subject: text('subject').notNull(),
+  preheader: text('preheader').default('').notNull(),
+  physicalAddress: text('physical_address').default('').notNull(),
+  status: campaignStatusEnum('status').default('draft').notNull(),
+  sendInRecipientTz: boolean('send_in_recipient_tz').default(false).notNull(),
+  throttlePerMinute: integer('throttle_per_minute').default(60).notNull(),
+  doubleOptIn: boolean('double_opt_in').default(false).notNull(),
+  scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  statsJson: jsonb('stats_json')
+    .$type<Record<string, number>>()
+    .default({
+      queued: 0,
+      sent: 0,
+      delivered: 0,
+      opened: 0,
+      clicked: 0,
+      replied: 0,
+      bounced: 0,
+      complained: 0,
+      unsubscribed: 0,
+      skipped: 0,
+      failed: 0,
+    })
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const campaignRecipients = lpV2.table('campaign_recipients', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  campaignId: uuid('campaign_id')
+    .notNull()
+    .references(() => campaigns.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  email: text('email').notNull(),
+  status: recipientStatusEnum('status').default('queued').notNull(),
+  providerMsgId: text('provider_msg_id'),
+  unsubscribeTokenHash: text('unsubscribe_token_hash'),
+  doubleOptInTokenHash: text('double_opt_in_token_hash'),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+  openedAt: timestamp('opened_at', { withTimezone: true }),
+  clickedAt: timestamp('clicked_at', { withTimezone: true }),
+  bouncedAt: timestamp('bounced_at', { withTimezone: true }),
+  errorMessage: text('error_message'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const suppressions = lpV2.table('suppressions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  reason: suppressionReasonEnum('reason').default('unsubscribe').notNull(),
+  source: text('source').default('manual').notNull(),
+  metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

@@ -32,6 +32,10 @@ const envSchema = z.object({
   VERCEL_PROJECT_ID: z.string().optional().default(''),
   CLOUDFLARE_API_TOKEN: z.string().optional().default(''),
   CLOUDFLARE_ZONE_ID: z.string().optional().default(''),
+  EMAIL_WEBHOOK_SECRET: z.string().optional().default(''),
+  RESEND_API_KEY: z.string().optional().default(''),
+  POSTMARK_SERVER_TOKEN: z.string().optional().default(''),
+  AWS_SES_REGION: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

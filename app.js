@@ -17,6 +17,7 @@ import {
 import { initFunnelsUi, refreshFunnelsSuite } from './funnels-ui.js';
 import { initSitesBuilder, refreshSitesView } from './sites-builder.js';
 import { disconnectInboxWs, initInboxModule, refreshInboxView } from './inbox-ui.js';
+import { initEmailModule, refreshEmailView } from './email-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -68,6 +69,8 @@ function switchTab(tabName) {
     void refreshSitesView();
   } else if (tabName === 'inbox') {
     void refreshInboxView();
+  } else if (tabName === 'email') {
+    void refreshEmailView();
   }
 }
 
@@ -595,10 +598,11 @@ function setupAuthModal() {
       uiState.activeFunnelId = store.getFunnels()[0].id;
       syncEditorWithActiveFunnel();
       updateStats();
-      renderCrmTable();
-      void refreshFunnelsSuite();
-      void refreshSitesView();
-      void refreshInboxView();
+      if (uiState.activeTab === 'crm') renderCrmTable();
+      if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
+      if (uiState.activeTab === 'sites') void refreshSitesView();
+      if (uiState.activeTab === 'inbox') void refreshInboxView();
+      if (uiState.activeTab === 'email') void refreshEmailView();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -631,10 +635,11 @@ function setupAuthModal() {
       uiState.activeFunnelId = store.getFunnels()[0].id;
       syncEditorWithActiveFunnel();
       updateStats();
-      renderCrmTable();
-      void refreshFunnelsSuite();
-      void refreshSitesView();
-      void refreshInboxView();
+      if (uiState.activeTab === 'crm') renderCrmTable();
+      if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
+      if (uiState.activeTab === 'sites') void refreshSitesView();
+      if (uiState.activeTab === 'inbox') void refreshInboxView();
+      if (uiState.activeTab === 'email') void refreshEmailView();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -651,6 +656,7 @@ function setupAuthModal() {
     void refreshFunnelsSuite();
     void refreshSitesView();
     void refreshInboxView();
+    void refreshEmailView();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -675,10 +681,11 @@ function setupAuthModal() {
     uiState.activeFunnelId = store.getFunnels()[0].id;
     syncEditorWithActiveFunnel();
     updateStats();
-    renderCrmTable();
-    void refreshFunnelsSuite();
-    void refreshSitesView();
-    void refreshInboxView();
+    if (uiState.activeTab === 'crm') renderCrmTable();
+    if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
+    if (uiState.activeTab === 'sites') void refreshSitesView();
+    if (uiState.activeTab === 'inbox') void refreshInboxView();
+    if (uiState.activeTab === 'email') void refreshEmailView();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -706,10 +713,11 @@ function setupAuthModal() {
     uiState.activeFunnelId = store.getFunnels()[0].id;
     syncEditorWithActiveFunnel();
     updateStats();
-    renderCrmTable();
-    void refreshFunnelsSuite();
-    void refreshSitesView();
-    void refreshInboxView();
+    if (uiState.activeTab === 'crm') renderCrmTable();
+    if (uiState.activeTab === 'builder') void refreshFunnelsSuite();
+    if (uiState.activeTab === 'sites') void refreshSitesView();
+    if (uiState.activeTab === 'inbox') void refreshInboxView();
+    if (uiState.activeTab === 'email') void refreshEmailView();
     renderAuthState();
     showToast(`Created workspace "${name}"`);
   });
@@ -928,6 +936,7 @@ async function bootstrap() {
   initFunnelsUi({ store, escapeHtml, showToast });
   initSitesBuilder({ store, escapeHtml, showToast });
   initInboxModule({ store, escapeHtml, showToast });
+  initEmailModule({ store, escapeHtml, showToast });
 
   syncEditorWithActiveFunnel();
   updateStats();
@@ -937,6 +946,7 @@ async function bootstrap() {
     void refreshFunnelsSuite();
     void refreshSitesView();
     void refreshInboxView();
+    void refreshEmailView();
   }
 }
 

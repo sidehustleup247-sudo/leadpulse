@@ -30,6 +30,7 @@
           <button class="nav-tab" data-tab="inbox">
             6. Inbox <span class="badge-count" id="inbox-unread-badge">0</span>
           </button>
+          <button class="nav-tab" data-tab="email">7. Email</button>
         </nav>
 
         <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -897,6 +898,136 @@
           <div class="card inbox-pane-right">
             <div class="muted" style="font-weight:700;font-size:0.75rem;text-transform:uppercase;margin-bottom:8px;">Contact 360°</div>
             <div id="inbox-contact-sidebar" class="muted" style="font-size:0.82rem;">Select a conversation to view contact details &amp; deals.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: EMAIL MARKETING ENGINE (Step 7 of 18) -->
+      <section id="view-email" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Email Marketing</h1>
+            <p>Verified SPF/DKIM/DMARC sending domains, transactional vs. marketing streams, responsive MJML/HTML AST builder, spam lint, warmup caps, Smart List targeting &amp; RFC 8058 compliance.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-email-refresh">Refresh</button>
+        </div>
+
+        <div id="email-auth-hint" class="status-banner warn hidden">
+          Sign in via the top-right account button to configure email domains, build templates, launch campaigns &amp; manage suppressions.
+        </div>
+
+        <div id="email-workspace-body">
+          <div class="card" style="margin-bottom:14px;">
+            <div class="sites-subtabs" style="border-top:0;padding-top:0;">
+              <button type="button" class="email-subtab sites-subtab active" data-subtab="domains">Sending Domains (SPF/DKIM/DMARC)</button>
+              <button type="button" class="email-subtab sites-subtab" data-subtab="templates">Template Builder (MJML/HTML)</button>
+              <button type="button" class="email-subtab sites-subtab" data-subtab="campaigns">Campaigns</button>
+              <button type="button" class="email-subtab sites-subtab" data-subtab="suppressions">Suppressions &amp; Dev Sink</button>
+            </div>
+          </div>
+
+          <!-- Domains Pane -->
+          <div id="email-pane-domains" class="email-subpane">
+            <div class="card" style="margin-bottom:14px;">
+              <div class="card-title"><span>Add Sending Domain</span></div>
+              <form id="email-domain-form" class="row-inline" style="flex-wrap:wrap;gap:8px;">
+                <input type="text" name="domain" placeholder="mail.yourbrand.com" style="flex:1;min-width:200px;" required />
+                <select name="stream" style="width:auto;"><option value="marketing">Marketing Stream</option><option value="transactional">Transactional Stream</option></select>
+                <select name="provider" style="width:auto;"><option value="dev_sink">Dev Test Sink (Safe)</option><option value="resend">Resend</option><option value="postmark">Postmark</option><option value="ses">AWS SES</option></select>
+                <input type="number" name="dailyCap" value="250" min="1" max="500000" style="width:110px;" title="Warmup daily cap" />
+                <button type="submit" class="btn btn-primary btn-sm">+ Add Domain</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Configured Domains &amp; DNS Records</span></div>
+              <div id="email-domains-list"></div>
+            </div>
+          </div>
+
+          <!-- Template Builder Pane -->
+          <div id="email-pane-templates" class="email-subpane hidden">
+            <div class="settings-grid">
+              <div class="card">
+                <div class="card-title"><span>Visual Email Block Builder</span></div>
+                <div class="row-inline" style="flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+                  <button type="button" class="ast-palette-btn email-add-block" data-type="header">+ Header</button>
+                  <button type="button" class="ast-palette-btn email-add-block" data-type="heading">+ Heading</button>
+                  <button type="button" class="ast-palette-btn email-add-block" data-type="text">+ Text</button>
+                  <button type="button" class="ast-palette-btn email-add-block" data-type="button">+ Button</button>
+                  <button type="button" class="ast-palette-btn email-add-block" data-type="image">+ Image</button>
+                  <button type="button" class="ast-palette-btn email-add-block" data-type="divider">+ Divider</button>
+                </div>
+                <form id="email-tpl-form">
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <input type="text" name="name" placeholder="Template name" required />
+                    <input type="text" name="subject" value="Welcome, {{first_name | default: &quot;friend&quot;}}" placeholder="Subject" required />
+                  </div>
+                  <input type="text" name="physicalAddress" value="123 Growth Way, Austin, TX 78701" placeholder="Physical mailing address (CAN-SPAM)" style="margin-bottom:8px;" />
+                  <div id="email-blocks-list"></div>
+                  <div class="row-inline" style="flex-wrap:wrap;gap:6px;margin-top:10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-email-compile">Compile &amp; Spam Lint</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Template</button>
+                  </div>
+                </form>
+                <div id="email-spam-warnings" style="margin-top:8px;"></div>
+                <div class="row-inline" style="gap:6px;margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+                  <input type="email" id="email-test-to" placeholder="test@example.com" style="flex:1;" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-email-test-send">Send Test Email</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title"><span>Responsive HTML Preview &amp; Saved Templates</span></div>
+                <iframe id="email-preview-iframe" sandbox="" title="Email Preview" style="width:100%;height:320px;border:1px solid var(--border);border-radius:10px;background:#fff;margin-bottom:10px;"></iframe>
+                <div id="email-templates-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campaigns Pane -->
+          <div id="email-pane-campaigns" class="email-subpane hidden">
+            <div class="settings-grid">
+              <div class="card">
+                <div class="card-title"><span>Create Campaign</span></div>
+                <form id="email-campaign-form">
+                  <div class="field"><label>Campaign Name *</label><input type="text" name="name" placeholder="Q1 Product Launch" required /></div>
+                  <div class="field"><label>Subject *</label><input type="text" name="subject" placeholder="Quick update, {{first_name | default: &quot;there&quot;}}" required /></div>
+                  <div class="field"><label>Sending Domain (must be verified to dispatch) *</label><select name="emailDomainId" id="camp-domain-select"></select></div>
+                  <div class="row-2">
+                    <div class="field"><label>Template</label><select name="templateId" id="camp-template-select"></select></div>
+                    <div class="field"><label>Audience (Smart List)</label><select name="segmentId" id="camp-segment-select"></select></div>
+                  </div>
+                  <div class="field"><label>Physical Mailing Address (CAN-SPAM) *</label><input type="text" name="physicalAddress" value="123 Growth Way, Austin, TX 78701" required /></div>
+                  <div class="row-inline" style="gap:14px;margin-bottom:10px;">
+                    <label style="font-size:0.82rem;"><input type="checkbox" name="sendInRecipientTz" /> Send in recipient timezone</label>
+                    <label style="font-size:0.82rem;"><input type="checkbox" name="doubleOptIn" /> Double opt-in</label>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">Create Campaign</button>
+                </form>
+              </div>
+              <div class="card">
+                <div class="card-title"><span>Campaigns &amp; Dispatch</span></div>
+                <div id="email-campaigns-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Suppressions & Dev Sink Pane -->
+          <div id="email-pane-suppressions" class="email-subpane hidden">
+            <div class="settings-grid">
+              <div class="card">
+                <div class="card-title"><span>Workspace Suppression List</span></div>
+                <form id="email-suppression-form" class="row-inline" style="gap:6px;margin-bottom:10px;">
+                  <input type="email" name="email" placeholder="blocked@example.com" style="flex:1;" required />
+                  <select name="reason" style="width:auto;"><option value="manual">Manual</option><option value="unsubscribe">Unsubscribe</option><option value="hard_bounce">Hard Bounce</option><option value="complaint">Complaint</option></select>
+                  <button type="submit" class="btn btn-secondary btn-sm">Suppress</button>
+                </form>
+                <div id="email-suppressions-list"></div>
+              </div>
+              <div class="card">
+                <div class="card-title"><span>Safe Dev Sink Log (RFC 8058 Headers)</span></div>
+                <div id="email-sink-list"></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

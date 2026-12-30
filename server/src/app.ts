@@ -46,6 +46,7 @@ import {
   createSitesPublicPreviewRouter,
 } from './routes/sites.js';
 import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.js';
+import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -82,6 +83,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/sites-builder.js': 'sites-builder.js',
   '/inbox-ui.js': 'inbox-ui.js',
   '/chat-widget.js': 'chat-widget.js',
+  '/email-ui.js': 'email-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -168,8 +170,9 @@ export function createApp() {
     })
   );
 
-  // Raw body parser MUST run before express.json() so Stripe webhook HMAC verification gets exact bytes
+  // Raw body parser MUST run before express.json() so Stripe & Email webhook HMAC verification get exact bytes
   app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '2mb' }));
+  app.use('/api/webhooks/email', express.raw({ type: 'application/json', limit: '2mb' }));
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
@@ -1129,6 +1132,9 @@ export function createApp() {
   // Step 6 Public Chat Widget (/chat-widget.js, /chat-demo/:key, /api/public/chat/*)
   app.use('/', createInboxPublicRouter());
 
+  // Step 7 Public Email Compliance, RFC 8058 Unsubscribe, Preference Center & Signed Email Webhooks
+  app.use('/', createEmailPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1143,6 +1149,9 @@ export function createApp() {
 
   // Step 6 Admin Unified Conversations Inbox, Snippets & Chat Widgets
   app.use('/api', createInboxAdminRouter(apiRateLimit));
+
+  // Step 7 Admin Email Marketing API
+  app.use('/api', createEmailAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

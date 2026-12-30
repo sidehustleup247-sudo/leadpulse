@@ -4,6 +4,7 @@ import { getRedis } from './redis.js';
 import { withTenantDb } from './db/index.js';
 import { jobs } from './db/schema.js';
 import { executeProspectingJob } from './crm/finder-service.js';
+import { executeCampaignDispatch } from './email/dispatch.js';
 
 export const DEFAULT_QUEUE_NAME = 'leadpulse-jobs';
 
@@ -98,6 +99,12 @@ export function startJobWorker(): Worker<LeadPulseJobPayload> {
       } else if (jobType === 'prospecting.search' && typeof data.prospectingJobId === 'string') {
         await executeProspectingJob({
           jobId: data.prospectingJobId,
+          workspaceId,
+          actorUserId,
+        });
+      } else if (jobType === 'email.campaign.send' && typeof data.campaignId === 'string') {
+        await executeCampaignDispatch({
+          campaignId: data.campaignId,
           workspaceId,
           actorUserId,
         });
