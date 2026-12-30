@@ -72,6 +72,7 @@ async function loadFunnelStep(mount, funnelSlug, stepSlug) {
         ${bumpHtml}
         <div id="lp-checkout-err" class="lp-error" style="display:none;"></div>
         <button type="submit" class="lp-btn lp-btn-primary" style="background:${esc(accent)};width:100%;margin-top:8px;">Complete Secure Checkout →</button>
+        <div class="lp-trust-note" style="justify-content:center;width:100%;">Encrypted checkout · Instant access after confirmation</div>
       </form>`;
     } else if (node.type === 'upsell_offer') {
       const offerText = offer.mainProduct && offer.mainPrice
@@ -82,6 +83,7 @@ async function loadFunnelStep(mount, funnelSlug, stepSlug) {
         <div id="lp-oto-err" class="lp-error" style="display:none;margin-bottom:10px;"></div>
         <button type="button" id="lp-oto-accept" class="lp-btn lp-btn-primary" style="background:${esc(accent)};width:100%;margin-bottom:10px;">${esc(p.acceptLabel || 'Yes! Add to My Order (1 Click)')}</button>
         <button type="button" id="lp-oto-decline" class="lp-btn lp-btn-secondary" style="width:100%;">${esc(p.declineLabel || 'No thanks, continue')}</button>
+        <div class="lp-trust-note" style="justify-content:center;width:100%;">One-click add — no need to re-enter payment details</div>
       </div>`;
     }
   }

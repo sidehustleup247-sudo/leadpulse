@@ -91,8 +91,8 @@
               '</div>' +
               '<h3 style="margin:10px 0 4px;">' + esc(item.product.title) + '</h3>' +
               '<p class="muted" style="font-size:.84rem;margin:0 0 8px;">' + esc(item.product.description || 'Structured learning track.') + '</p>' +
-              '<div class="progress-bar"><div class="progress-fill" style="width:' + item.progressPercent + '%;"></div></div>' +
-              '<div class="muted" style="font-size:.76rem;margin-bottom:12px;">' + item.completedLessons + ' / ' + item.totalLessons + ' lessons (' + item.progressPercent + '%)</div>' +
+              '<div class="progress-bar" role="progressbar" aria-valuenow="' + item.progressPercent + '" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:' + item.progressPercent + '%;transition:width 320ms cubic-bezier(0.22,1,0.36,1);"></div></div>' +
+              '<div class="muted" style="font-size:.76rem;margin-bottom:12px;font-variant-numeric:tabular-nums;">' + item.completedLessons + ' / ' + item.totalLessons + ' lessons (' + item.progressPercent + '%)</div>' +
               '<button type="button" class="btn btn-primary btn-sm" data-open-course="' + esc(item.product.id) + '" style="width:100%;">Open Course</button>' +
               '</div>'
             );
@@ -113,10 +113,11 @@
               '<span class="pill pill-amber">' + (o.locked ? 'Locked Offer' : 'Published Offer') + '</span>' +
               '<h3 style="margin:10px 0 4px;">' + esc(o.title) + '</h3>' +
               '<p class="muted" style="font-size:.84rem;margin:0 0 10px;">' + esc(o.crossSellHeadline || o.description || 'Upgrade to unlock bundled courses.') + '</p>' +
-              '<div style="font-weight:700;font-size:1.1rem;margin-bottom:8px;">$' + (o.priceCents / 100).toFixed(2) + ' ' + esc(o.currency) +
+              '<div style="font-weight:700;font-size:1.1rem;margin-bottom:8px;font-variant-numeric:tabular-nums;">$' + (o.priceCents / 100).toFixed(2) + ' ' + esc(o.currency) +
               (o.billingType === 'subscription' ? ' / ' + esc(o.billingInterval || 'mo') : o.billingType === 'payment_plan' ? ' (' + o.installmentCount + ' payments)' : '') +
               '</div>' +
-              '<div class="muted" style="font-size:.76rem;">Includes ' + o.bundledCount + ' course(s)' + (o.couponCode ? ' · Coupon: ' + esc(o.couponCode) : '') + '</div>' +
+              '<div class="muted" style="font-size:.76rem;margin-bottom:10px;">Includes ' + o.bundledCount + ' course(s)' + (o.couponCode ? ' · Coupon: ' + esc(o.couponCode) : '') + '</div>' +
+              '<button type="button" class="btn btn-secondary btn-sm" style="width:100%;" disabled>Available via Checkout Link</button>' +
               '</div>'
             );
           }).join('')

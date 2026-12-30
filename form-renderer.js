@@ -113,6 +113,8 @@ export function mountDynamicForm(container, formDef, options = {}) {
   let submitting = false;
   let completedOutcome = null;
   let currentStep = 0; // quiz: field index; survey: page index
+  let navDir = 'fwd';
+  let hasNavigated = false;
   const historyStack = [];
   let partialTimer = null;
 
@@ -329,6 +331,8 @@ export function mountDynamicForm(container, formDef, options = {}) {
       return;
     }
     errorMsg = '';
+    navDir = 'fwd';
+    hasNavigated = true;
     const branch = evaluateRules(rules, answers, fromKey);
     if (branch.action === 'disqualify' || branch.action === 'outcome') {
       schedulePartialSave(fromKey || 'branch_end', currentStep);
@@ -481,11 +485,15 @@ export function mountDynamicForm(container, formDef, options = {}) {
 
     container.querySelector('#lp-prev-btn')?.addEventListener('click', () => {
       errorMsg = '';
+      navDir = 'back';
+      hasNavigated = true;
       currentStep = historyStack.length > 0 ? historyStack.pop() : Math.max(0, currentStep - 1);
       render();
     });
 
     container.querySelector('#lp-next-btn')?.addEventListener('click', () => {
+      navDir = 'fwd';
+      hasNavigated = true;
       if (mode === 'quiz') {
         const f = fields[currentStep];
         advanceFromFields(f ? [f] : [], f?.key);
@@ -560,7 +568,8 @@ export function mountDynamicForm(container, formDef, options = {}) {
     if (completedOutcome) {
       const title = interpolatePiping(completedOutcome.title || 'Thank You!', answers, hiddenFields);
       const msg = interpolatePiping(completedOutcome.message || '', answers, hiddenFields);
-      container.innerHTML = `<div class="lp-form-card" style="text-align:center;padding:36px 28px;">
+      container.innerHTML = `<div class="lp-form-card lp-step-in-fwd" style="text-align:center;padding:36px 28px;">
+        <div class="lp-complete-check" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
         <div class="lp-badge" style="background:${esc(accent)}18;color:${esc(accent)};">Confirmed</div>
         <h2 class="lp-h1">${esc(title)}</h2>
         <p class="lp-sub">${esc(msg)}</p>
@@ -575,8 +584,9 @@ export function mountDynamicForm(container, formDef, options = {}) {
     const pct = mode === 'classic' ? 100 : Math.min(100, Math.round(((currentStep + 1) / total) * 100));
     const visibleFields = mode === 'quiz' ? (fields[currentStep] ? [fields[currentStep]] : []) : mode === 'survey' ? (pages[currentStep] || []) : fields;
     const isLast = mode === 'classic' || currentStep >= total - 1;
+    const stepAnimClass = hasNavigated ? (navDir === 'back' ? ' lp-step-in-back' : ' lp-step-in-fwd') : '';
 
-    container.innerHTML = `<div class="lp-form-card" style="--lp-accent:${esc(accent)};">
+    container.innerHTML = `<div class="lp-form-card${stepAnimClass}" style="--lp-accent:${esc(accent)};">
       <div class="lp-form-top">
         <span>${esc(formDef.brandName || 'LeadPulse')}</span>
         <span>${mode === 'classic' ? 'Form' : `Step ${currentStep + 1} of ${total}`}</span>
@@ -597,9 +607,14 @@ export function mountDynamicForm(container, formDef, options = {}) {
           ${submitting ? 'Submitting...' : isLast ? esc(formDef.ctaText || 'Submit') : 'Next →'}
         </button>
       </div>
+      ${isLast || visibleFields.some((f) => f.type === 'email' || f.type === 'phone') ? `<div class="lp-trust-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>No spam · Takes about 60 seconds · Your details stay private</span></div>` : ''}
       ${mode === 'quiz' ? `<div class="lp-hint">Tip: Press <strong>A–F</strong> to pick an option, <strong>Enter</strong> to continue, <strong>Shift+Enter</strong> to go back.</div>` : ''}
     </div>`;
     wireControls();
+    if (hasNavigated && window.self === window.top) {
+      const firstInput = container.querySelector('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea');
+      firstInput?.focus();
+    }
     notifyResize();
   }
 

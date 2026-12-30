@@ -40,7 +40,7 @@
     var res = await fetch('/api/public/calendars/' + encodeURIComponent(slug));
     var data = await res.json();
     if (!res.ok) {
-      showErr(data.error || 'Calendar not found');
+      showErr((data.error || 'Calendar not found') + ' — double-check the booking link or contact the host for an updated URL.');
       return;
     }
     calData = data.calendar;
@@ -223,6 +223,7 @@
       confirmBox.classList.remove('hidden');
       var b = data.booking;
       confirmBox.innerHTML =
+        '<div style="width:48px;height:48px;border-radius:999px;background:#047857;color:#fff;display:grid;place-items:center;margin:0 auto 12px;font-size:1.3rem;" aria-hidden="true">✓</div>' +
         '<h2>Booking Confirmed!</h2>' +
         '<p><strong>' +
         esc(calData.name) +

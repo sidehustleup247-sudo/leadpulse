@@ -527,3 +527,150 @@ export function initAppShell({ switchTab, escapeHtml }) {
     setDrawerOpen(typeof force === 'boolean' ? force : !isOpen, moreBtn || menuBtn);
   };
 }
+
+// ==========================================
+// DESIGN PASS 4: Real-Data Workspace Setup Checklist
+// (Zeigarnik Effect + Goal-Gradient Progress — zero fake checkmarks)
+// ==========================================
+
+function checklistStorageKey(wsId) {
+  return `lp_checklist_state:${wsId || 'local'}`;
+}
+
+function readChecklistPrefs(wsId) {
+  try {
+    return JSON.parse(localStorage.getItem(checklistStorageKey(wsId)) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeChecklistPrefs(wsId, prefs) {
+  try {
+    localStorage.setItem(checklistStorageKey(wsId), JSON.stringify(prefs));
+  } catch {}
+}
+
+async function safeJsonCount(url, extract) {
+  try {
+    const r = await fetch(url, { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) return 0;
+    const d = await r.json();
+    return Number(extract(d) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+export async function refreshSetupChecklist({ store, switchTab, escapeHtml }) {
+  const mount = document.getElementById('setup-checklist-mount');
+  if (!mount) return;
+  const wsId = store?.session?.activeWorkspace?.id || 'local';
+  const prefs = readChecklistPrefs(wsId);
+  if (prefs.dismissed) {
+    mount.innerHTML = '';
+    return;
+  }
+
+  const funnels = store?.getFunnels ? store.getFunnels() : [];
+  const leads = store?.getLeads ? store.getLeads() : [];
+
+  let hasFunnel = funnels.length > 4;
+  let hasLead = leads.some((l) => !String(l.id || '').startsWith('sample-'));
+  let hasPipelineOrProspect = false;
+  let hasCalOrEmail = false;
+  let hasWfOrSite = false;
+  let hasOptionalChannel = false;
+
+  if (store?.session) {
+    const [fnCnt, ctCnt, dealsCnt, finderCnt, calCnt, domCnt, wfCnt, siteCnt, revCnt, callCnt, prodCnt] =
+      await Promise.all([
+        safeJsonCount('/api/funnels', (d) => (d.funnels || []).length),
+        safeJsonCount('/api/contacts?limit=1', (d) => d.total ?? (d.contacts || []).length),
+        safeJsonCount('/api/pipelines', (d) => (d.pipelines || []).reduce((acc, p) => acc + (p.opportunityCount || 0), 0)),
+        safeJsonCount('/api/finder/jobs', (d) => (d.jobs || []).length),
+        safeJsonCount('/api/calendars', (d) => (d.calendars || []).length),
+        safeJsonCount('/api/email/domains', (d) => (d.domains || []).length),
+        safeJsonCount('/api/workflows', (d) => (d.workflows || []).filter((w) => w.status === 'published').length),
+        safeJsonCount('/api/sites', (d) => (d.sites || []).length),
+        safeJsonCount('/api/reviews/overview', (d) => (d.connections || []).length),
+        safeJsonCount('/api/calls/overview', (d) => (d.pools || []).length),
+        safeJsonCount('/api/funnels/products', (d) => (d.products || []).length),
+      ]);
+    hasFunnel = hasFunnel || fnCnt > 0;
+    hasLead = hasLead || ctCnt > 0;
+    hasPipelineOrProspect = dealsCnt > 0 || finderCnt > 0;
+    hasCalOrEmail = calCnt > 0 || domCnt > 0;
+    hasWfOrSite = wfCnt > 0 || siteCnt > 0;
+    hasOptionalChannel = revCnt > 0 || callCnt > 0 || prodCnt > 0;
+  }
+
+  const items = [
+    { id: 'funnel', title: 'Create or customize a funnel', desc: 'Launch your first lead-capture quiz or multi-step sales funnel.', done: hasFunnel, tab: 'builder', cta: 'Open Builder' },
+    { id: 'lead', title: 'Capture or import your first lead', desc: 'Submit a test lead or import contacts from CSV.', done: hasLead, tab: 'crm', cta: 'Open CRM' },
+    { id: 'pipeline', title: 'Set up a pipeline deal or B2B prospect', desc: 'Run a Lead Finder search or add an opportunity.', done: hasPipelineOrProspect, tab: 'finder', cta: 'Find Leads' },
+    { id: 'cal-email', title: 'Configure a booking calendar or email domain', desc: 'Add /book availability or verify SPF/DKIM/DMARC.', done: hasCalOrEmail, tab: 'calendars', cta: 'Open Calendars' },
+    { id: 'wf-site', title: 'Publish a workflow automation or website page', desc: 'Automate follow-ups or publish a landing site.', done: hasWfOrSite, tab: 'workflows', cta: 'Open Workflows' },
+    { id: 'optional', title: 'Optional: connect Stripe, SMS/Calls, or Reviews', desc: 'Add live provider credentials when ready to go live.', done: hasOptionalChannel, tab: 'platform', cta: 'Open Settings', optional: true },
+  ];
+
+  const doneCount = items.filter((i) => i.done).length;
+  const pct = Math.round((doneCount / items.length) * 100);
+  const allDone = doneCount === items.length;
+  const collapsed = Boolean(prefs.collapsed);
+  const esc = escapeHtml || ((s) => String(s ?? ''));
+
+  const checkSvg =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  mount.innerHTML = `
+    <div class="setup-checklist-card" id="setup-checklist-card">
+      <div class="setup-checklist-head">
+        <div>
+          <h2 class="setup-checklist-title">
+            <span>Get Started with LeadPulse</span>
+            ${allDone ? '<span class="pill pill-green check-pop">All set</span>' : ''}
+          </h2>
+          <div class="setup-progress-meta">${doneCount} of ${items.length} complete · ${pct}%${store?.session ? '' : ' (sign in for full workspace sync)'}</div>
+        </div>
+        <div class="row-inline" style="gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-checklist-toggle" aria-expanded="${!collapsed}">${collapsed ? 'Expand' : 'Collapse'}</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-checklist-dismiss">${allDone ? 'Hide permanently' : 'Dismiss'}</button>
+        </div>
+      </div>
+      <div class="setup-progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Workspace setup progress">
+        <div class="setup-progress-fill${allDone ? ' is-complete' : ''}" style="width:${pct}%;"></div>
+      </div>
+      ${
+        collapsed
+          ? ''
+          : `<div class="setup-checklist-items">
+              ${items
+                .map(
+                  (it) => `
+                  <div class="setup-item${it.done ? ' is-done' : ''}">
+                    <span class="setup-check-circle" aria-hidden="true">${it.done ? checkSvg : ''}</span>
+                    <div class="setup-item-copy">
+                      <div class="setup-item-title">${esc(it.title)}${it.optional ? ' <span class="pill pill-slate">Optional</span>' : ''}</div>
+                      <div class="setup-item-desc">${esc(it.desc)}</div>
+                    </div>
+                    ${it.done ? '<span class="pill pill-green">Done</span>' : `<button type="button" class="btn btn-secondary btn-sm" data-setup-tab="${esc(it.tab)}">${esc(it.cta)}</button>`}
+                  </div>`
+                )
+                .join('')}
+            </div>`
+      }
+    </div>`;
+
+  mount.querySelector('#btn-checklist-toggle')?.addEventListener('click', () => {
+    writeChecklistPrefs(wsId, { ...prefs, collapsed: !collapsed });
+    void refreshSetupChecklist({ store, switchTab, escapeHtml });
+  });
+  mount.querySelector('#btn-checklist-dismiss')?.addEventListener('click', () => {
+    writeChecklistPrefs(wsId, { ...prefs, dismissed: true });
+    mount.innerHTML = '';
+  });
+  mount.querySelectorAll('[data-setup-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.getAttribute('data-setup-tab')));
+  });
+}

@@ -24,9 +24,9 @@
     var r = await fetch('/api/public/sign/' + encodeURIComponent(token));
     var d = await r.json();
     if (!r.ok) {
-      document.getElementById('sign-title').textContent = 'Cannot Open Document';
+      document.getElementById('sign-title').textContent = 'Signing Link Unavailable';
       document.getElementById('sign-status').textContent = 'Blocked';
-      showErr(d.error || 'Unable to load document');
+      showErr((d.error || 'This signing link may be expired or already used.') + ' Ask the sender to issue a fresh signing link.');
       return;
     }
     document.getElementById('sign-title').textContent = d.document.title;
@@ -101,8 +101,8 @@
     form.classList.add('hidden');
     showOk(
       d.status === 'completed'
-        ? 'Document completed & sealed! Final SHA-256: ' + d.finalSha256
-        : 'Signature recorded! Waiting for remaining signer(s).'
+        ? '✓ Document completed & sealed! Final SHA-256: ' + d.finalSha256
+        : '✓ Signature recorded! Waiting for remaining signer(s).'
     );
   });
 

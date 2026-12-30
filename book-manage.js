@@ -19,7 +19,10 @@
     var r = await fetch('/api/public/bookings/manage/' + encodeURIComponent(token));
     var d = await r.json();
     if (!r.ok) {
-      document.getElementById('details').textContent = d.error || 'Booking not found';
+      document.getElementById('details').innerHTML =
+        '<p><strong>Booking link unavailable</strong></p><p class="muted">' +
+        esc(d.error || 'This link may have expired or already been cancelled.') +
+        ' Contact the host if you need a fresh booking link.</p>';
       return;
     }
     booking = d.booking;

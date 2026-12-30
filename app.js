@@ -28,7 +28,7 @@ import { initCoursesModule, refreshCoursesView } from './courses-ui.js';
 import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.js';
 import { initAnalyticsModule, refreshAnalyticsView } from './analytics-ui.js';
 import { initPlatformUi, refreshPlatformModal } from './platform-ui.js';
-import { initAppShell, syncShellChrome, syncSidebarAuthMirror } from './shell-ui.js';
+import { initAppShell, refreshSetupChecklist, syncShellChrome, syncSidebarAuthMirror } from './shell-ui.js';
 import {
   clearFieldErrors,
   createDraftGuard,
@@ -163,6 +163,7 @@ function switchTab(tabName) {
     void refreshCommunitiesView();
   } else if (tabName === 'analytics') {
     void refreshAnalyticsView();
+    void refreshSetupChecklist({ store, switchTab, escapeHtml });
   } else if (tabName === 'calls') {
     void refreshCallsModal();
   } else if (tabName === 'reviews') {
@@ -1147,6 +1148,7 @@ async function bootstrap() {
   initAppShell({ switchTab, escapeHtml });
   initOfflineBanner();
   initEditorDraftGuards();
+  void refreshSetupChecklist({ store, switchTab, escapeHtml });
 
   document.querySelectorAll('[data-open-analytics="true"]').forEach((card) => {
     card.addEventListener('click', () => switchTab('analytics'));
