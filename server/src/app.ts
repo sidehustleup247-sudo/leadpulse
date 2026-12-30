@@ -39,6 +39,7 @@ import {
 import { requireAuth, requireRole, SESSION_COOKIE_NAME } from './middleware/auth.js';
 import { createCrmRouter } from './routes/crm.js';
 import { createFormsAdminRouter, createFormsPublicRouter } from './routes/forms.js';
+import { createFunnelsAdminRouter, createFunnelsPublicRouter } from './routes/funnels.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -68,6 +69,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/form-renderer.js': 'form-renderer.js',
   '/form-public.css': 'form-public.css',
   '/forms-builder.js': 'forms-builder.js',
+  '/funnel-public.js': 'funnel-public.js',
+  '/funnels-ui.js': 'funnels-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -151,6 +154,9 @@ export function createApp() {
       crossOriginEmbedderPolicy: false,
     })
   );
+
+  // Raw body parser MUST run before express.json() so Stripe webhook HMAC verification gets exact bytes
+  app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '2mb' }));
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
@@ -1097,11 +1103,17 @@ export function createApp() {
   // Step 3 Public Forms & Surveys (/f/:slug, /embed.js, /api/public/forms/*) MUST mount before /api auth middleware!
   app.use('/', createFormsPublicRouter());
 
+  // Step 4 Public Funnels, Stripe Checkout, OTO Upsells & Stripe Webhook (/p/:slug, /api/public/funnels/*, /api/webhooks/stripe)
+  app.use('/', createFunnelsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
   // Step 3 Admin Forms API (/api/forms*)
   app.use('/api', createFormsAdminRouter(apiRateLimit));
+
+  // Step 4 Admin Funnels, Templates, Products, Coupons, Stripe Connect & A/B Experiments
+  app.use('/api', createFunnelsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

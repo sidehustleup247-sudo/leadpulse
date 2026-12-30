@@ -387,6 +387,238 @@ export const formSubmissions = lpV2.table('form_submissions', {
 });
 
 // ==========================================
+// STEP 4 OF 18 (Phase 2B): Multi-Step Sales Funnels, Stripe Connect & A/B Split Testing
+// ==========================================
+
+export const productTypeEnum = lpV2.enum('product_type', ['main', 'order_bump', 'upsell', 'downsell']);
+export const billingIntervalEnum = lpV2.enum('billing_interval', ['one_time', 'month', 'year']);
+export const taxBehaviorEnum = lpV2.enum('tax_behavior', ['exclusive', 'inclusive', 'unspecified']);
+export const discountTypeEnum = lpV2.enum('discount_type', ['percent', 'fixed']);
+export const funnelStatusEnum = lpV2.enum('funnel_status', ['draft', 'published']);
+export const funnelStepTypeEnum = lpV2.enum('funnel_step_type', [
+  'opt_in',
+  'sales_vsl',
+  'quiz_form',
+  'order_form',
+  'order_bump',
+  'upsell_oto',
+  'downsell',
+  'thank_you',
+]);
+export const abStatusEnum = lpV2.enum('ab_status', ['running', 'paused', 'completed']);
+export const orderKindEnum = lpV2.enum('order_kind', ['initial', 'upsell', 'downsell']);
+export const orderStatusEnum = lpV2.enum('order_status', ['pending', 'paid', 'refunded', 'failed']);
+
+export const stripeAccounts = lpV2.table('stripe_accounts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  stripeAccountId: text('stripe_account_id').notNull(),
+  accessTokenEncrypted: text('access_token_encrypted'),
+  refreshTokenEncrypted: text('refresh_token_encrypted'),
+  publishableKey: text('publishable_key').default('').notNull(),
+  scope: text('scope').default('read_write').notNull(),
+  chargesEnabled: boolean('charges_enabled').default(false).notNull(),
+  payoutsEnabled: boolean('payouts_enabled').default(false).notNull(),
+  livemode: boolean('livemode').default(false).notNull(),
+  connectedAt: timestamp('connected_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const products = lpV2.table('products', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description').default('').notNull(),
+  productType: productTypeEnum('product_type').default('main').notNull(),
+  active: boolean('active').default(true).notNull(),
+  stripeProductId: text('stripe_product_id'),
+  taxCode: text('tax_code').default('txcd_10000000').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const prices = lpV2.table('prices', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id')
+    .notNull()
+    .references(() => products.id, { onDelete: 'cascade' }),
+  unitAmountCents: integer('unit_amount_cents').notNull(),
+  currency: text('currency').default('USD').notNull(),
+  billingInterval: billingIntervalEnum('billing_interval').default('one_time').notNull(),
+  trialDays: integer('trial_days').default(0).notNull(),
+  taxBehavior: taxBehaviorEnum('tax_behavior').default('exclusive').notNull(),
+  stripePriceId: text('stripe_price_id'),
+  active: boolean('active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const coupons = lpV2.table('coupons', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  code: text('code').notNull(),
+  discountType: discountTypeEnum('discount_type').default('percent').notNull(),
+  percentOff: integer('percent_off'),
+  amountOffCents: integer('amount_off_cents'),
+  currency: text('currency').default('USD').notNull(),
+  maxRedemptions: integer('max_redemptions'),
+  redeemedCount: integer('redeemed_count').default(0).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  active: boolean('active').default(true).notNull(),
+  stripeCouponId: text('stripe_coupon_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const funnels = lpV2.table('funnels', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull(),
+  name: text('name').notNull(),
+  category: text('category').default('General').notNull(),
+  description: text('description').default('').notNull(),
+  accentColor: text('accent_color').default('#2563eb').notNull(),
+  status: funnelStatusEnum('status').default('draft').notNull(),
+  isTemplate: boolean('is_template').default(false).notNull(),
+  templateTagsJson: jsonb('template_tags_json').$type<string[]>().default([]).notNull(),
+  stripeTaxEnabled: boolean('stripe_tax_enabled').default(false).notNull(),
+  legacyPresetId: text('legacy_preset_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const funnelSteps = lpV2.table(
+  'funnel_steps',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    funnelId: uuid('funnel_id')
+      .notNull()
+      .references(() => funnels.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    stepType: funnelStepTypeEnum('step_type').default('opt_in').notNull(),
+    position: integer('position').default(0).notNull(),
+    pageAstJson: jsonb('page_ast_json').$type<Record<string, unknown>>().default({ version: 1, nodes: [] }).notNull(),
+    formId: uuid('form_id').references(() => forms.id, { onDelete: 'set null' }),
+    mainProductId: uuid('main_product_id').references(() => products.id, { onDelete: 'set null' }),
+    mainPriceId: uuid('main_price_id').references(() => prices.id, { onDelete: 'set null' }),
+    bumpProductId: uuid('bump_product_id').references(() => products.id, { onDelete: 'set null' }),
+    bumpPriceId: uuid('bump_price_id').references(() => prices.id, { onDelete: 'set null' }),
+    nextStepId: uuid('next_step_id'),
+    acceptStepId: uuid('accept_step_id'),
+    declineStepId: uuid('decline_step_id'),
+    viewsCount: integer('views_count').default(0).notNull(),
+    conversionsCount: integer('conversions_count').default(0).notNull(),
+    revenueCents: integer('revenue_cents').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('funnel_steps_funnel_slug_uniq').on(t.funnelId, t.slug)]
+);
+
+export const abExperiments = lpV2.table('ab_experiments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  funnelId: uuid('funnel_id')
+    .notNull()
+    .references(() => funnels.id, { onDelete: 'cascade' }),
+  funnelStepId: uuid('funnel_step_id')
+    .notNull()
+    .references(() => funnelSteps.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  status: abStatusEnum('status').default('running').notNull(),
+  winnerVariantId: uuid('winner_variant_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const abVariants = lpV2.table('ab_variants', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  experimentId: uuid('experiment_id')
+    .notNull()
+    .references(() => abExperiments.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  weight: integer('weight').default(50).notNull(),
+  pageAstJson: jsonb('page_ast_json').$type<Record<string, unknown>>().default({ version: 1, nodes: [] }).notNull(),
+  isControl: boolean('is_control').default(false).notNull(),
+  impressionsCount: integer('impressions_count').default(0).notNull(),
+  conversionsCount: integer('conversions_count').default(0).notNull(),
+  revenueCents: integer('revenue_cents').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const orders = lpV2.table('orders', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  funnelId: uuid('funnel_id').references(() => funnels.id, { onDelete: 'set null' }),
+  funnelStepId: uuid('funnel_step_id').references(() => funnelSteps.id, { onDelete: 'set null' }),
+  abVariantId: uuid('ab_variant_id').references(() => abVariants.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+  parentOrderId: uuid('parent_order_id'),
+  couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'set null' }),
+  orderKind: orderKindEnum('order_kind').default('initial').notNull(),
+  status: orderStatusEnum('status').default('pending').notNull(),
+  subtotalCents: integer('subtotal_cents').default(0).notNull(),
+  discountCents: integer('discount_cents').default(0).notNull(),
+  taxCents: integer('tax_cents').default(0).notNull(),
+  totalCents: integer('total_cents').default(0).notNull(),
+  currency: text('currency').default('USD').notNull(),
+  stripeCustomerId: text('stripe_customer_id'),
+  stripePaymentMethodId: text('stripe_payment_method_id'),
+  stripePaymentIntentId: text('stripe_payment_intent_id'),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  stripeLastEventId: text('stripe_last_event_id'),
+  processedEventIdsJson: jsonb('processed_event_ids_json').$type<string[]>().default([]).notNull(),
+  idempotencyKey: text('idempotency_key'),
+  hiddenFieldsJson: jsonb('hidden_fields_json').$type<Record<string, string>>().default({}).notNull(),
+  refundedAt: timestamp('refunded_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const orderItems = lpV2.table('order_items', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id')
+    .notNull()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'set null' }),
+  priceId: uuid('price_id').references(() => prices.id, { onDelete: 'set null' }),
+  itemRole: productTypeEnum('item_role').default('main').notNull(),
+  description: text('description').notNull(),
+  quantity: integer('quantity').default(1).notNull(),
+  unitAmountCents: integer('unit_amount_cents').notNull(),
+  totalCents: integer('total_cents').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
 // STEP 2 OF 18: Full CRM, Pipelines, Scoring & Lead Finder Tables
 // ==========================================
 

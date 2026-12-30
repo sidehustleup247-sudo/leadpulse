@@ -230,6 +230,92 @@
             <div id="builder-preview-mount"></div>
           </div>
         </div>
+
+        <!-- Step 4: Multi-Step Sales Funnels, Template Library, Stripe Connect & A/B Testing -->
+        <div class="card" id="step4-funnels-suite" style="margin-top:24px;">
+          <div class="card-title">
+            <span>Multi-Step Sales Funnels, Stripe Connect &amp; A/B Split Testing</span>
+            <div class="row-inline" style="gap:8px;">
+              <span class="pill pill-amber" id="stripe-status-pill">Stripe Not Connected</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-stripe-connect">Connect Stripe</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-funnels-suite">Refresh</button>
+            </div>
+          </div>
+
+          <div id="step4-auth-hint" class="status-banner warn hidden">
+            Sign in above to manage multi-step funnels (Opt-in → VSL → Quiz → Order + Bump → 1-Click OTO → Downsell → Thank You), Postgres templates, Stripe Connect products, coupons &amp; A/B tests.
+          </div>
+
+          <div id="step4-workspace-body">
+            <div class="settings-grid" style="margin-bottom:16px;">
+              <div class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Create Multi-Step Funnel</div>
+                <form id="new-multistep-funnel-form">
+                  <input type="text" name="name" placeholder="Funnel Name (e.g. Solar Quote Flow)" style="margin-bottom:6px;" required />
+                  <input type="text" name="category" placeholder="Category (e.g. Solar)" style="margin-bottom:6px;" required />
+                  <div class="row-inline" style="justify-content:space-between;">
+                    <label style="font-size:0.8rem;cursor:pointer;"><input type="checkbox" name="stripeTaxEnabled" /> Enable Stripe Tax</label>
+                    <button type="submit" class="btn btn-primary btn-sm">Create Funnel</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Searchable Template Library (Postgres)</div>
+                <input type="text" id="funnel-template-search" placeholder="Search templates (e.g. Solar, Real Estate, SaaS)..." style="margin-bottom:8px;" />
+                <div id="funnel-templates-list" style="max-height:160px;overflow-y:auto;"></div>
+              </div>
+            </div>
+
+            <div class="question-editor-box" style="margin-bottom:16px;">
+              <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                <div class="row-inline">
+                  <select id="multistep-funnel-select" style="width:auto;min-width:240px;"></select>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-publish-multistep-funnel">Publish Funnel</button>
+                  <a class="btn btn-secondary btn-sm hidden" id="btn-open-public-funnel" href="#" target="_blank" rel="noopener noreferrer">Open /p/ Funnel ↗</a>
+                </div>
+              </div>
+              <div id="multistep-steps-list"></div>
+            </div>
+
+            <div class="settings-grid">
+              <div class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Products, Bumps &amp; Coupons</div>
+                <form id="new-product-form" style="margin-bottom:8px;">
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <input type="text" name="name" placeholder="Offer name" required />
+                    <input type="number" name="priceDollars" value="97" min="0" step="1" placeholder="USD" required />
+                  </div>
+                  <div class="row-inline">
+                    <select name="productType" style="width:auto;"><option value="main">Main</option><option value="order_bump">Bump</option><option value="upsell">Upsell</option><option value="downsell">Downsell</option></select>
+                    <select name="billingInterval" style="width:auto;"><option value="one_time">One-time</option><option value="month">Monthly</option><option value="year">Yearly</option></select>
+                    <button type="submit" class="btn btn-primary btn-sm">Add Offer</button>
+                  </div>
+                </form>
+                <div id="step4-products-list" style="margin-bottom:8px;"></div>
+                <form id="new-coupon-form" class="row-inline" style="margin-bottom:6px;">
+                  <input type="text" name="code" placeholder="SAVE20" style="width:110px;" required />
+                  <input type="number" name="percentOff" value="20" min="1" max="100" style="width:74px;" required />
+                  <button type="submit" class="btn btn-secondary btn-sm">+ Coupon %</button>
+                </form>
+                <div id="step4-coupons-list"></div>
+              </div>
+
+              <div class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">A/B Split Testing (Sticky Cookie + RPV)</div>
+                <form id="new-ab-exp-form" style="margin-bottom:8px;">
+                  <select name="funnelStepId" id="ab-step-select" style="margin-bottom:6px;"></select>
+                  <input type="text" name="name" placeholder="Experiment name (e.g. Headline Test)" style="margin-bottom:6px;" required />
+                  <input type="text" name="variantBHeadline" placeholder="Variant B Headline" style="margin-bottom:6px;" />
+                  <button type="submit" class="btn btn-primary btn-sm">Start 50/50 Test</button>
+                </form>
+                <div id="step4-ab-list" style="margin-bottom:10px;"></div>
+                <div class="muted" style="font-weight:700;margin-bottom:4px;">Recent Orders</div>
+                <div id="step4-orders-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 2: STANDALONE LIVE FUNNEL -->

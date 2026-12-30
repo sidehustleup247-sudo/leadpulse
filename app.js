@@ -14,6 +14,7 @@ import {
   saveFormDraftFromEditor,
   syncFormsFromServer,
 } from './forms-builder.js';
+import { initFunnelsUi, refreshFunnelsSuite } from './funnels-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -589,6 +590,7 @@ function setupAuthModal() {
       syncEditorWithActiveFunnel();
       updateStats();
       renderCrmTable();
+      void refreshFunnelsSuite();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -622,6 +624,7 @@ function setupAuthModal() {
       syncEditorWithActiveFunnel();
       updateStats();
       renderCrmTable();
+      void refreshFunnelsSuite();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -634,6 +637,7 @@ function setupAuthModal() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => undefined);
     store.session = null;
     store.serverAvailable = false;
+    void refreshFunnelsSuite();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -659,6 +663,7 @@ function setupAuthModal() {
     syncEditorWithActiveFunnel();
     updateStats();
     renderCrmTable();
+    void refreshFunnelsSuite();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -687,6 +692,7 @@ function setupAuthModal() {
     syncEditorWithActiveFunnel();
     updateStats();
     renderCrmTable();
+    void refreshFunnelsSuite();
     renderAuthState();
     showToast(`Created workspace "${name}"`);
   });
@@ -899,14 +905,18 @@ async function bootstrap() {
     showToast(`Exported ${rows.length} prospects to CSV`);
   });
 
-  // Step 2 CRM & Step 3 Forms Builder initialization
+  // Step 2 CRM, Step 3 Forms Builder & Step 4 Multi-Step Sales Funnels UI initialization
   initCrmModule({ store, escapeHtml, showToast, updateStats, exportRowsToCsv });
   initFormsBuilder({ store, escapeHtml, showToast });
+  initFunnelsUi({ store, escapeHtml, showToast });
 
   syncEditorWithActiveFunnel();
   updateStats();
   renderCrmTable();
-  if (store.session) void refreshFinderHistory();
+  if (store.session) {
+    void refreshFinderHistory();
+    void refreshFunnelsSuite();
+  }
 }
 
 bootstrap();

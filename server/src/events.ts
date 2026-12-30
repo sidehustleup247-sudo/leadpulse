@@ -18,7 +18,11 @@ export type DomainEventType =
   | 'import.completed'
   | 'score.recalculated'
   | 'form.published'
-  | 'form.submitted';
+  | 'form.submitted'
+  | 'funnel.published'
+  | 'payment.succeeded'
+  | 'payment.refunded'
+  | 'ab.winner_promoted';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;
