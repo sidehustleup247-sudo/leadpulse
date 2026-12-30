@@ -48,6 +48,7 @@ import {
 import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.js';
 import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.js';
 import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
+import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -86,6 +87,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/chat-widget.js': 'chat-widget.js',
   '/email-ui.js': 'email-ui.js',
   '/sms-ui.js': 'sms-ui.js',
+  '/calendars-ui.js': 'calendars-ui.js',
+  '/book-widget.js': 'book-widget.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1141,6 +1144,9 @@ export function createApp() {
   // Step 8 Signed Twilio Inbound & Status Webhooks
   app.use('/', createSmsPublicRouter());
 
+  // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
+  app.use('/', createCalendarsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1161,6 +1167,9 @@ export function createApp() {
 
   // Step 8 Admin 2-Way SMS/MMS, Numbers, A2P 10DLC / TRAI DLT, Keywords, Consents & Prepaid Wallet
   app.use('/api', createSmsAdminRouter(apiRateLimit));
+
+  // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
+  app.use('/api', createCalendarsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

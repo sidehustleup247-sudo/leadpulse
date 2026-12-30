@@ -44,13 +44,13 @@ body {
 }
 
 .topbar-inner {
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 10px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -89,13 +89,13 @@ body {
   background: transparent;
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.82rem;
-  padding: 7px 11px;
+  font-size: 0.78rem;
+  padding: 6px 9px;
   border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   transition: all 0.15s ease;
   white-space: nowrap;
 }
@@ -1278,5 +1278,30 @@ input[type="date"] {
   border: 1px solid var(--border);
   border-radius: 6px;
   margin-top: 5px;
+}
+
+/* Step 9 Calendars UI */
+.cal-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.cal-item:hover {
+  border-color: var(--accent);
+}
+.cal-item.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cal-rule-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
 }
 

@@ -1480,3 +1480,159 @@ export const usageLedger = lpV2.table('usage_ledger', {
   description: text('description').default('').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 9 OF 18 (Phase 4A): Calendars, Availability Rules, OAuth Sync & Anti-Double-Booking
+// ==========================================
+
+export const calendarTypeEnum = lpV2.enum('calendar_type', [
+  'personal',
+  'round_robin',
+  'collective',
+  'class_group',
+  'service_menu',
+]);
+export const roundRobinModeEnum = lpV2.enum('round_robin_mode', ['equal', 'max_availability']);
+export const bookingStatusEnum = lpV2.enum('booking_status', [
+  'confirmed',
+  'rescheduled',
+  'cancelled',
+  'no_show',
+]);
+
+export const calendars = lpV2.table('calendars', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull(),
+  name: text('name').notNull(),
+  description: text('description').default('').notNull(),
+  calendarType: calendarTypeEnum('calendar_type').default('personal').notNull(),
+  roundRobinMode: roundRobinModeEnum('round_robin_mode').default('equal').notNull(),
+  timezone: text('timezone').default('UTC').notNull(),
+  durationMinutes: integer('duration_minutes').default(30).notNull(),
+  slotIncrementMinutes: integer('slot_increment_minutes').default(30).notNull(),
+  bufferBeforeMinutes: integer('buffer_before_minutes').default(0).notNull(),
+  bufferAfterMinutes: integer('buffer_after_minutes').default(0).notNull(),
+  minNoticeMinutes: integer('min_notice_minutes').default(120).notNull(),
+  bookingHorizonDays: integer('booking_horizon_days').default(60).notNull(),
+  dailyCap: integer('daily_cap'),
+  capacity: integer('capacity').default(1).notNull(),
+  serviceMenuJson: jsonb('service_menu_json')
+    .$type<Array<{ id: string; name: string; durationMinutes: number; priceCents: number }>>()
+    .default([])
+    .notNull(),
+  intakeFormId: uuid('intake_form_id').references(() => forms.id, { onDelete: 'set null' }),
+  depositAmountCents: integer('deposit_amount_cents').default(0).notNull(),
+  depositCurrency: text('deposit_currency').default('USD').notNull(),
+  autoConference: text('auto_conference').default('none').notNull(),
+  color: text('color').default('#2563eb').notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const calendarHosts = lpV2.table('calendar_hosts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  calendarId: uuid('calendar_id')
+    .notNull()
+    .references(() => calendars.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  displayName: text('display_name').default('').notNull(),
+  weight: integer('weight').default(1).notNull(),
+  priority: integer('priority').default(0).notNull(),
+  lastAssignedAt: timestamp('last_assigned_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const availabilityRules = lpV2.table('availability_rules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  calendarId: uuid('calendar_id')
+    .notNull()
+    .references(() => calendars.id, { onDelete: 'cascade' }),
+  hostUserId: uuid('host_user_id').references(() => users.id, { onDelete: 'cascade' }),
+  dayOfWeek: integer('day_of_week').notNull(),
+  startTime: text('start_time').notNull(),
+  endTime: text('end_time').notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const dateOverrides = lpV2.table('date_overrides', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  calendarId: uuid('calendar_id')
+    .notNull()
+    .references(() => calendars.id, { onDelete: 'cascade' }),
+  hostUserId: uuid('host_user_id').references(() => users.id, { onDelete: 'cascade' }),
+  overrideDate: date('override_date').notNull(),
+  isUnavailable: boolean('is_unavailable').default(true).notNull(),
+  startTime: text('start_time'),
+  endTime: text('end_time'),
+  reason: text('reason').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const calendarConnections = lpV2.table('calendar_connections', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  accountEmail: text('account_email').default('').notNull(),
+  accessTokenEncrypted: text('access_token_encrypted'),
+  refreshTokenEncrypted: text('refresh_token_encrypted'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  externalCalendarId: text('external_calendar_id').default('primary').notNull(),
+  webhookChannelId: text('webhook_channel_id'),
+  webhookExpiresAt: timestamp('webhook_expires_at', { withTimezone: true }),
+  status: text('status').default('active').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const bookings = lpV2.table('bookings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  calendarId: uuid('calendar_id')
+    .notNull()
+    .references(() => calendars.id, { onDelete: 'cascade' }),
+  hostUserId: uuid('host_user_id').references(() => users.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  serviceId: text('service_id'),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  visitorTimezone: text('visitor_timezone').default('UTC').notNull(),
+  visitorName: text('visitor_name').notNull(),
+  visitorEmail: text('visitor_email').notNull(),
+  visitorPhone: text('visitor_phone').default('').notNull(),
+  intakeAnswersJson: jsonb('intake_answers_json').$type<Record<string, unknown>>().default({}).notNull(),
+  status: bookingStatusEnum('status').default('confirmed').notNull(),
+  enforceExclusive: boolean('enforce_exclusive').default(true).notNull(),
+  manageTokenHash: text('manage_token_hash').notNull(),
+  conferenceUrl: text('conference_url'),
+  externalEventId: text('external_event_id'),
+  depositStatus: text('deposit_status').default('none').notNull(),
+  depositPaymentIntentId: text('deposit_payment_intent_id'),
+  notes: text('notes').default('').notNull(),
+  cancelledReason: text('cancelled_reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

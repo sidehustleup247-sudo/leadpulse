@@ -39,7 +39,11 @@ export type DomainEventType =
   | 'sms.sent'
   | 'sms.received'
   | 'sms.dnd_updated'
-  | 'wallet.debited';
+  | 'wallet.debited'
+  | 'booking.created'
+  | 'booking.rescheduled'
+  | 'booking.cancelled'
+  | 'booking.no_show';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

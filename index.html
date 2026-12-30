@@ -31,6 +31,7 @@
             6. Inbox <span class="badge-count" id="inbox-unread-badge">0</span>
           </button>
           <button class="nav-tab" data-tab="email">7. Email</button>
+          <button class="nav-tab" data-tab="calendars">8. Calendars</button>
         </nav>
 
         <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -1035,6 +1036,133 @@
                 <div class="card-title"><span>Safe Dev Sink Log (RFC 8058 Headers)</span></div>
                 <div id="email-sink-list"></div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 8: CALENDARS & BOOKING APPOINTMENTS (STEP 9) -->
+      <section id="view-calendars" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Booking Calendars &amp; Appointments</h1>
+            <p>Personal 1:1, Round-Robin, Collective, Class/Group capacity, and Service Menu calendars with DST-safe availability and PostgreSQL anti-double-booking.</p>
+          </div>
+          <div class="row-inline">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-connect-google-cal">Connect Google Calendar</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-connect-ms-cal">Connect Outlook</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-calendars">Refresh</button>
+          </div>
+        </div>
+
+        <div id="cal-auth-notice" class="status-banner warn">
+          Sign in to a workspace to create booking calendars, manage availability rules, and sync external calendars.
+        </div>
+
+        <div id="cal-workspace-content" class="hidden">
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <div class="card-title"><span>Create Booking Calendar</span></div>
+              <form id="cal-create-form">
+                <div class="row-2">
+                  <div class="field"><label>Calendar Name *</label><input type="text" name="name" placeholder="30-Min Discovery Call" required /></div>
+                  <div class="field">
+                    <label>Calendar Type</label>
+                    <select name="calendarType" id="cal-create-type">
+                      <option value="personal">Personal 1:1</option>
+                      <option value="round_robin">Round-Robin</option>
+                      <option value="collective">Collective</option>
+                      <option value="class_group">Class / Group (Capacity)</option>
+                      <option value="service_menu">Service Menu</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row-2">
+                  <div class="field hidden" id="cal-rr-mode-wrap">
+                    <label>Round-Robin Mode</label>
+                    <select name="roundRobinMode">
+                      <option value="equal">Equal Distribution</option>
+                      <option value="max_availability">Max Availability</option>
+                    </select>
+                  </div>
+                  <div class="field hidden" id="cal-capacity-wrap">
+                    <label>Seat Capacity</label>
+                    <input type="number" name="capacity" min="1" max="500" value="10" />
+                  </div>
+                </div>
+                <div class="field"><label>Description</label><textarea name="description" rows="2" placeholder="What happens on this call?"></textarea></div>
+                <div class="row-2">
+                  <div class="field"><label>IANA Timezone</label><input type="text" name="timezone" value="America/New_York" required /></div>
+                  <div class="field"><label>Duration (min)</label><input type="number" name="durationMinutes" min="5" max="480" value="30" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Slot Increment (min)</label><input type="number" name="slotIncrementMinutes" min="5" max="240" value="30" /></div>
+                  <div class="field"><label>Min Notice (min)</label><input type="number" name="minNoticeMinutes" min="0" value="60" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Buffer Before (min)</label><input type="number" name="bufferBeforeMinutes" min="0" value="0" /></div>
+                  <div class="field"><label>Buffer After (min)</label><input type="number" name="bufferAfterMinutes" min="0" value="0" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Horizon (days)</label><input type="number" name="bookingHorizonDays" min="1" max="365" value="60" /></div>
+                  <div class="field"><label>Daily Cap (optional)</label><input type="number" name="dailyCap" min="1" placeholder="Unlimited" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Intake Form (Step 3)</label><select name="intakeFormId" id="cal-create-intake"><option value="">None</option></select></div>
+                  <div class="field"><label>Stripe Deposit ($ USD)</label><input type="number" name="depositDollars" min="0" step="0.01" value="0" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field">
+                    <label>Auto Video Link</label>
+                    <select name="autoConference">
+                      <option value="none">None</option>
+                      <option value="google_meet">Google Meet</option>
+                      <option value="teams">Microsoft Teams</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Accent Color</label><input type="color" name="color" value="#2563eb" style="height:38px;padding:2px;" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Create Calendar</button>
+              </form>
+            </div>
+
+            <div style="display:grid;gap:16px;">
+              <div class="card">
+                <div class="card-title"><span>Workspace Calendars</span></div>
+                <div id="cal-list" style="display:grid;gap:10px;"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-title"><span id="cal-selected-title">Schedule</span></div>
+                <div id="cal-rules-wrap"></div>
+                <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+                  <label class="muted" style="font-size:0.78rem;font-weight:700;display:block;margin-bottom:4px;">Embed Snippet (Funnels &amp; Websites)</label>
+                  <input type="text" id="cal-embed-snippet" readonly style="font-family:monospace;font-size:0.76rem;" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-title"><span>2-Way External Calendar Connections (Encrypted OAuth2)</span></div>
+            <div id="cal-connections-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Upcoming &amp; Recent Bookings</span></div>
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Visitor</th>
+                    <th>Calendar</th>
+                    <th>Time</th>
+                    <th>Status &amp; Link</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="cal-bookings-tbody"></tbody>
+              </table>
             </div>
           </div>
         </div>
