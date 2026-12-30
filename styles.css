@@ -46,12 +46,16 @@ body {
 .topbar-inner {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 10px 18px;
+  padding: 9px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+.topbar-inner .btn-sm {
+  padding: 5px 8px;
+  font-size: 0.75rem;
 }
 
 .brand {
@@ -77,9 +81,9 @@ body {
 
 .nav-tabs {
   display: flex;
-  gap: 6px;
+  gap: 3px;
   background: var(--surface-muted);
-  padding: 4px;
+  padding: 3px;
   border-radius: 10px;
   flex-wrap: wrap;
 }
@@ -89,13 +93,13 @@ body {
   background: transparent;
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.74rem;
-  padding: 5px 8px;
+  font-size: 0.72rem;
+  padding: 5px 7px;
   border-radius: 7px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   transition: all 0.15s ease;
   white-space: nowrap;
 }

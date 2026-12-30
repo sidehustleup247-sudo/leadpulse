@@ -417,6 +417,21 @@ async function executeSingleNode(params: {
         exitStatus: cfg.exitOnGoal === false ? undefined : 'goal_exited',
       };
 
+    case 'request_review': {
+      const { createAndSendReviewRequest } = await import('../reviews/service.js');
+      const res = await createAndSendReviewRequest({
+        workspaceId: wsId,
+        actorUserId,
+        contactId,
+        connectionId: typeof cfg.connectionId === 'string' && cfg.connectionId ? cfg.connectionId : null,
+        channel: cfg.channel === 'email' ? 'email' : 'sms',
+        recipient: String(contact?.phoneE164 || contact?.email || ''),
+        businessName: String(cfg.businessName || ''),
+        reviewUrl: String(cfg.reviewUrl || ''),
+      });
+      return { status: 'succeeded', output: { reviewRequestId: res.request.id, trackingUrl: res.trackingUrl }, nextNodeId: defaultNext };
+    }
+
     case 'exit_workflow':
       return {
         status: 'succeeded',

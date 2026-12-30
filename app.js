@@ -22,6 +22,7 @@ import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
 import { initWorkflowsModule, refreshWorkflowsView } from './workflows-ui.js';
 import { initCallsUi } from './calls-ui.js';
+import { initReviewsUi } from './reviews-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -959,6 +960,7 @@ async function bootstrap() {
   initCalendarsModule({ store, escapeHtml, showToast });
   initWorkflowsModule({ store, escapeHtml, showToast });
   initCallsUi({ store, escapeHtml, showToast });
+  initReviewsUi({ store, escapeHtml, showToast });
 
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab && document.getElementById(`view-${urlTab}`)) {

@@ -1953,3 +1953,117 @@ export const callTranscripts = lpV2.table('call_transcripts', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 12 OF 18 (Phase 5B): Reputation Management, Reviews, Requests, Widgets & Templates
+// ==========================================
+
+export const reviewPlatformEnum = lpV2.enum('review_platform', [
+  'google',
+  'meta',
+  'yelp',
+  'trustpilot',
+  'g2',
+  'tripadvisor',
+  'custom',
+]);
+export const reviewReplyStatusEnum = lpV2.enum('review_reply_status', [
+  'unreplied',
+  'drafted',
+  'published',
+]);
+
+export const reviewConnections = lpV2.table('review_connections', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  platform: reviewPlatformEnum('platform').default('google').notNull(),
+  accountName: text('account_name').notNull(),
+  locationId: text('location_id').default('').notNull(),
+  reviewUrl: text('review_url').default('').notNull(),
+  accessTokenEncrypted: text('access_token_encrypted'),
+  refreshTokenEncrypted: text('refresh_token_encrypted'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  autoReply5Star: boolean('auto_reply_5_star').default(false).notNull(),
+  autoReplyTemplate: text('auto_reply_template')
+    .default('Thank you so much for the 5-star review! We truly appreciate your support.')
+    .notNull(),
+  status: text('status').default('active').notNull(),
+  lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const reviews = lpV2.table('reviews', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  connectionId: uuid('connection_id').references(() => reviewConnections.id, { onDelete: 'set null' }),
+  platform: reviewPlatformEnum('platform').default('google').notNull(),
+  externalReviewId: text('external_review_id').notNull(),
+  reviewerName: text('reviewer_name').default('Anonymous').notNull(),
+  rating: integer('rating').notNull(),
+  comment: text('comment').default('').notNull(),
+  replyText: text('reply_text'),
+  aiDraftReply: text('ai_draft_reply'),
+  replyStatus: reviewReplyStatusEnum('reply_status').default('unreplied').notNull(),
+  isNegativeAlert: boolean('is_negative_alert').default(false).notNull(),
+  repliedAt: timestamp('replied_at', { withTimezone: true }),
+  reviewDate: timestamp('review_date', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const reviewRequests = lpV2.table('review_requests', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  connectionId: uuid('connection_id').references(() => reviewConnections.id, { onDelete: 'set null' }),
+  trackingTokenHash: text('tracking_token_hash').notNull().unique(),
+  channel: text('channel').default('sms').notNull(),
+  recipient: text('recipient').default('').notNull(),
+  businessName: text('business_name').default('').notNull(),
+  reviewUrl: text('review_url').default('').notNull(),
+  status: text('status').default('sent').notNull(),
+  clickedAt: timestamp('clicked_at', { withTimezone: true }),
+  privateFeedbackRating: integer('private_feedback_rating'),
+  privateFeedbackText: text('private_feedback_text'),
+  reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
+  sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const reviewWidgets = lpV2.table('review_widgets', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  widgetKey: text('widget_key').notNull().unique(),
+  name: text('name').default('Google Reviews Carousel').notNull(),
+  theme: text('theme').default('light').notNull(),
+  minRating: integer('min_rating').default(4).notNull(),
+  maxItems: integer('max_items').default(10).notNull(),
+  showAggregateSchema: boolean('show_aggregate_schema').default(true).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const reviewReplyTemplates = lpV2.table('review_reply_templates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  ratingScope: text('rating_scope').default('all').notNull(),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});

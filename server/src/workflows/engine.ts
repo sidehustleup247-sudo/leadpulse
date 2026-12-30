@@ -19,6 +19,7 @@ export const WORKFLOW_TRIGGER_TYPES = [
   'booking.no_show',
   'call.missed',
   'call.ended',
+  'review.received',
   'payment.succeeded',
   'payment.refunded',
   'inbound.webhook',
@@ -44,6 +45,7 @@ export const WORKFLOW_NODE_TYPES = [
   'if_else',
   'ab_split',
   'goal',
+  'request_review',
   'exit_workflow',
 ] as const;
 

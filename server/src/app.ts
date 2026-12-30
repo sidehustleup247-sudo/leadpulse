@@ -51,6 +51,7 @@ import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
+import { createReviewsAdminRouter, createReviewsPublicRouter } from './routes/reviews.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -94,6 +95,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/workflows-ui.js': 'workflows-ui.js',
   '/calls-ui.js': 'calls-ui.js',
   '/lp-dni.js': 'lp-dni.js',
+  '/reviews-ui.js': 'reviews-ui.js',
+  '/review-widget.js': 'review-widget.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1159,6 +1162,9 @@ export function createApp() {
   // Step 11 Public DNI Script, Lease/Heartbeat & Signed Voice Webhooks
   app.use('/', createCallsPublicRouter());
 
+  // Step 12 Public Non-Gated Review Request Pages (/r/:token), QR Cards & Embed Widget
+  app.use('/', createReviewsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1188,6 +1194,9 @@ export function createApp() {
 
   // Step 11 Admin Call Tracking, Number Pools, IVR, Recordings, Transcripts & WebRTC Softphone
   app.use('/api', createCallsAdminRouter(apiRateLimit));
+
+  // Step 12 Admin Reputation Management, Reviews Inbox, Requests, Widgets & Templates
+  app.use('/api', createReviewsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

@@ -53,7 +53,11 @@ export type DomainEventType =
   | 'call.missed'
   | 'call.ended'
   | 'call.recorded'
-  | 'call.transcribed';
+  | 'call.transcribed'
+  | 'review.received'
+  | 'review.negative_alert'
+  | 'review.replied'
+  | 'review.request_sent';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;
