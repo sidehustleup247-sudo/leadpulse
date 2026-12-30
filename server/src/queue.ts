@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { getRedis } from './redis.js';
 import { withTenantDb } from './db/index.js';
 import { jobs } from './db/schema.js';
+import { executeProspectingJob } from './crm/finder-service.js';
 
 export const DEFAULT_QUEUE_NAME = 'leadpulse-jobs';
 
@@ -94,6 +95,12 @@ export function startJobWorker(): Worker<LeadPulseJobPayload> {
       // Step 1 supported job handlers (Step 2+ registers email, SMS, workflow, and finder handlers here)
       if (jobType === 'system.ping') {
         console.log(`[worker] system.ping ok for workspace=${workspaceId}`, data);
+      } else if (jobType === 'prospecting.search' && typeof data.prospectingJobId === 'string') {
+        await executeProspectingJob({
+          jobId: data.prospectingJobId,
+          workspaceId,
+          actorUserId,
+        });
       } else {
         throw new Error(`Unsupported jobType: ${jobType}`);
       }

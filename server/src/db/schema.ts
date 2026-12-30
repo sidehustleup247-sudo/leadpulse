@@ -1,8 +1,10 @@
 import {
   boolean,
+  date,
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -264,3 +266,305 @@ export const legacyLeads = lpV2.table(
 );
 
 export type WorkspaceRole = (typeof workspaceRoleEnum.enumValues)[number];
+
+// ==========================================
+// STEP 2 OF 18: Full CRM, Pipelines, Scoring & Lead Finder Tables
+// ==========================================
+
+export const customFieldEntityEnum = lpV2.enum('custom_field_entity', [
+  'contact',
+  'company',
+  'opportunity',
+]);
+
+export const customFieldTypeEnum = lpV2.enum('custom_field_type', [
+  'text',
+  'number',
+  'date',
+  'select',
+  'multiselect',
+  'bool',
+  'file',
+]);
+
+export const opportunityStatusEnum = lpV2.enum('opportunity_status', [
+  'open',
+  'won',
+  'lost',
+  'abandoned',
+]);
+
+export const taskPriorityEnum = lpV2.enum('task_priority', ['low', 'medium', 'high']);
+
+export const scoringRuleKindEnum = lpV2.enum('scoring_rule_kind', [
+  'attribute',
+  'event',
+  'decay',
+]);
+
+export const prospectingStatusEnum = lpV2.enum('prospecting_status', [
+  'queued',
+  'running',
+  'completed',
+  'failed',
+]);
+
+export const companies = lpV2.table('companies', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  domain: text('domain').default('').notNull(),
+  website: text('website').default('').notNull(),
+  phone: text('phone').default('').notNull(),
+  industry: text('industry').default('').notNull(),
+  address: text('address').default('').notNull(),
+  size: text('size').default('').notNull(),
+  enrichmentJson: jsonb('enrichment_json').$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const contacts = lpV2.table('contacts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  companyId: uuid('company_id').references(() => companies.id, { onDelete: 'set null' }),
+  firstName: text('first_name').default('').notNull(),
+  lastName: text('last_name').default('').notNull(),
+  fullName: text('full_name').default('Unknown').notNull(),
+  email: text('email').default('').notNull(),
+  phoneRaw: text('phone_raw').default('').notNull(),
+  phoneE164: text('phone_e164'),
+  timezone: text('timezone').default('UTC').notNull(),
+  source: text('source').default('Inbound Funnel').notNull(),
+  category: text('category').default('General').notNull(),
+  status: text('status').default('New').notNull(),
+  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
+  leadScore: integer('lead_score').default(50).notNull(),
+  dndEmail: boolean('dnd_email').default(false).notNull(),
+  dndSms: boolean('dnd_sms').default(false).notNull(),
+  notes: text('notes').default('').notNull(),
+  customFieldsJson: jsonb('custom_fields_json').$type<Record<string, unknown>>().default({}).notNull(),
+  mergedIntoId: uuid('merged_into_id'),
+  lastActivityAt: timestamp('last_activity_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const tags = lpV2.table('tags', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  color: text('color').default('#2563eb').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const contactTags = lpV2.table(
+  'contact_tags',
+  {
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    contactId: uuid('contact_id')
+      .notNull()
+      .references(() => contacts.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.contactId, t.tagId] })]
+);
+
+export const customFieldDefs = lpV2.table(
+  'custom_field_defs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    entityType: customFieldEntityEnum('entity_type').default('contact').notNull(),
+    fieldKey: text('field_key').notNull(),
+    label: text('label').notNull(),
+    fieldType: customFieldTypeEnum('field_type').default('text').notNull(),
+    optionsJson: jsonb('options_json').$type<string[]>().default([]).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('custom_field_defs_ws_entity_key_uniq').on(t.workspaceId, t.entityType, t.fieldKey)]
+);
+
+export const pipelines = lpV2.table('pipelines', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const pipelineStages = lpV2.table('pipeline_stages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  pipelineId: uuid('pipeline_id')
+    .notNull()
+    .references(() => pipelines.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  position: integer('position').default(0).notNull(),
+  winProbability: integer('win_probability').default(10).notNull(),
+  rottenAfterDays: integer('rotten_after_days').default(14).notNull(),
+  color: text('color').default('#2563eb').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const opportunities = lpV2.table('opportunities', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  companyId: uuid('company_id').references(() => companies.id, { onDelete: 'set null' }),
+  pipelineId: uuid('pipeline_id')
+    .notNull()
+    .references(() => pipelines.id, { onDelete: 'cascade' }),
+  stageId: uuid('stage_id')
+    .notNull()
+    .references(() => pipelineStages.id, { onDelete: 'restrict' }),
+  title: text('title').notNull(),
+  valueCents: integer('value_cents').default(0).notNull(),
+  currency: text('currency').default('USD').notNull(),
+  status: opportunityStatusEnum('status').default('open').notNull(),
+  lossReason: text('loss_reason').default('').notNull(),
+  expectedCloseDate: date('expected_close_date'),
+  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
+  stageEnteredAt: timestamp('stage_entered_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const activities = lpV2.table('activities', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  companyId: uuid('company_id').references(() => companies.id, { onDelete: 'set null' }),
+  opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+  actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+  activityType: text('activity_type').notNull(),
+  summary: text('summary').notNull(),
+  payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const tasks = lpV2.table('tasks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'cascade' }),
+  opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+  assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  dueAt: timestamp('due_at', { withTimezone: true }),
+  priority: taskPriorityEnum('priority').default('medium').notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const savedSegments = lpV2.table('saved_segments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  filterAstJson: jsonb('filter_ast_json')
+    .$type<{ logic: 'AND' | 'OR'; rules: Array<{ field: string; op: string; value: unknown }> }>()
+    .default({ logic: 'AND', rules: [] })
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const scoringRules = lpV2.table('scoring_rules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  ruleKind: scoringRuleKindEnum('rule_kind').default('attribute').notNull(),
+  conditionJson: jsonb('condition_json').$type<Record<string, unknown>>().default({}).notNull(),
+  points: integer('points').default(10).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  priority: integer('priority').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const prospectingJobs = lpV2.table('prospecting_jobs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  category: text('category').notNull(),
+  location: text('location').notNull(),
+  resolvedLocation: text('resolved_location').default('').notNull(),
+  mode: text('mode').default('pending').notNull(),
+  cacheKey: text('cache_key').notNull(),
+  fromCache: boolean('from_cache').default(false).notNull(),
+  status: prospectingStatusEnum('status').default('queued').notNull(),
+  resultCount: integer('result_count').default(0).notNull(),
+  errorMessage: text('error_message'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const prospects = lpV2.table(
+  'prospects',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => prospectingJobs.id, { onDelete: 'cascade' }),
+    sourceKey: text('source_key').notNull(),
+    name: text('name').notNull(),
+    category: text('category').default('').notNull(),
+    tag: text('tag').default('').notNull(),
+    phone: text('phone').default('').notNull(),
+    phoneE164: text('phone_e164'),
+    website: text('website').default('').notNull(),
+    domain: text('domain').default('').notNull(),
+    email: text('email').default('').notNull(),
+    address: text('address').default('').notNull(),
+    score: integer('score').default(55).notNull(),
+    isLive: boolean('is_live').default(false).notNull(),
+    promotedContactId: uuid('promoted_contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+    promotedOpportunityId: uuid('promoted_opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+    rawJson: jsonb('raw_json').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('prospects_ws_source_key_uniq').on(t.workspaceId, t.sourceKey)]
+);

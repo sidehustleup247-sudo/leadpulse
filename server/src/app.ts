@@ -37,6 +37,7 @@ import {
   createPresignedUploadUrl,
 } from './storage.js';
 import { requireAuth, requireRole, SESSION_COOKIE_NAME } from './middleware/auth.js';
+import { createCrmRouter } from './routes/crm.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -62,6 +63,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/finder.js': 'finder.js',
   '/presets.js': 'presets.js',
   '/store.js': 'store.js',
+  '/crm.js': 'crm.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1085,6 +1087,9 @@ export function createApp() {
       next(err);
     }
   });
+
+  // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
+  app.use('/api', createCrmRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

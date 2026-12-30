@@ -1,0 +1,80 @@
+import { EventEmitter } from 'node:events';
+import { withTenantDb } from './db/index.js';
+import { auditLogs } from './db/schema.js';
+
+export type DomainEventType =
+  | 'contact.created'
+  | 'contact.updated'
+  | 'contact.merged'
+  | 'contact.deleted'
+  | 'company.created'
+  | 'opportunity.created'
+  | 'opportunity.stage_changed'
+  | 'opportunity.won'
+  | 'opportunity.lost'
+  | 'task.created'
+  | 'task.completed'
+  | 'prospect.promoted'
+  | 'import.completed'
+  | 'score.recalculated';
+
+export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
+  type: DomainEventType;
+  workspaceId: string;
+  actorUserId: string;
+  entityType: string;
+  entityId?: string;
+  payload: T;
+  ipAddress?: string | null;
+  occurredAt: string;
+}
+
+class DomainEventDispatcher {
+  private emitter = new EventEmitter();
+
+  constructor() {
+    this.emitter.setMaxListeners(50);
+  }
+
+  on(type: DomainEventType | '*', handler: (event: DomainEvent) => void | Promise<void>) {
+    this.emitter.on(type, (evt: DomainEvent) => {
+      Promise.resolve(handler(evt)).catch((err) => {
+        console.error(`[domainEvents] listener failed for ${evt.type}:`, err);
+      });
+    });
+  }
+
+  async emit(input: Omit<DomainEvent, 'occurredAt'>): Promise<DomainEvent> {
+    const event: DomainEvent = {
+      ...input,
+      occurredAt: new Date().toISOString(),
+    };
+
+    // Persist every domain event to workspace audit_logs under RLS for replay & observability
+    try {
+      await withTenantDb(
+        { userId: event.actorUserId, workspaceId: event.workspaceId },
+        async (tx) => {
+          await tx.insert(auditLogs).values({
+            workspaceId: event.workspaceId,
+            actorUserId: event.actorUserId,
+            action: event.type,
+            entityType: event.entityType,
+            entityId: event.entityId ?? null,
+            metadataJson: event.payload,
+            ipAddress: event.ipAddress ?? null,
+          });
+        }
+      );
+    } catch (err) {
+      console.error(`[domainEvents] audit persist failed for ${event.type}:`, err);
+    }
+
+    // Dispatch to any future automation / workflow subscribers
+    this.emitter.emit(event.type, event);
+    this.emitter.emit('*', event);
+    return event;
+  }
+}
+
+export const domainEvents = new DomainEventDispatcher();

@@ -200,22 +200,39 @@
               <label for="finder-location" class="muted" style="display:block; font-weight:600; margin-bottom:4px;">City / Region</label>
               <input type="text" id="finder-location" placeholder="e.g. Austin, TX or London, UK" value="Austin, TX" required />
             </div>
-            <div style="align-self: flex-end;">
+            <div style="align-self: flex-end; display:flex; gap:10px; align-items:center;">
+              <label class="row-inline muted" style="gap:5px; font-size:0.8rem; cursor:pointer;">
+                <input type="checkbox" id="finder-force-refresh" /> Refresh Cache
+              </label>
               <button type="submit" class="btn btn-primary" id="btn-finder-search" style="height: 41px;">Find Leads</button>
             </div>
           </form>
 
-          <div class="chip-list" style="margin-top: 12px; margin-bottom: 0;">
-            <span class="muted" style="align-self: center; font-weight: 600;">Popular searches:</span>
-            <button type="button" class="chip finder-quick" data-cat="Dentist" data-loc="Chicago, IL">Dentists • Chicago</button>
-            <button type="button" class="chip finder-quick" data-cat="Plumber" data-loc="Phoenix, AZ">Plumbers • Phoenix</button>
-            <button type="button" class="chip finder-quick" data-cat="Coffee Shop" data-loc="Seattle, WA">Coffee Shops • Seattle</button>
-            <button type="button" class="chip finder-quick" data-cat="Real Estate" data-loc="Miami, FL">Real Estate • Miami</button>
-            <button type="button" class="chip finder-quick" data-cat="Gym" data-loc="Denver, CO">Gyms • Denver</button>
+          <div class="row-inline" style="justify-content: space-between; margin-top: 12px;">
+            <div class="chip-list" style="margin-bottom: 0;">
+              <span class="muted" style="align-self: center; font-weight: 600;">Popular searches:</span>
+              <button type="button" class="chip finder-quick" data-cat="Dentist" data-loc="Chicago, IL">Dentists • Chicago</button>
+              <button type="button" class="chip finder-quick" data-cat="Plumber" data-loc="Phoenix, AZ">Plumbers • Phoenix</button>
+              <button type="button" class="chip finder-quick" data-cat="Coffee Shop" data-loc="Seattle, WA">Coffee Shops • Seattle</button>
+              <button type="button" class="chip finder-quick" data-cat="Real Estate" data-loc="Miami, FL">Real Estate • Miami</button>
+              <button type="button" class="chip finder-quick" data-cat="Gym" data-loc="Denver, CO">Gyms • Denver</button>
+            </div>
+            <select id="finder-job-history" style="width:auto; min-width:210px; font-size:0.8rem;" title="Recent server search jobs">
+              <option value="">Recent Server Searches...</option>
+            </select>
           </div>
         </div>
 
         <div id="finder-status-banner" class="status-banner info hidden"></div>
+
+        <div class="finder-promote-bar" id="finder-promote-bar">
+          <span class="muted" style="font-weight:700;font-size:0.78rem;">1-Click Save to CRM Options:</span>
+          <label class="row-inline" style="gap:5px;font-size:0.82rem;cursor:pointer;">
+            <input type="checkbox" id="finder-promote-create-deal" checked /> Create Deal
+          </label>
+          <input type="number" id="finder-promote-deal-value" value="1500" min="0" step="100" placeholder="Deal $ value" title="Deal value in USD" />
+          <input type="text" id="finder-promote-tag" value="Outbound" placeholder="Tag name" title="Tag applied on save" />
+        </div>
 
         <div class="row-inline" style="justify-content: space-between; margin-bottom: 12px;">
           <div class="row-inline">
@@ -256,51 +273,171 @@
         </div>
       </section>
 
-      <!-- VIEW 4: LEADS CRM & EXPORT -->
+      <!-- VIEW 4: LEADS CRM & PIPELINE (Step 2 Upgrade) -->
       <section id="view-crm" class="view-pane hidden">
         <div class="page-header">
           <div>
-            <h1>Leads CRM & Pipeline</h1>
-            <p>All inbound funnel submissions and saved outbound B2B prospects in one unified workspace.</p>
+            <h1>Leads CRM &amp; Pipeline</h1>
+            <p>Contacts (E.164 &amp; deduplicated), Smart Lists, Contact 360°, Multi-Pipeline Kanban, Companies, Rule-Based Scoring &amp; CSV Import.</p>
           </div>
           <div class="row-inline">
-            <button class="btn btn-secondary" id="btn-export-crm">Export Filtered Leads (CSV)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-crm-duplicates">Duplicates</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-crm-import-csv">Import CSV</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-crm-export">Export CSV</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-crm-new-contact">+ New Contact</button>
           </div>
         </div>
 
-        <div class="card" style="margin-bottom: 18px;">
-          <div class="row-inline">
-            <input type="text" id="crm-search" placeholder="Search by name, email, phone, company, or notes..." style="flex: 2; min-width: 220px;" />
-            <select id="crm-source-filter" style="flex: 1; min-width: 150px;">
-              <option value="all">All Sources</option>
-              <option value="Inbound Funnel">Inbound Funnel</option>
-              <option value="Outbound Finder">Outbound Finder</option>
-            </select>
-            <select id="crm-status-filter" style="flex: 1; min-width: 150px;">
-              <option value="all">All Statuses</option>
-              <option value="New">New</option>
-              <option value="Contacted">Contacted</option>
-              <option value="Qualified">Qualified</option>
-              <option value="Converted">Converted</option>
-            </select>
-          </div>
+        <div id="crm-auth-required" class="status-banner warn hidden">
+          <span>Sign in using the top-right account button to unlock full PostgreSQL CRM, Kanban Board, Duplicate Merge, Smart Lists &amp; CSV Importer. Showing local preview below.</span>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Lead / Business</th>
-                <th>Category & Source</th>
-                <th>Contact</th>
-                <th>Qualification / Notes</th>
-                <th>Score</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="crm-tbody"></tbody>
-          </table>
+        <div id="crm-workspace-ui">
+          <div class="crm-toolbar">
+            <div class="nav-tabs" role="tablist" aria-label="CRM Views">
+              <button type="button" class="nav-tab crm-subtab active" data-crm-tab="contacts">Contacts</button>
+              <button type="button" class="nav-tab crm-subtab" data-crm-tab="pipeline">Pipeline Kanban</button>
+              <button type="button" class="nav-tab crm-subtab" data-crm-tab="companies">Companies</button>
+              <button type="button" class="nav-tab crm-subtab" data-crm-tab="settings">Tags, Fields &amp; Scoring</button>
+            </div>
+            <div class="muted" id="crm-page-info"></div>
+          </div>
+
+          <!-- SUB-PANE 1: CONTACTS -->
+          <div id="crm-pane-contacts" class="crm-subpane">
+            <div class="card" style="margin-bottom: 16px;">
+              <div class="row-inline">
+                <input type="text" id="crm-search" placeholder="Search name, email, E.164 phone, category, or notes..." style="flex: 2; min-width: 220px;" />
+                <select id="crm-segment-filter" style="flex: 1; min-width: 170px;">
+                  <option value="">All Contacts (Smart Lists)</option>
+                </select>
+                <select id="crm-tag-filter" style="flex: 0.8; min-width: 130px;">
+                  <option value="">All Tags</option>
+                </select>
+                <select id="crm-source-filter" style="flex: 0.8; min-width: 140px;">
+                  <option value="all">All Sources</option>
+                  <option value="Inbound Funnel">Inbound Funnel</option>
+                  <option value="Outbound Finder">Outbound Finder</option>
+                  <option value="CSV Import">CSV Import</option>
+                  <option value="Manual Entry">Manual Entry</option>
+                </select>
+                <select id="crm-status-filter" style="flex: 0.7; min-width: 120px;">
+                  <option value="all">All Statuses</option>
+                  <option value="New">New</option>
+                  <option value="Contacted">Contacted</option>
+                  <option value="Qualified">Qualified</option>
+                  <option value="Converted">Converted</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-crm-smart-filter">+ Smart List</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Contact / Company / Tags</th>
+                    <th>Category &amp; Source</th>
+                    <th>Contact (Normalized)</th>
+                    <th>Notes</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Profile</th>
+                  </tr>
+                </thead>
+                <tbody id="crm-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SUB-PANE 2: PIPELINE KANBAN -->
+          <div id="crm-pane-pipeline" class="crm-subpane hidden">
+            <div class="crm-toolbar">
+              <div class="row-inline">
+                <select id="crm-pipeline-select" style="width:auto;min-width:210px;"></select>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-crm-new-pipeline">+ Pipeline</button>
+                <span class="pill pill-green" id="crm-weighted-forecast">Weighted Forecast: $0</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-crm-new-opp">+ Add Deal</button>
+            </div>
+            <div id="crm-kanban-board" class="kanban-board"></div>
+          </div>
+
+          <!-- SUB-PANE 3: COMPANIES -->
+          <div id="crm-pane-companies" class="crm-subpane hidden">
+            <div class="crm-toolbar">
+              <span class="muted">Account records automatically linked from Lead Finder, CSV Import, and Contacts.</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-crm-new-company">+ New Company</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Industry</th>
+                    <th>Website</th>
+                    <th>Phone</th>
+                    <th>Links</th>
+                  </tr>
+                </thead>
+                <tbody id="crm-companies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SUB-PANE 4: TAGS, CUSTOM FIELDS & SCORING RULES -->
+          <div id="crm-pane-settings" class="crm-subpane hidden">
+            <div class="settings-grid">
+              <div class="card">
+                <div class="card-title"><span>Tags</span></div>
+                <form id="new-tag-form" class="row-inline" style="margin-bottom:12px;">
+                  <input type="text" name="name" placeholder="Tag name" style="flex:1;" required />
+                  <input type="color" name="color" value="#2563eb" style="width:42px;height:38px;padding:2px;border:1px solid var(--border);border-radius:8px;" />
+                  <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                </form>
+                <div id="settings-tags-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-title"><span>Custom Contact Fields</span></div>
+                <form id="new-custom-field-form" style="margin-bottom:12px;">
+                  <div class="row-2" style="margin-bottom:8px;">
+                    <input type="text" name="label" placeholder="Label (e.g. Monthly Budget)" required />
+                    <input type="text" name="fieldKey" placeholder="key (e.g. monthly_budget)" required />
+                  </div>
+                  <div class="row-inline">
+                    <select name="fieldType" style="flex:1;">
+                      <option value="text">Text</option>
+                      <option value="number">Number</option>
+                      <option value="date">Date</option>
+                      <option value="bool">Boolean</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">Add Field</button>
+                  </div>
+                </form>
+                <div id="settings-cf-list"></div>
+              </div>
+
+              <div class="card" style="grid-column: 1 / -1;">
+                <div class="card-title">
+                  <span>Rule-Based Lead Scoring (Base 50, clamped 0–100)</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-recalc-scores">Recalculate All Scores</button>
+                </div>
+                <form id="new-scoring-rule-form" class="row-inline" style="margin-bottom:12px;">
+                  <input type="text" name="name" placeholder="Rule name" style="flex:1.4;min-width:160px;" required />
+                  <select name="ruleKind" style="flex:0.8;min-width:110px;">
+                    <option value="attribute">Attribute (notes regex)</option>
+                    <option value="event">Event (activity type)</option>
+                    <option value="decay">Decay (inactive days)</option>
+                  </select>
+                  <input type="text" name="conditionValue" placeholder="e.g. email_reply or 30 or urgent" style="flex:1.2;min-width:160px;" required />
+                  <input type="number" name="points" value="15" min="-100" max="100" style="width:84px;" required />
+                  <button type="submit" class="btn btn-primary btn-sm">Add Rule</button>
+                </form>
+                <div id="settings-scoring-list"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -389,6 +526,239 @@
           </div>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- Step 2 Contact 360° Slide-Over Drawer -->
+  <div id="contact-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <h2 id="drawer-title" style="margin:0;font-size:1.18rem;">Contact 360°</h2>
+          <div class="muted" id="drawer-subtitle"></div>
+        </div>
+        <div class="row-inline">
+          <button type="button" class="btn btn-danger btn-sm" id="drawer-delete-contact-btn">Archive</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-close-drawer" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body">
+        <div>
+          <form id="drawer-edit-form">
+            <div class="field"><label>Full Name</label><input type="text" name="fullName" required /></div>
+            <div class="field"><label>Email (normalized)</label><input type="email" name="email" /></div>
+            <div class="field"><label>Phone (E.164)</label><input type="tel" name="phone" /></div>
+            <div class="row-2">
+              <div class="field"><label>Category</label><input type="text" name="category" /></div>
+              <div class="field">
+                <label>Status</label>
+                <select name="status">
+                  <option value="New">New</option>
+                  <option value="Contacted">Contacted</option>
+                  <option value="Qualified">Qualified</option>
+                  <option value="Converted">Converted</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-inline" style="margin-bottom:10px;font-size:0.82rem;">
+              <label style="cursor:pointer;"><input type="checkbox" name="dndEmail" /> DND Email</label>
+              <label style="cursor:pointer;"><input type="checkbox" name="dndSms" /> DND SMS</label>
+            </div>
+            <div id="drawer-custom-fields" style="margin-bottom:10px;"></div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Save Contact Details</button>
+          </form>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="muted" style="font-weight:700;margin-bottom:6px;">Score Breakdown</div>
+            <div id="drawer-score-breakdown"></div>
+          </div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="muted" style="font-weight:700;margin-bottom:6px;">Tags</div>
+            <div id="drawer-tags-list" style="margin-bottom:6px;"></div>
+            <div class="row-inline">
+              <input type="text" id="drawer-tags-input" placeholder="tag1, tag2" style="flex:1;padding:7px 9px;font-size:0.82rem;" />
+              <button type="button" class="btn btn-secondary btn-sm" id="drawer-add-tag-btn">Save Tags</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);" id="drawer-relations"></div>
+        </div>
+
+        <div>
+          <form id="drawer-note-form" style="margin-bottom:14px;">
+            <label class="muted" style="font-weight:700;display:block;margin-bottom:6px;">Log Activity / Note (Immutable Timeline)</label>
+            <textarea name="summary" rows="2" placeholder="Write a note, call summary, or reply..." required style="margin-bottom:6px;"></textarea>
+            <div class="row-inline" style="justify-content:space-between;">
+              <select name="activityType" style="width:auto;padding:6px 10px;font-size:0.82rem;">
+                <option value="note">Note</option>
+                <option value="email_reply">Email Reply (+20)</option>
+                <option value="call_booked">Call Booked (+15)</option>
+                <option value="sms_reply">SMS Reply</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Log Activity</button>
+            </div>
+          </form>
+
+          <div style="margin-bottom:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="muted" style="font-weight:700;margin-bottom:6px;">Tasks</div>
+            <form id="drawer-task-form" class="row-inline" style="margin-bottom:8px;">
+              <input type="text" name="title" placeholder="Follow up call..." style="flex:1;padding:7px 9px;font-size:0.82rem;" required />
+              <select name="priority" style="width:auto;padding:6px 8px;font-size:0.8rem;">
+                <option value="medium">Med</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+              <input type="date" name="dueDate" style="width:auto;padding:6px 8px;font-size:0.8rem;" />
+              <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+            </form>
+            <div id="drawer-tasks-list"></div>
+          </div>
+
+          <div style="padding-top:12px;border-top:1px solid var(--border);">
+            <div class="muted" style="font-weight:700;">Activity Timeline</div>
+            <div id="drawer-activities-list" class="timeline-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Contact Modal -->
+  <div id="new-contact-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">New CRM Contact</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-new-contact">✕</button>
+      </div>
+      <div id="new-contact-error" class="status-banner warn hidden" style="margin-top:10px;"></div>
+      <form id="new-contact-form" style="margin-top:12px;">
+        <div class="field"><label>Full Name *</label><input type="text" name="fullName" required /></div>
+        <div class="row-2">
+          <div class="field"><label>Email</label><input type="email" name="email" /></div>
+          <div class="field"><label>Phone</label><input type="tel" name="phone" placeholder="(555) 123-4567" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Company</label><input type="text" name="companyName" /></div>
+          <div class="field"><label>Category</label><input type="text" name="category" value="General" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Source</label>
+            <select name="source">
+              <option value="Manual Entry">Manual Entry</option>
+              <option value="Inbound Funnel">Inbound Funnel</option>
+              <option value="Outbound Finder">Outbound Finder</option>
+            </select>
+          </div>
+          <div class="field"><label>Tags (comma-sep)</label><input type="text" name="tags" placeholder="Hot Lead, VIP" /></div>
+        </div>
+        <div class="field"><label>Notes</label><textarea name="notes" rows="2"></textarea></div>
+        <label class="row-inline muted" style="gap:6px;margin-bottom:10px;font-size:0.8rem;cursor:pointer;">
+          <input type="checkbox" name="allowDuplicate" /> Allow duplicate email / phone
+        </label>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Contact</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Duplicate Merge Modal -->
+  <div id="merge-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Duplicate Detection &amp; Side-by-Side Merge</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-merge-modal">✕</button>
+      </div>
+      <div id="merge-modal-body" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Streaming CSV Import Modal -->
+  <div id="csv-import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Streaming CSV Importer</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-csv-modal">✕</button>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="row-inline" style="margin-bottom:8px;">
+          <input type="file" id="csv-file-input" accept=".csv,text/csv" />
+          <button type="button" class="btn btn-secondary btn-sm" id="csv-preview-btn">Detect Columns</button>
+        </div>
+        <textarea id="csv-raw-textarea" rows="5" placeholder="Name,Email,Phone,Company,Tags&#10;Ada Lovelace,ada@example.com,(555) 222-3344,Analytical Engines,Hot Lead"></textarea>
+        <div id="csv-map-section" class="hidden" style="margin-top:12px;">
+          <form id="csv-import-form">
+            <div class="muted" style="font-weight:700;">Map CSV Columns to CRM Fields</div>
+            <div id="csv-mapping-grid" class="csv-map-grid"></div>
+            <div class="row-inline" style="justify-content:space-between;margin-top:10px;">
+              <label class="row-inline" style="gap:6px;font-size:0.84rem;">
+                Dedupe mode:
+                <select id="csv-dedupe-mode" style="width:auto;">
+                  <option value="update">Update existing</option>
+                  <option value="skip">Skip duplicates</option>
+                  <option value="create">Always create</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">Run Import</button>
+            </div>
+          </form>
+        </div>
+        <div id="csv-import-result" class="hidden" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart List (Saved Segment AST) Modal -->
+  <div id="segment-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Create Smart List (Saved Filter AST)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-segment-modal">✕</button>
+      </div>
+      <form id="segment-form" style="margin-top:12px;">
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin:0;"><label>List Name</label><input type="text" id="segment-name" placeholder="Hot Inbound Leads" required /></div>
+          <div class="field" style="margin:0;"><label>Match Logic</label><select id="segment-logic"><option value="AND">ALL rules (AND)</option><option value="OR">ANY rule (OR)</option></select></div>
+        </div>
+        <div id="ast-rules-container"></div>
+        <div class="row-inline" style="justify-content:space-between;margin-top:10px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-add-ast-rule">+ Add Rule</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Smart List</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Opportunity Modal -->
+  <div id="new-opp-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Add Pipeline Deal</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-new-opp">✕</button>
+      </div>
+      <form id="new-opp-form" style="margin-top:12px;">
+        <div class="field"><label>Deal Title *</label><input type="text" name="title" placeholder="Solar Install — Austin" required /></div>
+        <div class="row-2">
+          <div class="field"><label>Value (USD)</label><input type="number" name="valueDollars" min="0" step="100" value="2500" /></div>
+          <div class="field"><label>Stage</label><select name="stageId" id="opp-stage-select"></select></div>
+        </div>
+        <div class="field"><label>Linked Contact</label><select name="contactId" id="opp-contact-select"></select></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Deal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lost Deal Reason Modal -->
+  <div id="loss-reason-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Mark Deal as Lost</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-loss-modal">✕</button>
+      </div>
+      <form id="loss-reason-form" style="margin-top:12px;">
+        <div class="field"><label>Loss Reason</label><input type="text" id="loss-reason-input" placeholder="e.g. Budget, Timing, Competitor" required /></div>
+        <button type="submit" class="btn btn-danger" style="width:100%;">Confirm Lost</button>
+      </form>
     </div>
   </div>
 

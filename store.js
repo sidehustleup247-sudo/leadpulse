@@ -201,6 +201,40 @@ class LeadStore {
     this.state.leads.unshift(record);
     await this.persist();
 
+    // Step 2: when signed in, also create/score normalized CRM contact via rule-based server engine
+    if (this.session && lead.syncToCrm !== false) {
+      try {
+        const res = await fetch('/api/contacts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            fullName: record.name,
+            email: record.email,
+            phone: record.phone,
+            companyName: record.company,
+            website: record.website,
+            address: record.address,
+            source: record.source,
+            category: record.category,
+            status: record.status,
+            notes: record.notes,
+            tagNames: record.source === 'Inbound Funnel' ? ['Inbound'] : ['Outbound'],
+            allowDuplicate: true,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.contact && typeof data.contact.leadScore === 'number') {
+            record.score = data.contact.leadScore;
+            this._saveLocal();
+          }
+        }
+      } catch {
+        // Non-blocking CRM sync
+      }
+    }
+
     // Fire webhook if configured
     if (lead.webhookUrl) {
       this.dispatchWebhook(lead.webhookUrl, record);

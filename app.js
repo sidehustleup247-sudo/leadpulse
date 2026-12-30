@@ -1,10 +1,18 @@
 import { generateFunnelForCategory } from './presets.js';
 import { store, calculateLeadScore, exportRowsToCsv } from './store.js';
-import { searchBusinesses } from './finder.js';
+import {
+  searchBusinesses,
+  runServerProspectingSearch,
+  fetchRecentFinderJobs,
+  fetchFinderJobById,
+  promoteProspectsToCrm,
+} from './finder.js';
+import { initCrmModule, refreshCrmView } from './crm.js';
 
 const uiState = {
   activeTab: 'builder',
   activeFunnelId: null,
+  finderJobId: null,
   finderResults: [],
   finderMeta: null,
   savedFinderIds: new Set()
@@ -32,8 +40,9 @@ function showToast(message) {
 // ==========================================
 
 function switchTab(tabName) {
+  if (!tabName) return;
   uiState.activeTab = tabName;
-  document.querySelectorAll('.nav-tab').forEach((btn) => {
+  document.querySelectorAll('.nav-tab[data-tab]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === tabName);
   });
   document.querySelectorAll('.view-pane').forEach((pane) => {
@@ -42,6 +51,8 @@ function switchTab(tabName) {
 
   if (tabName === 'live') {
     renderLiveFunnelView();
+  } else if (tabName === 'finder') {
+    void refreshFinderHistory();
   } else if (tabName === 'crm') {
     renderCrmTable();
   }
@@ -341,7 +352,7 @@ function renderFinderTable() {
 
   tbody.innerHTML = filtered
     .map((item) => {
-      const saved = uiState.savedFinderIds.has(item.id);
+      const saved = uiState.savedFinderIds.has(item.id) || Boolean(item.promotedContactId);
       return `
         <tr>
           <td>
@@ -362,7 +373,7 @@ function renderFinderTable() {
           <td><span class="pill ${item.score >= 85 ? 'pill-green' : 'pill-blue'}">${item.score}</span></td>
           <td>
             <button type="button" class="btn btn-sm ${saved ? 'btn-secondary' : 'btn-primary'} btn-save-prospect" data-id="${escapeHtml(item.id)}" ${saved ? 'disabled' : ''}>
-              ${saved ? 'Saved ✓' : 'Save to CRM'}
+              ${saved ? 'Saved + Deal ✓' : 'Save + Deal + Tag'}
             </button>
           </td>
         </tr>
@@ -373,7 +384,7 @@ function renderFinderTable() {
   tbody.querySelectorAll('.btn-save-prospect').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const item = uiState.finderResults.find((r) => r.id === btn.dataset.id);
-      if (!item || uiState.savedFinderIds.has(item.id)) return;
+      if (!item || uiState.savedFinderIds.has(item.id) || item.promotedContactId) return;
       await saveProspectToCrm(item);
       renderFinderTable();
       showToast(`Saved "${item.name}" to CRM`);
@@ -381,7 +392,30 @@ function renderFinderTable() {
   });
 }
 
+function getPromoteOptions() {
+  const createDeal = document.getElementById('finder-promote-create-deal')?.checked ?? true;
+  const dealDollars = Number(document.getElementById('finder-promote-deal-value')?.value || 1500);
+  const tagName = (document.getElementById('finder-promote-tag')?.value || 'Outbound').trim();
+  return {
+    createDeal,
+    dealValueCents: Math.max(0, Math.round(dealDollars * 100)),
+    tagName,
+  };
+}
+
 async function saveProspectToCrm(item) {
+  if (store.session && uiState.finderJobId && !String(item.id).startsWith('sample-')) {
+    const opts = getPromoteOptions();
+    await promoteProspectsToCrm({
+      jobId: uiState.finderJobId,
+      prospectIds: [item.id],
+      ...opts,
+    });
+    item.promotedContactId = 'promoted';
+    uiState.savedFinderIds.add(item.id);
+    updateStats();
+    return;
+  }
   uiState.savedFinderIds.add(item.id);
   await store.addLead({
     source: 'Outbound Finder',
@@ -399,28 +433,52 @@ async function saveProspectToCrm(item) {
   updateStats();
 }
 
+async function refreshFinderHistory() {
+  const sel = document.getElementById('finder-job-history');
+  if (!sel || !store.session) return;
+  const jobs = await fetchRecentFinderJobs().catch(() => []);
+  sel.innerHTML = `<option value="">Recent Server Searches (${jobs.length})</option>${jobs
+    .map((j) => `<option value="${escapeHtml(j.id)}">${escapeHtml(j.category)} • ${escapeHtml(j.location)} (${j.resultCount})${j.fromCache ? ' [cached]' : ''}</option>`)
+    .join('')}`;
+}
+
 async function runFinderSearch(category, location) {
   const searchBtn = document.getElementById('btn-finder-search');
   const banner = document.getElementById('finder-status-banner');
+  const forceRefresh = Boolean(document.getElementById('finder-force-refresh')?.checked);
   searchBtn.disabled = true;
   searchBtn.textContent = 'Searching...';
   banner.className = 'status-banner info';
-  banner.textContent = `Querying OpenStreetMap directory for "${category}" in "${location}"...`;
+  banner.textContent = store.session
+    ? `Running cached server-side OpenStreetMap job for "${category}" in "${location}"...`
+    : `Preparing preview prospects for "${category}" in "${location}"...`;
   banner.classList.remove('hidden');
 
-  const response = await searchBusinesses(category, location);
-  uiState.finderResults = response.results;
-  uiState.finderMeta = response;
+  try {
+    const response = store.session
+      ? await runServerProspectingSearch(category, location, { forceRefresh })
+      : await searchBusinesses(category, location);
 
-  if (response.mode === 'live') {
-    banner.className = 'status-banner ok';
-    banner.textContent = `Live OpenStreetMap Data: Found ${response.results.length} "${category}" businesses near ${response.resolvedLocation}.`;
-  } else if (response.mode === 'empty-live') {
+    uiState.finderJobId = response.jobId || null;
+    uiState.finderResults = response.results;
+    uiState.finderMeta = response;
+    uiState.savedFinderIds.clear();
+
+    if (response.mode === 'live') {
+      banner.className = 'status-banner ok';
+      banner.textContent = `${response.fromCache ? 'Cached' : 'Live'} OpenStreetMap Data: Found ${response.results.length} deduplicated "${category}" businesses near ${response.resolvedLocation}.`;
+    } else if (response.mode === 'empty-live') {
+      banner.className = 'status-banner warn';
+      banner.textContent = `No exact OpenStreetMap tags matched "${category}" in ${response.resolvedLocation}. Showing sample prospects so you can test the CRM & pipeline workflow.`;
+    } else {
+      banner.className = 'status-banner warn';
+      banner.textContent = `${response.error || 'Live directory unreachable'}. Showing sample prospects for "${category}" in "${location}".`;
+    }
+
+    if (store.session) void refreshFinderHistory();
+  } catch (err) {
     banner.className = 'status-banner warn';
-    banner.textContent = `No exact OpenStreetMap tags matched "${category}" in ${response.resolvedLocation}. Showing sample prospects so you can test the CRM & CSV export workflow.`;
-  } else {
-    banner.className = 'status-banner warn';
-    banner.textContent = `Live directory unreachable (${response.error}). Showing sample prospects for "${category}" in "${location}".`;
+    banner.textContent = err.message || 'Search failed.';
   }
 
   searchBtn.disabled = false;
@@ -432,85 +490,8 @@ async function runFinderSearch(category, location) {
 // LEADS CRM & EXPORT
 // ==========================================
 
-function getFilteredCrmLeads() {
-  const q = document.getElementById('crm-search').value.trim().toLowerCase();
-  const source = document.getElementById('crm-source-filter').value;
-  const status = document.getElementById('crm-status-filter').value;
-
-  return store.getLeads().filter((l) => {
-    if (source !== 'all' && l.source !== source) return false;
-    if (status !== 'all' && l.status !== status) return false;
-    if (q) {
-      const hay = `${l.name} ${l.category} ${l.email} ${l.phone} ${l.company} ${l.address} ${l.notes}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-}
-
 function renderCrmTable() {
-  const tbody = document.getElementById('crm-tbody');
-  const leads = getFilteredCrmLeads();
-
-  if (leads.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:30px;">No leads match your current filter.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = leads
-    .map((l) => {
-      const sourcePill = l.source === 'Inbound Funnel' ? 'pill-blue' : 'pill-green';
-      return `
-        <tr>
-          <td>
-            <div style="font-weight:700;">${escapeHtml(l.name)}</div>
-            ${l.company && l.company !== l.name ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(l.company)}</div>` : ''}
-            ${l.address ? `<div class="muted" style="font-size:0.75rem;">${escapeHtml(l.address)}</div>` : ''}
-          </td>
-          <td>
-            <div style="font-weight:600; margin-bottom:4px;">${escapeHtml(l.category)}</div>
-            <span class="pill ${sourcePill}">${escapeHtml(l.source)}</span>
-          </td>
-          <td>
-            ${l.email ? `<div>${escapeHtml(l.email)}</div>` : ''}
-            ${l.phone ? `<div>${escapeHtml(l.phone)}</div>` : ''}
-            ${l.website ? `<div><a href="${escapeHtml(l.website)}" target="_blank" rel="noopener noreferrer">Website</a></div>` : ''}
-            ${!l.email && !l.phone && !l.website ? '<span class="muted">No contact info</span>' : ''}
-          </td>
-          <td style="max-width:250px;">
-            <div class="muted" style="font-size:0.82rem;">${escapeHtml(l.notes || '—')}</div>
-          </td>
-          <td><span class="pill ${l.score >= 85 ? 'pill-green' : 'pill-blue'}">${l.score}</span></td>
-          <td>
-            <select class="crm-status-select" data-id="${escapeHtml(l.id)}" style="padding:5px 8px; font-size:0.82rem; width:auto;">
-              ${['New', 'Contacted', 'Qualified', 'Converted']
-                .map((st) => `<option value="${st}" ${l.status === st ? 'selected' : ''}>${st}</option>`)
-                .join('')}
-            </select>
-          </td>
-          <td>
-            <button type="button" class="btn btn-secondary btn-sm crm-delete-btn" data-id="${escapeHtml(l.id)}">Remove</button>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
-
-  tbody.querySelectorAll('.crm-status-select').forEach((sel) => {
-    sel.addEventListener('change', async () => {
-      await store.updateLeadStatus(sel.dataset.id, sel.value);
-      showToast(`Status updated to ${sel.value}`);
-    });
-  });
-
-  tbody.querySelectorAll('.crm-delete-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await store.deleteLead(btn.dataset.id);
-      updateStats();
-      renderCrmTable();
-      showToast('Lead removed');
-    });
-  });
+  void refreshCrmView();
 }
 
 // ==========================================
@@ -745,8 +726,8 @@ async function bootstrap() {
     }
   }
 
-  // Nav tabs
-  document.querySelectorAll('.nav-tab').forEach((btn) => {
+  // Nav tabs (only top-level primary tabs with data-tab, never CRM sub-tabs or auth modal tabs)
+  document.querySelectorAll('.nav-tab[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
@@ -859,15 +840,55 @@ async function bootstrap() {
 
   document.getElementById('btn-save-all-finder').addEventListener('click', async () => {
     const filtered = getFilteredFinderResults();
-    let added = 0;
-    for (const item of filtered) {
-      if (!uiState.savedFinderIds.has(item.id)) {
-        await saveProspectToCrm(item);
-        added += 1;
+    const unsaved = filtered.filter((item) => !uiState.savedFinderIds.has(item.id) && !item.promotedContactId);
+    if (unsaved.length === 0) {
+      showToast('All visible prospects are already saved.');
+      return;
+    }
+    if (store.session && uiState.finderJobId && unsaved.every((i) => !String(i.id).startsWith('sample-'))) {
+      try {
+        const opts = getPromoteOptions();
+        const res = await promoteProspectsToCrm({
+          jobId: uiState.finderJobId,
+          prospectIds: unsaved.map((i) => i.id),
+          ...opts,
+        });
+        for (const i of unsaved) {
+          i.promotedContactId = 'promoted';
+          uiState.savedFinderIds.add(i.id);
+        }
+        renderFinderTable();
+        showToast(`Promoted ${res.count} prospects to CRM${opts.createDeal ? ' + Deals' : ''}`);
+      } catch (err) {
+        showToast(err.message);
       }
+      return;
+    }
+    let added = 0;
+    for (const item of unsaved) {
+      await saveProspectToCrm(item);
+      added += 1;
     }
     renderFinderTable();
     showToast(`Saved ${added} prospects to CRM`);
+  });
+
+  document.getElementById('finder-job-history')?.addEventListener('change', async (e) => {
+    const jobId = e.target.value;
+    if (!jobId) return;
+    try {
+      const response = await fetchFinderJobById(jobId);
+      uiState.finderJobId = response.jobId;
+      uiState.finderResults = response.results;
+      uiState.savedFinderIds.clear();
+      const banner = document.getElementById('finder-status-banner');
+      banner.className = 'status-banner ok';
+      banner.textContent = `Loaded saved server job: ${response.results.length} prospects near ${response.resolvedLocation}.`;
+      banner.classList.remove('hidden');
+      renderFinderTable();
+    } catch (err) {
+      showToast(err.message);
+    }
   });
 
   document.getElementById('btn-export-finder').addEventListener('click', () => {
@@ -890,21 +911,13 @@ async function bootstrap() {
     showToast(`Exported ${rows.length} prospects to CSV`);
   });
 
-  // CRM events
-  ['crm-search', 'crm-source-filter', 'crm-status-filter'].forEach((id) => {
-    document.getElementById(id).addEventListener('input', renderCrmTable);
-    document.getElementById(id).addEventListener('change', renderCrmTable);
-  });
-
-  document.getElementById('btn-export-crm').addEventListener('click', () => {
-    const leads = getFilteredCrmLeads();
-    exportRowsToCsv('leadpulse-crm-leads.csv', leads);
-    showToast(`Exported ${leads.length} CRM leads to CSV`);
-  });
+  // Step 2 CRM module initialization (replaces old flat CRM table handlers)
+  initCrmModule({ store, escapeHtml, showToast, updateStats, exportRowsToCsv });
 
   syncEditorWithActiveFunnel();
   updateStats();
   renderCrmTable();
+  if (store.session) void refreshFinderHistory();
 }
 
 bootstrap();
