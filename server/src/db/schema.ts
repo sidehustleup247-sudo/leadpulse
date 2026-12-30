@@ -52,6 +52,7 @@ export const workspaces = lpV2.table('workspaces', {
   slug: text('slug').notNull().unique(),
   timezone: text('timezone').default('UTC').notNull(),
   activeLegacyFunnelId: text('active_legacy_funnel_id'),
+  workflowsPaused: boolean('workflows_paused').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -1635,4 +1636,116 @@ export const bookings = lpV2.table('bookings', {
   cancelledReason: text('cancelled_reason'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
+// STEP 10 OF 18 (Phase 4B): Visual Workflow Automation Engine
+// ==========================================
+
+export const workflowStatusEnum = lpV2.enum('workflow_status', ['draft', 'published', 'paused']);
+export const enrollmentStatusEnum = lpV2.enum('enrollment_status', [
+  'active',
+  'waiting',
+  'completed',
+  'goal_exited',
+  'paused',
+  'failed',
+  'cancelled',
+]);
+export const stepLogStatusEnum = lpV2.enum('step_log_status', [
+  'succeeded',
+  'waiting',
+  'skipped',
+  'failed',
+  'dead_letter',
+]);
+
+export const workflows = lpV2.table('workflows', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description').default('').notNull(),
+  status: workflowStatusEnum('status').default('draft').notNull(),
+  activeVersionId: uuid('active_version_id'),
+  draftGraphJson: jsonb('draft_graph_json')
+    .$type<{ nodes: Array<Record<string, unknown>>; edges: Array<Record<string, unknown>> }>()
+    .default({ nodes: [], edges: [] })
+    .notNull(),
+  triggerTypesJson: jsonb('trigger_types_json').$type<string[]>().default([]).notNull(),
+  webhookSecretHash: text('webhook_secret_hash'),
+  allowReEnrollment: boolean('allow_re_enrollment').default(true).notNull(),
+  reEnrollCooldownSeconds: integer('re_enroll_cooldown_seconds').default(0).notNull(),
+  maxStepsPerRun: integer('max_steps_per_run').default(50).notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const workflowVersions = lpV2.table('workflow_versions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  workflowId: uuid('workflow_id')
+    .notNull()
+    .references(() => workflows.id, { onDelete: 'cascade' }),
+  versionNumber: integer('version_number').notNull(),
+  graphJson: jsonb('graph_json')
+    .$type<{ nodes: Array<Record<string, unknown>>; edges: Array<Record<string, unknown>> }>()
+    .default({ nodes: [], edges: [] })
+    .notNull(),
+  triggerTypesJson: jsonb('trigger_types_json').$type<string[]>().default([]).notNull(),
+  changeNote: text('change_note').default('').notNull(),
+  publishedByUserId: uuid('published_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  publishedAt: timestamp('published_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const workflowEnrollments = lpV2.table('workflow_enrollments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  workflowId: uuid('workflow_id')
+    .notNull()
+    .references(() => workflows.id, { onDelete: 'cascade' }),
+  versionId: uuid('version_id')
+    .notNull()
+    .references(() => workflowVersions.id, { onDelete: 'restrict' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  triggerEventType: text('trigger_event_type').default('manual').notNull(),
+  status: enrollmentStatusEnum('status').default('active').notNull(),
+  currentNodeId: text('current_node_id'),
+  stepsExecuted: integer('steps_executed').default(0).notNull(),
+  contextJson: jsonb('context_json').$type<Record<string, unknown>>().default({}).notNull(),
+  waitUntil: timestamp('wait_until', { withTimezone: true }),
+  waitEventType: text('wait_event_type'),
+  lastError: text('last_error'),
+  idempotencyKey: text('idempotency_key'),
+  startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const workflowStepLogs = lpV2.table('workflow_step_logs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  enrollmentId: uuid('enrollment_id')
+    .notNull()
+    .references(() => workflowEnrollments.id, { onDelete: 'cascade' }),
+  nodeId: text('node_id').notNull(),
+  nodeType: text('node_type').notNull(),
+  nodeLabel: text('node_label').default('').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  status: stepLogStatusEnum('status').default('succeeded').notNull(),
+  inputJson: jsonb('input_json').$type<Record<string, unknown>>().default({}).notNull(),
+  outputJson: jsonb('output_json').$type<Record<string, unknown>>().default({}).notNull(),
+  errorMessage: text('error_message'),
+  attempt: integer('attempt').default(1).notNull(),
+  durationMs: integer('duration_ms').default(0).notNull(),
+  executedAt: timestamp('executed_at', { withTimezone: true }).defaultNow().notNull(),
 });

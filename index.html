@@ -32,6 +32,7 @@
           </button>
           <button class="nav-tab" data-tab="email">7. Email</button>
           <button class="nav-tab" data-tab="calendars">8. Calendars</button>
+          <button class="nav-tab" data-tab="workflows">9. Workflows</button>
         </nav>
 
         <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -1163,6 +1164,112 @@
                 </thead>
                 <tbody id="cal-bookings-tbody"></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: VISUAL WORKFLOW AUTOMATION ENGINE (STEP 10) -->
+      <section id="view-workflows" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Visual Workflow Automations</h1>
+            <p>Multi-trigger DAG engine with immutable published versions, Wait/Goal exits, loop guardrails, idempotent retries &amp; workspace kill switch.</p>
+          </div>
+          <div class="row-inline">
+            <span class="pill pill-amber" id="wf-status-pill">None</span>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-wf-kill-switch">Emergency Pause All</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="wf-auth-notice" class="status-banner warn">
+          Sign in to a workspace to design, publish, and monitor automated workflows.
+        </div>
+
+        <div id="wf-workspace-content" class="hidden">
+          <div id="wf-paused-banner" class="status-banner warn hidden" style="margin-bottom:14px;">
+            Emergency kill switch is ACTIVE — all workflow triggers and in-flight steps are paused workspace-wide.
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <form id="wf-create-form" class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                <input type="text" name="name" placeholder="New workflow name..." style="width:210px;" required />
+                <select name="template" style="width:180px;">
+                  <option value="booking_goal">Booking Goal Nurture</option>
+                  <option value="lead_followup">Lead Follow-Up (If/Else)</option>
+                  <option value="blank">Blank Canvas</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">+ Create</button>
+              </form>
+              <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                <select id="wf-select" style="min-width:210px;"></select>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-validate">Validate DAG</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-save">Save Draft</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-wf-publish">Publish Version</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-enroll-test">Test Enroll</button>
+              </div>
+            </div>
+            <div id="wf-validation-box" class="status-banner hidden" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="wf-builder-grid" style="margin-bottom:18px;">
+            <div class="card" style="padding:12px;">
+              <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                <strong style="font-size:0.9rem;">Visual DAG Canvas (drag nodes to reposition)</strong>
+                <div class="row-inline" style="gap:6px;">
+                  <select id="wf-add-node-type" style="width:165px;padding:4px 8px;font-size:0.8rem;">
+                    <option value="trigger">Trigger</option>
+                    <option value="add_tag">Add Tag</option>
+                    <option value="remove_tag">Remove Tag</option>
+                    <option value="send_email">Send Email</option>
+                    <option value="send_sms">Send SMS</option>
+                    <option value="internal_notification">Internal Notification</option>
+                    <option value="update_contact">Update Contact</option>
+                    <option value="create_opportunity">Create Deal</option>
+                    <option value="create_task">Create Task</option>
+                    <option value="add_note">Add Note</option>
+                    <option value="webhook">HTTP Webhook</option>
+                    <option value="if_else">If / Else</option>
+                    <option value="ab_split">A/B Split</option>
+                    <option value="wait">Wait / Delay</option>
+                    <option value="goal">Goal Exit</option>
+                    <option value="exit_workflow">Exit Workflow</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-add-node">+ Add Node</button>
+                </div>
+              </div>
+              <div id="wf-canvas-stage" class="wf-canvas-stage"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Node &amp; Edge Inspector</span></div>
+              <div id="wf-node-inspector"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Enrollments &amp; DLQ Retry</span></div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Run / Ver</th>
+                      <th>Trigger</th>
+                      <th>Status</th>
+                      <th>Steps</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wf-enrollments-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Step Execution Logs</span></div>
+              <div id="wf-step-logs-box" style="max-height:300px;overflow-y:auto;"></div>
             </div>
           </div>
         </div>

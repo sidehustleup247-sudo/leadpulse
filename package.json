@@ -13,7 +13,7 @@
     "db:migrate": "tsx server/src/db/migrate.ts",
     "migrate:legacy": "node scripts/migrate-legacy-leadpulse.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "tsx --test tests/step1-unit.test.ts tests/step2-crm-unit.test.ts tests/step3-forms-unit.test.ts tests/step4-funnels-unit.test.ts tests/step5-sites-unit.test.ts tests/step6-inbox-unit.test.ts tests/step7-email-unit.test.ts tests/step8-sms-unit.test.ts tests/step9-calendars-unit.test.ts",
+    "test:unit": "tsx --test tests/step1-unit.test.ts tests/step2-crm-unit.test.ts tests/step3-forms-unit.test.ts tests/step4-funnels-unit.test.ts tests/step5-sites-unit.test.ts tests/step6-inbox-unit.test.ts tests/step7-email-unit.test.ts tests/step8-sms-unit.test.ts tests/step9-calendars-unit.test.ts tests/step10-workflows-unit.test.ts",
     "test:rls": "tsx --test tests/rls-isolation.test.ts",
     "test:step2": "tsx --test tests/step2-crm-integration.test.ts",
     "test:step3": "tsx --test tests/step3-forms-integration.test.ts",
@@ -23,7 +23,8 @@
     "test:step7": "tsx --test tests/step7-email-integration.test.ts",
     "test:step8": "tsx --test tests/step8-sms-integration.test.ts",
     "test:step9": "tsx --test tests/step9-calendars-integration.test.ts",
-    "test": "npm.cmd run test:unit && npm.cmd run test:rls && npm.cmd run test:step2 && npm.cmd run test:step3 && npm.cmd run test:step4 && npm.cmd run test:step5 && npm.cmd run test:step6 && npm.cmd run test:step7 && npm.cmd run test:step8 && npm.cmd run test:step9"
+    "test:step10": "tsx --test tests/step10-workflows-integration.test.ts",
+    "test": "npm.cmd run test:unit && npm.cmd run test:rls && npm.cmd run test:step2 && npm.cmd run test:step3 && npm.cmd run test:step4 && npm.cmd run test:step5 && npm.cmd run test:step6 && npm.cmd run test:step7 && npm.cmd run test:step8 && npm.cmd run test:step9 && npm.cmd run test:step10"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.777.0",

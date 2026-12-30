@@ -108,6 +108,13 @@ export function startJobWorker(): Worker<LeadPulseJobPayload> {
           workspaceId,
           actorUserId,
         });
+      } else if (jobType === 'workflow.resume' && typeof data.enrollmentId === 'string') {
+        const { runEnrollmentFromNode } = await import('./workflows/runner.js');
+        await runEnrollmentFromNode({
+          enrollmentId: data.enrollmentId,
+          workspaceId,
+          actorUserId,
+        });
       } else {
         throw new Error(`Unsupported jobType: ${jobType}`);
       }

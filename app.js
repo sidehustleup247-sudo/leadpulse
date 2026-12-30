@@ -20,6 +20,7 @@ import { disconnectInboxWs, initInboxModule, refreshInboxView } from './inbox-ui
 import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
+import { initWorkflowsModule, refreshWorkflowsView } from './workflows-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -75,6 +76,8 @@ function switchTab(tabName) {
     void refreshEmailView();
   } else if (tabName === 'calendars') {
     void refreshCalendarsView();
+  } else if (tabName === 'workflows') {
+    void refreshWorkflowsView();
   }
 }
 
@@ -608,6 +611,7 @@ function setupAuthModal() {
       if (uiState.activeTab === 'inbox') void refreshInboxView();
       if (uiState.activeTab === 'email') void refreshEmailView();
       if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+      if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -646,6 +650,7 @@ function setupAuthModal() {
       if (uiState.activeTab === 'inbox') void refreshInboxView();
       if (uiState.activeTab === 'email') void refreshEmailView();
       if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+      if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -664,6 +669,7 @@ function setupAuthModal() {
     void refreshInboxView();
     void refreshEmailView();
     void refreshCalendarsView();
+    void refreshWorkflowsView();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -694,6 +700,7 @@ function setupAuthModal() {
     if (uiState.activeTab === 'inbox') void refreshInboxView();
     if (uiState.activeTab === 'email') void refreshEmailView();
     if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+    if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -727,6 +734,7 @@ function setupAuthModal() {
     if (uiState.activeTab === 'inbox') void refreshInboxView();
     if (uiState.activeTab === 'email') void refreshEmailView();
     if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+    if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
     renderAuthState();
     showToast(`Created workspace "${name}"`);
   });
@@ -948,6 +956,7 @@ async function bootstrap() {
   initEmailModule({ store, escapeHtml, showToast });
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });
+  initWorkflowsModule({ store, escapeHtml, showToast });
 
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab && document.getElementById(`view-${urlTab}`)) {
@@ -964,6 +973,7 @@ async function bootstrap() {
     if (uiState.activeTab === 'inbox') void refreshInboxView();
     if (uiState.activeTab === 'email') void refreshEmailView();
     if (uiState.activeTab === 'calendars') void refreshCalendarsView();
+    if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
   }
 }
 

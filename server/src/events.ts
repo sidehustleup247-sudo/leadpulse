@@ -43,7 +43,13 @@ export type DomainEventType =
   | 'booking.created'
   | 'booking.rescheduled'
   | 'booking.cancelled'
-  | 'booking.no_show';
+  | 'booking.no_show'
+  | 'tag.added'
+  | 'tag.removed'
+  | 'workflow.published'
+  | 'workflow.enrolled'
+  | 'workflow.goal_exited'
+  | 'workflow.failed';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

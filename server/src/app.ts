@@ -49,6 +49,7 @@ import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.
 import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.js';
 import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
+import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -89,6 +90,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/sms-ui.js': 'sms-ui.js',
   '/calendars-ui.js': 'calendars-ui.js',
   '/book-widget.js': 'book-widget.js',
+  '/workflows-ui.js': 'workflows-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1147,6 +1149,9 @@ export function createApp() {
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
+  // Step 10 Public Inbound Workflow Webhook Trigger
+  app.use('/', createWorkflowsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1170,6 +1175,9 @@ export function createApp() {
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));
+
+  // Step 10 Admin Visual Workflow Automations, Immutable Versions, Enrollments & DLQ Retry
+  app.use('/api', createWorkflowsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {
