@@ -33,6 +33,7 @@
           <button class="nav-tab" data-tab="email">7. Email</button>
           <button class="nav-tab" data-tab="calendars">8. Calendars</button>
           <button class="nav-tab" data-tab="workflows">9. Workflows</button>
+          <button class="nav-tab" data-tab="docs">10. Docs</button>
         </nav>
 
         <div class="row-inline" style="gap:5px;">
@@ -1276,6 +1277,85 @@
             <div class="card">
               <div class="card-title"><span>Step Execution Logs</span></div>
               <div id="wf-step-logs-box" style="max-height:300px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 10: DOCUMENTS, EMBEDDED DOCUMENSO E-SIGN & INVOICING (STEP 13) -->
+      <section id="view-docs" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Documents, Proposals &amp; Invoices</h1>
+            <p>Embedded self-hosted Documenso e-signature engine, <code>pdf-lib</code> proposals &amp; Certificates of Completion, append-only audit trail, WORM SHA-256 sealing &amp; invoicing bridge.</p>
+          </div>
+          <div class="row-inline">
+            <span class="pill pill-amber" id="documenso-status-pill">Documenso</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-docs-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="docs-auth-notice" class="status-banner warn">
+          Sign in to create proposals, send contracts via self-hosted Documenso, and manage invoices.
+        </div>
+
+        <div id="docs-workspace-content" class="hidden">
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <div class="card-title"><span>Proposal &amp; Contract Builder</span></div>
+              <form id="docs-create-form">
+                <div class="row-2">
+                  <div class="field"><label>Document Title *</label><input type="text" name="title" placeholder="Master Service Agreement" required /></div>
+                  <div class="field">
+                    <label>Mode</label>
+                    <select name="mode"><option value="composer">Rich Proposal Composer</option><option value="pdf_upload">PDF Upload Overlay</option></select>
+                  </div>
+                </div>
+                <div class="field"><label>Scope &amp; Merge Fields</label><textarea name="scopeBody" rows="2">Prepared for {{contact.full_name}}. Includes onboarding, deliverables, and monthly support.</textarea></div>
+                <div class="field"><label>PDF Upload (optional, for PDF Upload Overlay mode)</label><input type="file" name="pdfFile" accept="application/pdf" /></div>
+                <div class="row-2">
+                  <div class="field"><label>Line Item</label><input type="text" name="itemDesc" value="Lead Gen Retainer" /></div>
+                  <div class="field"><label>Price ($ USD)</label><input type="number" name="itemPrice" min="0" step="0.01" value="1500" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Discount ($)</label><input type="number" name="discountDollars" min="0" step="0.01" value="0" /></div>
+                  <div class="field"><label>Tax (%)</label><input type="number" name="taxPct" min="0" max="100" step="0.1" value="0" /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Signing Order</label><select name="signingOrder"><option value="sequential">Sequential (1 → 2)</option><option value="parallel">Parallel</option></select></div>
+                  <div class="field"><label>Signer 1 OTP</label><select name="requireOtp"><option value="none">None</option><option value="email">Email OTP</option><option value="sms">SMS OTP</option></select></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Signer 1 Name *</label><input type="text" name="signer1Name" placeholder="Jane Client" required /></div>
+                  <div class="field"><label>Signer 1 Email *</label><input type="email" name="signer1Email" placeholder="jane@client.com" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Signer 2 Name (optional)</label><input type="text" name="signer2Name" placeholder="Agency Rep" /></div>
+                  <div class="field"><label>Signer 2 Email (optional)</label><input type="email" name="signer2Email" placeholder="rep@agency.com" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Create Proposal &amp; Signing Links</button>
+              </form>
+              <div id="docs-created-links" class="status-banner ok hidden" style="margin-top:10px;font-size:0.78rem;line-height:1.65;word-break:break-all;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Documents &amp; Envelopes</span></div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Title &amp; Hash</th><th>Status</th><th>Total</th><th>Actions</th></tr></thead>
+                  <tbody id="docs-list-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Invoices &amp; Payment Receipts</span></div>
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead><tr><th>Invoice</th><th>Status</th><th>Paid / Total</th><th>Actions</th></tr></thead>
+                <tbody id="docs-invoices-tbody"></tbody>
+              </table>
             </div>
           </div>
         </div>

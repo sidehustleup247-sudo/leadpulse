@@ -51,6 +51,10 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
   MICROSOFT_CLIENT_ID: z.string().optional().default(''),
   MICROSOFT_CLIENT_SECRET: z.string().optional().default(''),
+  DOCUMENSO_API_URL: z.string().optional().default(''),
+  DOCUMENSO_API_KEY: z.string().optional().default(''),
+  DOCUMENSO_WEBHOOK_SECRET: z.string().optional().default(''),
+  DOCUMENSO_EMBED_ORIGIN: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -57,7 +57,15 @@ export type DomainEventType =
   | 'review.received'
   | 'review.negative_alert'
   | 'review.replied'
-  | 'review.request_sent';
+  | 'review.request_sent'
+  | 'document.sent'
+  | 'document.viewed'
+  | 'document.signed'
+  | 'document.declined'
+  | 'document.voided'
+  | 'invoice.created'
+  | 'invoice.paid'
+  | 'invoice.overdue';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

@@ -2067,3 +2067,227 @@ export const reviewReplyTemplates = lpV2.table('review_reply_templates', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
+
+// ==========================================
+// STEP 13 OF 18 (Phase 6): Document Signing (Embedded Documenso + pdf-lib) & Invoicing Bridge
+// ==========================================
+
+export const docStatusEnum = lpV2.enum('doc_status', [
+  'draft',
+  'sent',
+  'viewed',
+  'partially_signed',
+  'completed',
+  'declined',
+  'voided',
+  'expired',
+]);
+export const signerStatusEnum = lpV2.enum('signer_status', [
+  'pending',
+  'notified',
+  'viewed',
+  'signed',
+  'declined',
+]);
+export const invoiceStatusEnum = lpV2.enum('invoice_status', [
+  'draft',
+  'sent',
+  'partial',
+  'paid',
+  'overdue',
+  'void',
+]);
+
+export const docTemplates = lpV2.table('doc_templates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  category: text('category').default('Proposal').notNull(),
+  mode: text('mode').default('composer').notNull(),
+  composerJson: jsonb('composer_json').$type<Record<string, unknown>>().default({ sections: [], items: [] }).notNull(),
+  sourcePdfObjectKey: text('source_pdf_object_key'),
+  sourcePdfSha256: text('source_pdf_sha256'),
+  defaultSignersJson: jsonb('default_signers_json').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  defaultFieldsJson: jsonb('default_fields_json').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const documents = lpV2.table('documents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  templateId: uuid('template_id').references(() => docTemplates.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  mode: text('mode').default('composer').notNull(),
+  signingOrder: text('signing_order').default('sequential').notNull(),
+  status: docStatusEnum('status').default('draft').notNull(),
+  composerJson: jsonb('composer_json').$type<Record<string, unknown>>().default({ sections: [] }).notNull(),
+  pricingJson: jsonb('pricing_json').$type<Record<string, unknown>>().default({}).notNull(),
+  documensoDocumentId: text('documenso_document_id'),
+  documensoEmbedUrl: text('documenso_embed_url'),
+  originalPdfObjectKey: text('original_pdf_object_key'),
+  originalPdfSha256: text('original_pdf_sha256'),
+  finalPdfObjectKey: text('final_pdf_object_key'),
+  finalPdfSha256: text('final_pdf_sha256'),
+  certificatePdfObjectKey: text('certificate_pdf_object_key'),
+  padesSealInfoJson: jsonb('pades_seal_info_json').$type<Record<string, unknown>>().default({}).notNull(),
+  isWormLocked: boolean('is_worm_locked').default(false).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  declinedReason: text('declined_reason'),
+  voidedReason: text('voided_reason'),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const documentSigners = lpV2.table('document_signers', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  documentId: uuid('document_id')
+    .notNull()
+    .references(() => documents.id, { onDelete: 'cascade' }),
+  roleName: text('role_name').default('Client').notNull(),
+  fullName: text('full_name').notNull(),
+  email: text('email').notNull(),
+  phoneE164: text('phone_e164'),
+  signingOrder: integer('signing_order').default(1).notNull(),
+  signingTokenHash: text('signing_token_hash').notNull().unique(),
+  requireOtpChannel: text('require_otp_channel').default('none').notNull(),
+  otpCodeHash: text('otp_code_hash'),
+  otpExpiresAt: timestamp('otp_expires_at', { withTimezone: true }),
+  otpVerifiedAt: timestamp('otp_verified_at', { withTimezone: true }),
+  otpMethodUsed: text('otp_method_used'),
+  consentAcceptedAt: timestamp('consent_accepted_at', { withTimezone: true }),
+  consentCopy: text('consent_copy'),
+  signerIp: text('signer_ip'),
+  signerUserAgent: text('signer_user_agent'),
+  signatureType: text('signature_type'),
+  signatureData: text('signature_data'),
+  status: signerStatusEnum('status').default('pending').notNull(),
+  documensoRecipientId: text('documenso_recipient_id'),
+  documensoSigningUrl: text('documenso_signing_url'),
+  signedAt: timestamp('signed_at', { withTimezone: true }),
+  declinedReason: text('declined_reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const documentFields = lpV2.table('document_fields', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  documentId: uuid('document_id')
+    .notNull()
+    .references(() => documents.id, { onDelete: 'cascade' }),
+  signerId: uuid('signer_id')
+    .notNull()
+    .references(() => documentSigners.id, { onDelete: 'cascade' }),
+  fieldType: text('field_type').notNull(),
+  label: text('label').default('').notNull(),
+  pageNumber: integer('page_number').default(1).notNull(),
+  x: text('x').default('40').notNull(),
+  y: text('y').default('120').notNull(),
+  width: text('width').default('180').notNull(),
+  height: text('height').default('42').notNull(),
+  required: boolean('required').default(true).notNull(),
+  optionsJson: jsonb('options_json').$type<string[]>().default([]).notNull(),
+  value: text('value'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const documentEvents = lpV2.table('document_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  documentId: uuid('document_id')
+    .notNull()
+    .references(() => documents.id, { onDelete: 'cascade' }),
+  signerId: uuid('signer_id').references(() => documentSigners.id, { onDelete: 'set null' }),
+  eventType: text('event_type').notNull(),
+  actorEmail: text('actor_email').default('').notNull(),
+  ipAddress: text('ip_address'),
+  userAgent: text('user_agent'),
+  metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const invoices = lpV2.table('invoices', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  documentId: uuid('document_id').references(() => documents.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+  invoiceNumber: text('invoice_number').notNull(),
+  status: invoiceStatusEnum('status').default('draft').notNull(),
+  currency: text('currency').default('USD').notNull(),
+  subtotalCents: integer('subtotal_cents').default(0).notNull(),
+  discountCents: integer('discount_cents').default(0).notNull(),
+  taxCents: integer('tax_cents').default(0).notNull(),
+  depositCents: integer('deposit_cents').default(0).notNull(),
+  totalCents: integer('total_cents').default(0).notNull(),
+  amountPaidCents: integer('amount_paid_cents').default(0).notNull(),
+  isRecurring: boolean('is_recurring').default(false).notNull(),
+  billingInterval: text('billing_interval'),
+  dueDate: date('due_date'),
+  stripePaymentLinkUrl: text('stripe_payment_link_url'),
+  stripePaymentIntentId: text('stripe_payment_intent_id'),
+  receiptPdfObjectKey: text('receipt_pdf_object_key'),
+  receiptPdfSha256: text('receipt_pdf_sha256'),
+  lastReminderAt: timestamp('last_reminder_at', { withTimezone: true }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const invoiceItems = lpV2.table('invoice_items', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  invoiceId: uuid('invoice_id')
+    .notNull()
+    .references(() => invoices.id, { onDelete: 'cascade' }),
+  description: text('description').notNull(),
+  quantity: text('quantity').default('1').notNull(),
+  unitPriceCents: integer('unit_price_cents').default(0).notNull(),
+  isOptionalAddon: boolean('is_optional_addon').default(false).notNull(),
+  selected: boolean('selected').default(true).notNull(),
+  taxRatePercent: text('tax_rate_percent').default('0').notNull(),
+  lineTotalCents: integer('line_total_cents').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const payments = lpV2.table('payments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  invoiceId: uuid('invoice_id')
+    .notNull()
+    .references(() => invoices.id, { onDelete: 'cascade' }),
+  amountCents: integer('amount_cents').notNull(),
+  currency: text('currency').default('USD').notNull(),
+  paymentType: text('payment_type').default('full').notNull(),
+  method: text('method').default('stripe').notNull(),
+  stripePaymentIntentId: text('stripe_payment_intent_id'),
+  status: text('status').default('succeeded').notNull(),
+  receiptNumber: text('receipt_number').default('').notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
