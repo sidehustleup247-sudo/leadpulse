@@ -167,10 +167,16 @@ function renderCallsModal() {
 }
 
 export async function refreshCallsModal() {
+  const authNote = document.getElementById('calls-auth-notice');
+  const content = document.getElementById('calls-workspace-content');
   if (!callCtx.store?.session) {
+    authNote?.classList.remove('hidden');
+    content?.classList.add('hidden');
     renderCallsModal();
     return;
   }
+  authNote?.classList.add('hidden');
+  content?.classList.remove('hidden');
   try {
     const data = await cApi('/api/calls/overview');
     callState.softphoneConfigured = Boolean(data.softphoneConfigured);
@@ -185,22 +191,18 @@ export async function refreshCallsModal() {
 }
 
 export function openCallsModal() {
-  if (!callCtx.store?.session) {
-    callCtx.showToast('Sign in first to access Call Tracking & Softphone.');
+  if (typeof window.__lpSwitchTab === 'function') {
+    window.__lpSwitchTab('calls');
     return;
   }
-  document.getElementById('calls-modal')?.classList.remove('hidden');
   void refreshCallsModal();
 }
 
 export function initCallsUi(ctx) {
   callCtx = ctx;
 
-  document.getElementById('btn-open-calls-modal')?.addEventListener('click', openCallsModal);
+  // Sidebar item #btn-open-calls-modal uses data-tab="calls" via switchTab; keep Inbox shortcut wired
   document.getElementById('btn-inbox-open-calls')?.addEventListener('click', openCallsModal);
-  document.getElementById('btn-close-calls-modal')?.addEventListener('click', () => {
-    document.getElementById('calls-modal')?.classList.add('hidden');
-  });
 
   document.querySelectorAll('.call-subtab').forEach((btn) => {
     btn.addEventListener('click', () => switchCallPane(btn.dataset.cpane));

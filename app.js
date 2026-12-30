@@ -21,13 +21,14 @@ import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
 import { initWorkflowsModule, refreshWorkflowsView } from './workflows-ui.js';
-import { initCallsUi } from './calls-ui.js';
-import { initReviewsUi } from './reviews-ui.js';
+import { initCallsUi, refreshCallsModal } from './calls-ui.js';
+import { initReviewsUi, refreshReviewsModal } from './reviews-ui.js';
 import { initDocsModule, refreshDocsView } from './docs-ui.js';
 import { initCoursesModule, refreshCoursesView } from './courses-ui.js';
 import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.js';
 import { initAnalyticsModule, refreshAnalyticsView } from './analytics-ui.js';
-import { initPlatformUi } from './platform-ui.js';
+import { initPlatformUi, refreshPlatformModal } from './platform-ui.js';
+import { initAppShell, syncShellChrome, syncSidebarAuthMirror } from './shell-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -68,6 +69,7 @@ function switchTab(tabName) {
   document.querySelectorAll('.view-pane').forEach((pane) => {
     pane.classList.toggle('hidden', pane.id !== `view-${tabName}`);
   });
+  syncShellChrome(tabName);
 
   if (tabName === 'live') {
     renderLiveFunnelView();
@@ -93,8 +95,15 @@ function switchTab(tabName) {
     void refreshCommunitiesView();
   } else if (tabName === 'analytics') {
     void refreshAnalyticsView();
+  } else if (tabName === 'calls') {
+    void refreshCallsModal();
+  } else if (tabName === 'reviews') {
+    void refreshReviewsModal();
+  } else if (tabName === 'platform') {
+    void refreshPlatformModal();
   }
 }
+window.__lpSwitchTab = switchTab;
 
 function updateStats() {
   const leads = store.getLeads();
@@ -543,11 +552,13 @@ function renderAuthState() {
     dot.classList.remove('online');
     signedOutPane.classList.remove('hidden');
     signedInPane.classList.add('hidden');
+    syncSidebarAuthMirror(null);
     return;
   }
 
   triggerLabel.textContent = session.activeWorkspace.name;
   dot.classList.add('online');
+  syncSidebarAuthMirror(session);
   signedOutPane.classList.add('hidden');
   signedInPane.classList.remove('hidden');
   document.getElementById('signed-in-user-email').textContent = session.user.email;
@@ -631,6 +642,9 @@ function setupAuthModal() {
       if (uiState.activeTab === 'courses') void refreshCoursesView();
       if (uiState.activeTab === 'communities') void refreshCommunitiesView();
       if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
+      if (uiState.activeTab === 'calls') void refreshCallsModal();
+      if (uiState.activeTab === 'reviews') void refreshReviewsModal();
+      if (uiState.activeTab === 'platform') void refreshPlatformModal();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -674,6 +688,9 @@ function setupAuthModal() {
       if (uiState.activeTab === 'courses') void refreshCoursesView();
       if (uiState.activeTab === 'communities') void refreshCommunitiesView();
       if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
+      if (uiState.activeTab === 'calls') void refreshCallsModal();
+      if (uiState.activeTab === 'reviews') void refreshReviewsModal();
+      if (uiState.activeTab === 'platform') void refreshPlatformModal();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -697,6 +714,9 @@ function setupAuthModal() {
     void refreshCoursesView();
     void refreshCommunitiesView();
     void refreshAnalyticsView();
+    void refreshCallsModal();
+    void refreshReviewsModal();
+    void refreshPlatformModal();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -732,6 +752,9 @@ function setupAuthModal() {
     if (uiState.activeTab === 'courses') void refreshCoursesView();
     if (uiState.activeTab === 'communities') void refreshCommunitiesView();
     if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
+    if (uiState.activeTab === 'calls') void refreshCallsModal();
+    if (uiState.activeTab === 'reviews') void refreshReviewsModal();
+    if (uiState.activeTab === 'platform') void refreshPlatformModal();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -996,8 +1019,8 @@ async function bootstrap() {
   initCommunitiesModule({ store, escapeHtml, showToast });
   initAnalyticsModule({ store, escapeHtml, showToast });
   initPlatformUi({ store, escapeHtml, showToast });
+  initAppShell({ switchTab, escapeHtml });
 
-  document.getElementById('btn-open-analytics-tab')?.addEventListener('click', () => switchTab('analytics'));
   document.querySelectorAll('[data-open-analytics="true"]').forEach((card) => {
     card.addEventListener('click', () => switchTab('analytics'));
   });
@@ -1005,6 +1028,8 @@ async function bootstrap() {
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab && document.getElementById(`view-${urlTab}`)) {
     switchTab(urlTab);
+  } else {
+    syncShellChrome(uiState.activeTab);
   }
 
   syncEditorWithActiveFunnel();
@@ -1022,6 +1047,9 @@ async function bootstrap() {
     if (uiState.activeTab === 'courses') void refreshCoursesView();
     if (uiState.activeTab === 'communities') void refreshCommunitiesView();
     if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
+    if (uiState.activeTab === 'calls') void refreshCallsModal();
+    if (uiState.activeTab === 'reviews') void refreshReviewsModal();
+    if (uiState.activeTab === 'platform') void refreshPlatformModal();
   }
 }
 

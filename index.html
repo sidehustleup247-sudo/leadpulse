@@ -14,49 +14,159 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar">
-      <div class="topbar-inner">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="app-sidebar" class="sidebar" aria-label="Workspace Navigation">
+      <div class="sidebar-brand">
         <div class="brand">
-          <div class="brand-mark">LP</div>
-          <div>
-            <div>LeadPulse</div>
-            <div class="muted" style="font-size: 0.72rem; font-weight: 500;">Universal Lead Generation Suite</div>
+          <div class="brand-mark" aria-hidden="true">LP</div>
+          <div class="brand-copy">
+            <div class="brand-name">LeadPulse</div>
+            <div class="brand-sub">Lead Generation Suite</div>
           </div>
         </div>
+        <button type="button" class="icon-btn sidebar-collapse-btn" id="btn-sidebar-collapse" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+        </button>
+        <button type="button" class="icon-btn sidebar-close-btn" id="btn-sidebar-close" aria-label="Close navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
 
-        <nav class="nav-tabs" aria-label="Primary Views">
-          <button class="nav-tab active" data-tab="builder">1. Funnel Builder</button>
-          <button class="nav-tab" data-tab="live">2. Live Funnel</button>
-          <button class="nav-tab" data-tab="finder">3. B2B Lead Finder</button>
-          <button class="nav-tab" data-tab="crm">
-            4. Leads CRM <span class="badge-count" id="crm-count">0</span>
-          </button>
-          <button class="nav-tab" data-tab="sites">5. Websites &amp; Blog</button>
-          <button class="nav-tab" data-tab="inbox">
-            6. Inbox <span class="badge-count" id="inbox-unread-badge">0</span>
-          </button>
-          <button class="nav-tab" data-tab="email">7. Email</button>
-          <button class="nav-tab" data-tab="calendars">8. Calendars</button>
-          <button class="nav-tab" data-tab="workflows">9. Workflows</button>
-          <button class="nav-tab" data-tab="docs">10. Docs</button>
-          <button class="nav-tab" data-tab="courses">11. Courses</button>
-          <button class="nav-tab" data-tab="communities">12. Comm.</button>
-        </nav>
-
-        <div class="row-inline" style="gap:4px;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-analytics-tab" title="Analytics &amp; Reports">📊</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-platform-modal" title="Platform: Snapshots, SaaS Rebilling, Privacy &amp; DLQ">⚙</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-reviews-modal" title="Reputation &amp; Reviews">⭐ Reviews</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-calls-modal" title="Call Tracking &amp; Browser Softphone">📞 Calls</button>
-          <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
-            <span class="ws-dot" id="ws-status-dot" aria-hidden="true"></span>
-            <span id="ws-trigger-label">Sign In</span>
+      <nav class="sidebar-nav" aria-label="Primary Views">
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Overview</div>
+          <button type="button" class="nav-tab sidebar-item" id="btn-open-analytics-tab" data-tab="analytics" data-tooltip="Analytics &amp; Reports" title="Analytics &amp; Reports" aria-label="Analytics &amp; Reports">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <span class="sidebar-label">Analytics &amp; Reports</span>
           </button>
         </div>
-      </div>
-    </header>
 
-    <main class="main-content">
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Growth</div>
+          <button type="button" class="nav-tab sidebar-item active" data-tab="builder" data-tooltip="Funnel Builder" title="Funnel Builder" aria-label="Funnel Builder" aria-current="page">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span class="sidebar-label">Funnel Builder</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="live" data-tooltip="Live Funnel" title="Live Funnel" aria-label="Live Funnel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            <span class="sidebar-label">Live Funnel</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="sites" data-tooltip="Websites &amp; Blog" title="Websites &amp; Blog" aria-label="Websites &amp; Blog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            <span class="sidebar-label">Websites &amp; Blog</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Sales</div>
+          <button type="button" class="nav-tab sidebar-item" data-tab="finder" data-tooltip="B2B Lead Finder" title="B2B Lead Finder" aria-label="B2B Lead Finder">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="sidebar-label">B2B Lead Finder</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="crm" data-tooltip="Leads CRM" title="Leads CRM" aria-label="Leads CRM">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="sidebar-label">Leads CRM</span>
+            <span class="badge-count sidebar-badge" id="crm-count">0</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="calendars" data-tooltip="Calendars" title="Calendars" aria-label="Calendars">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+            <span class="sidebar-label">Calendars</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Engage</div>
+          <button type="button" class="nav-tab sidebar-item" data-tab="inbox" data-tooltip="Inbox" title="Inbox" aria-label="Inbox">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span class="sidebar-label">Inbox</span>
+            <span class="badge-count sidebar-badge" id="inbox-unread-badge">0</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="email" data-tooltip="Email Marketing" title="Email Marketing" aria-label="Email Marketing">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span class="sidebar-label">Email Marketing</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" id="btn-open-calls-modal" data-tab="calls" data-tooltip="Calls &amp; Tracking" title="Calls &amp; Tracking" aria-label="Calls &amp; Tracking">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span class="sidebar-label">Calls &amp; Tracking</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" id="btn-open-reviews-modal" data-tab="reviews" data-tooltip="Reviews &amp; Reputation" title="Reviews &amp; Reputation" aria-label="Reviews &amp; Reputation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span class="sidebar-label">Reviews &amp; Reputation</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Automate</div>
+          <button type="button" class="nav-tab sidebar-item" data-tab="workflows" data-tooltip="Workflows" title="Workflows" aria-label="Workflows">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+            <span class="sidebar-label">Workflows</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="docs" data-tooltip="Docs &amp; Invoices" title="Docs &amp; Invoices" aria-label="Docs &amp; Invoices">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            <span class="sidebar-label">Docs &amp; Invoices</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Learn</div>
+          <button type="button" class="nav-tab sidebar-item" data-tab="courses" data-tooltip="Courses" title="Courses" aria-label="Courses">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            <span class="sidebar-label">Courses</span>
+          </button>
+          <button type="button" class="nav-tab sidebar-item" data-tab="communities" data-tooltip="Communities" title="Communities" aria-label="Communities">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+            <span class="sidebar-label">Communities</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="nav-tab sidebar-item" id="btn-open-platform-modal" data-tab="platform" data-tooltip="Platform &amp; Settings" title="Platform &amp; Settings" aria-label="Platform &amp; Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="sidebar-label">Platform &amp; Settings</span>
+        </button>
+
+        <button type="button" class="sidebar-account-btn" id="sidebar-auth-trigger" title="Account &amp; Workspace" aria-label="Account &amp; Workspace">
+          <span class="ws-dot" id="sidebar-ws-dot" aria-hidden="true"></span>
+          <span class="sidebar-account-copy">
+            <span id="sidebar-ws-label">Sign In</span>
+            <small id="sidebar-ws-sub">Account &amp; Workspace</small>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-main-col">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <button type="button" class="icon-btn mobile-menu-btn" id="btn-mobile-menu" aria-expanded="false" aria-controls="app-sidebar" aria-label="Open navigation menu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </button>
+            <div class="topbar-breadcrumb">
+              <span class="topbar-group" id="topbar-group">Growth</span>
+              <span class="topbar-sep" aria-hidden="true">/</span>
+              <span class="topbar-title" id="topbar-title">Funnel Builder</span>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <button type="button" class="cmdk-trigger" id="btn-open-cmdk" aria-label="Search or jump to any view (Ctrl+K)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span class="cmdk-trigger-text">Search or jump...</span>
+              <kbd class="cmdk-kbd">Ctrl+K</kbd>
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
+              <span class="ws-dot" id="ws-status-dot" aria-hidden="true"></span>
+              <span id="ws-trigger-label">Sign In</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
       <!-- KPI Summary (Click any card to open full Analytics & Reports tab) -->
       <section class="stats-row" id="stats-row">
         <div class="stat-card" data-open-analytics="true" style="cursor:pointer;" title="Open Analytics &amp; Reports">
@@ -836,8 +946,14 @@
             <p>Real-time 2-way WebSocket chat, SMS handoff leads, yellow internal team notes (<code>@mentions</code>), <code>/</code> snippets, attachments, SLA timers &amp; quick deal moves.</p>
           </div>
           <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-reviews">⭐ Reviews</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-calls">📞 Calls &amp; Softphone</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-reviews">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Reviews</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-calls">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>Calls &amp; Softphone</span>
+            </button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-sms">SMS, A2P &amp; Wallet</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-snippets">/ Snippets</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-widget">Widget &amp; Embed</button>
@@ -1649,15 +1765,283 @@
           </div>
         </div>
       </section>
+
+      <!-- CALLS & TRACKING (promoted to first-class view) -->
+      <section id="view-calls" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Call Tracking, DNI Pools &amp; WebRTC Softphone</h1>
+            <p>Dynamic Number Insertion, whisper/ring groups, mandatory recording disclosure, AI summary &amp; missed-call text-back.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-install-missed-call-wf">1-Click Install Missed-Call Text-Back</button>
+        </div>
+
+        <div id="calls-auth-notice" class="status-banner warn hidden">
+          <span>Sign in to access Call Tracking, DNI Pools, IVR Menus &amp; Browser WebRTC Softphone.</span>
+        </div>
+
+        <div id="calls-workspace-content" class="card">
+          <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            <div class="nav-tabs" role="tablist" aria-label="Calls Views">
+              <button type="button" class="nav-tab call-subtab active" data-cpane="softphone">Softphone</button>
+              <button type="button" class="nav-tab call-subtab" data-cpane="pools">Pools &amp; DNI</button>
+              <button type="button" class="nav-tab call-subtab" data-cpane="ivr">IVR Menus</button>
+              <button type="button" class="nav-tab call-subtab" data-cpane="logs">Call Log &amp; AI</button>
+            </div>
+          </div>
+
+          <div id="call-pane-softphone" class="call-subpane">
+            <div class="question-editor-box">
+              <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                <span class="pill pill-amber" id="call-sdk-status">Checking Twilio WebRTC config...</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-softphone-token">Test WebRTC Token</button>
+              </div>
+              <form id="call-softphone-form">
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="tel" name="toPhone" placeholder="+1 (555) 123-4567" required />
+                  <select name="status">
+                    <option value="completed">Completed</option>
+                    <option value="no_answer">No Answer</option>
+                    <option value="busy">Busy</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="number" name="durationSeconds" min="0" value="60" placeholder="Duration (sec)" />
+                  <input type="text" name="notes" placeholder="Caller notes..." />
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Log Outbound Call</button>
+              </form>
+            </div>
+          </div>
+
+          <div id="call-pane-pools" class="call-subpane hidden">
+            <div class="grid-2" style="gap:14px;">
+              <form id="call-pool-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Create Tracking Pool</div>
+                <input type="text" name="name" placeholder="Google Ads Pool" required style="margin-bottom:6px;" />
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="poolType"><option value="dynamic">Dynamic (DNI)</option><option value="static">Static Source</option></select>
+                  <input type="text" name="sourceLabel" placeholder="Google Ads" />
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="swapTargetNumber" placeholder="Swap target e.g. (555) 000-1111" />
+                  <input type="text" name="forwardToNumber" placeholder="Forward E.164 e.g. +15125550199" />
+                </div>
+                <input type="text" name="whisperMessage" placeholder="Whisper: Lead from Google Ads..." style="margin-bottom:6px;" />
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="disclosureJurisdiction">
+                    <option value="all_party">All-Party Disclosure</option>
+                    <option value="two_party">Two-Party Disclosure</option>
+                    <option value="one_party">One-Party</option>
+                  </select>
+                  <select name="ivrFlowId" id="call-pool-ivr-select"><option value="">Direct Forward</option></select>
+                </div>
+                <div class="row-inline" style="gap:12px;font-size:0.78rem;margin-bottom:8px;">
+                  <label><input type="checkbox" name="recordingEnabled" checked /> Dual-Ch Record</label>
+                  <label><input type="checkbox" name="recordingDisclosureEnabled" checked /> Mandatory Disclosure</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Create Pool</button>
+              </form>
+
+              <div>
+                <div class="question-editor-box" style="margin-bottom:10px;">
+                  <div class="muted" style="font-weight:700;margin-bottom:6px;">Provision &amp; Assign Tracking Number</div>
+                  <form id="call-num-search-form" class="row-inline" style="gap:6px;margin-bottom:6px;">
+                    <select name="numberType" style="width:auto;"><option value="local">Local</option><option value="toll_free">Toll-Free</option></select>
+                    <input type="text" name="areaCode" placeholder="Area (512)" style="width:95px;" />
+                    <select id="call-buy-pool-select" style="flex:1;"></select>
+                    <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+                  </form>
+                  <div id="call-num-results"></div>
+                </div>
+                <div id="call-pools-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="call-pane-ivr" class="call-subpane hidden">
+            <form id="call-ivr-form" class="question-editor-box" style="margin-bottom:10px;">
+              <div class="row-2" style="margin-bottom:6px;">
+                <input type="text" name="name" placeholder="Main Office IVR" required />
+                <input type="text" name="opt1Target" placeholder="Press 1 Forward E.164 (+1...)" required />
+              </div>
+              <input type="text" name="greetingText" value="Thank you for calling. Press 1 for Sales, or 2 to leave a message." style="margin-bottom:6px;" />
+              <button type="submit" class="btn btn-primary btn-sm">Save IVR Menu</button>
+            </form>
+            <div id="call-ivrs-list"></div>
+          </div>
+
+          <div id="call-pane-logs" class="call-subpane hidden">
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Caller</th>
+                    <th>Status</th>
+                    <th>Attribution</th>
+                    <th>AI Summary</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="call-logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REVIEWS & REPUTATION (promoted to first-class view) -->
+      <section id="view-reviews" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Reputation Management &amp; Reviews</h1>
+            <p>Unified GBP/Meta inbox, AI-drafted replies with approval, compliant non-gated review requests, QR cards &amp; carousel widgets.</p>
+          </div>
+          <span class="pill pill-blue" id="rev-stats-pill">0 reviews</span>
+        </div>
+
+        <div id="reviews-auth-notice" class="status-banner warn hidden">
+          <span>Sign in to manage Reputation &amp; Reviews, GBP/Meta connections &amp; compliant review requests.</span>
+        </div>
+
+        <div id="reviews-workspace-content" class="card">
+          <div class="nav-tabs" role="tablist" aria-label="Reviews Views" style="margin-bottom:14px;">
+            <button type="button" class="nav-tab rev-subtab active" data-rpane="inbox">Reviews Inbox</button>
+            <button type="button" class="nav-tab rev-subtab" data-rpane="connections">Connections &amp; QR</button>
+            <button type="button" class="nav-tab rev-subtab" data-rpane="requests">Request Reviews</button>
+            <button type="button" class="nav-tab rev-subtab" data-rpane="widgets">Widgets &amp; Templates</button>
+          </div>
+
+          <div id="rev-pane-inbox" class="rev-subpane">
+            <div class="row-inline" style="gap:8px;margin-bottom:10px;">
+              <select id="rev-filter-platform" style="width:auto;">
+                <option value="">All Platforms</option>
+                <option value="google">Google</option>
+                <option value="meta">Meta</option>
+                <option value="yelp">Yelp</option>
+                <option value="trustpilot">Trustpilot</option>
+                <option value="g2">G2</option>
+              </select>
+              <select id="rev-filter-status" style="width:auto;">
+                <option value="">All Statuses</option>
+                <option value="unreplied">Unreplied</option>
+                <option value="drafted">Drafted</option>
+                <option value="published">Published</option>
+              </select>
+            </div>
+            <div id="rev-list"></div>
+          </div>
+
+          <div id="rev-pane-connections" class="rev-subpane hidden">
+            <div class="grid-2" style="gap:14px;">
+              <form id="rev-conn-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Add Review Platform / Deep-Link</div>
+                <select name="platform" style="margin-bottom:6px;">
+                  <option value="google">Google Business Profile</option>
+                  <option value="meta">Facebook / Meta Pages</option>
+                  <option value="yelp">Yelp (Deep-link &amp; QR)</option>
+                  <option value="trustpilot">Trustpilot (Deep-link &amp; QR)</option>
+                  <option value="g2">G2 (Deep-link &amp; QR)</option>
+                  <option value="custom">Custom Link</option>
+                </select>
+                <input type="text" name="accountName" placeholder="Business / Location Name" required style="margin-bottom:6px;" />
+                <input type="text" name="locationId" placeholder="GBP / Meta Location ID (optional)" style="margin-bottom:6px;" />
+                <input type="url" name="reviewUrl" placeholder="https://g.page/r/.../review" style="margin-bottom:6px;" />
+                <label style="font-size:0.78rem;display:block;margin-bottom:8px;"><input type="checkbox" name="autoReply5Star" /> Auto-reply to 5-star reviews</label>
+                <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Save Connection</button>
+              </form>
+              <div id="rev-connections-list"></div>
+            </div>
+          </div>
+
+          <div id="rev-pane-requests" class="rev-subpane hidden">
+            <div class="question-editor-box" style="margin-bottom:10px;">
+              <div class="muted" style="font-weight:700;margin-bottom:4px;">Send Compliant Review Request (No Review Gating)</div>
+              <p class="muted" style="margin:0 0 8px;font-size:0.75rem;">Every customer always sees the direct public review link alongside an optional private feedback box (Google/FTC compliant).</p>
+              <form id="rev-req-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
+                <select name="channel" style="width:100px;"><option value="email">Email</option><option value="sms">SMS</option><option value="link">Link</option><option value="qr">QR</option></select>
+                <input type="text" name="recipient" placeholder="email or +1 phone" style="flex:1;min-width:140px;" />
+                <input type="text" name="businessName" placeholder="Business name" style="width:150px;" />
+                <select name="connectionId" id="rev-req-conn-select" style="width:160px;"></select>
+                <button type="submit" class="btn btn-primary btn-sm">Send Request</button>
+              </form>
+              <div id="rev-req-link-box" class="status-banner ok hidden" style="margin-top:8px;font-size:0.78rem;"></div>
+            </div>
+            <div id="rev-requests-list"></div>
+          </div>
+
+          <div id="rev-pane-widgets" class="rev-subpane hidden">
+            <div class="grid-2" style="gap:14px;">
+              <div>
+                <form id="rev-widget-form" class="question-editor-box" style="margin-bottom:10px;">
+                  <div class="muted" style="font-weight:700;margin-bottom:6px;">Create Carousel Widget</div>
+                  <input type="text" name="name" placeholder="Homepage Reviews" required style="margin-bottom:6px;" />
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <select name="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+                    <input type="number" name="minRating" min="1" max="5" value="4" />
+                  </div>
+                  <label style="font-size:0.78rem;display:block;margin-bottom:8px;"><input type="checkbox" name="showAggregateSchema" checked /> Include JSON-LD AggregateRating</label>
+                  <button type="submit" class="btn btn-primary btn-sm">Create Widget</button>
+                </form>
+                <div id="rev-widgets-list"></div>
+              </div>
+              <div>
+                <form id="rev-template-form" class="question-editor-box" style="margin-bottom:10px;">
+                  <div class="muted" style="font-weight:700;margin-bottom:6px;">Save Reply Template</div>
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <input type="text" name="title" placeholder="Thank You 5★" required />
+                    <select name="ratingScope"><option value="all">All</option><option value="positive">Positive</option><option value="neutral">Neutral</option><option value="negative">Negative</option></select>
+                  </div>
+                  <textarea name="body" rows="2" placeholder="Thank you for your feedback!" required style="margin-bottom:6px;"></textarea>
+                  <button type="submit" class="btn btn-secondary btn-sm">Save Template</button>
+                </form>
+                <div id="rev-templates-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLATFORM & SETTINGS (promoted to first-class view) -->
+      <section id="view-platform" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Platform &amp; Settings</h1>
+            <p>Sub-Account Snapshots, SaaS Rebilling Plans, GDPR / CCPA / DPDP Privacy Exports, Audit Logs &amp; Dead-Letter Queue.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div id="platform-modal-body">
+            <div class="muted">Loading platform overview…</div>
+          </div>
+        </div>
+      </section>
     </main>
+    </div>
 
     <!-- Mobile PWA Bottom Navigation (<= 820px thumb-zone bar) -->
     <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
-      <button type="button" class="mob-tab" data-mob-tab="inbox"><span>💬</span><small>Inbox</small></button>
-      <button type="button" class="mob-tab" data-mob-tab="crm"><span>📊</span><small>Pipelines</small></button>
-      <button type="button" class="mob-tab" data-mob-tab="crm"><span>👥</span><small>Contacts</small></button>
-      <button type="button" class="mob-tab" data-mob-tab="calendars"><span>📅</span><small>Calendar</small></button>
-      <button type="button" class="mob-tab active" data-mob-tab="analytics"><span>🏠</span><small>Dashboard</small></button>
+      <button type="button" class="mob-tab" data-mob-tab="inbox">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <small>Inbox</small>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="crm" data-mob-crm-tab="pipeline">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="6" height="14" x="4" y="5" rx="2"/><rect width="6" height="10" x="14" y="5" rx="2"/></svg>
+        <small>Pipelines</small>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="crm" data-mob-crm-tab="contacts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <small>Contacts</small>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="calendars">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+        <small>Calendar</small>
+      </button>
+      <button type="button" class="mob-tab" id="btn-mob-more" aria-expanded="false" aria-controls="app-sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        <small>More</small>
+      </button>
     </nav>
   </div>
   <script src="/pwa-mobile.js" defer></script>
@@ -2065,248 +2449,15 @@
     </div>
   </div>
 
-  <!-- Step 11 Call Tracking, DNI Pools, IVR, Transcripts & Browser WebRTC Softphone Modal -->
-  <div id="calls-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-wide" style="max-width:920px;max-height:88vh;overflow-y:auto;">
-      <div class="modal-header">
-        <div>
-          <h2 style="margin:0;font-size:1.1rem;">Call Tracking, DNI Pools &amp; WebRTC Softphone</h2>
-          <p class="muted" style="margin:2px 0 0;font-size:0.78rem;">Dynamic Number Insertion, whisper/ring groups, mandatory recording disclosure, AI summary &amp; missed-call text-back.</p>
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-calls-modal">✕</button>
+  <!-- Lightweight Keyboard Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmdk-modal" class="modal-backdrop cmdk-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmdk-card">
+      <div class="cmdk-search-row">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="cmdk-input" placeholder="Search views, CRM tabs, or quick actions..." autocomplete="off" aria-label="Search commands" aria-controls="cmdk-results" />
+        <kbd class="cmdk-kbd">Esc</kbd>
       </div>
-
-      <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;">
-        <div class="nav-tabs">
-          <button type="button" class="nav-tab call-subtab active" data-cpane="softphone">Softphone</button>
-          <button type="button" class="nav-tab call-subtab" data-cpane="pools">Pools &amp; DNI</button>
-          <button type="button" class="nav-tab call-subtab" data-cpane="ivr">IVR Menus</button>
-          <button type="button" class="nav-tab call-subtab" data-cpane="logs">Call Log &amp; AI</button>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-install-missed-call-wf">1-Click Install Missed-Call Text-Back</button>
-      </div>
-
-      <div id="call-pane-softphone" class="call-subpane">
-        <div class="question-editor-box">
-          <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
-            <span class="pill pill-amber" id="call-sdk-status">Checking Twilio WebRTC config...</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-softphone-token">Test WebRTC Token</button>
-          </div>
-          <form id="call-softphone-form">
-            <div class="row-2" style="margin-bottom:6px;">
-              <input type="tel" name="toPhone" placeholder="+1 (555) 123-4567" required />
-              <select name="status">
-                <option value="completed">Completed</option>
-                <option value="no_answer">No Answer</option>
-                <option value="busy">Busy</option>
-                <option value="failed">Failed</option>
-              </select>
-            </div>
-            <div class="row-2" style="margin-bottom:6px;">
-              <input type="number" name="durationSeconds" min="0" value="60" placeholder="Duration (sec)" />
-              <input type="text" name="notes" placeholder="Caller notes..." />
-            </div>
-            <button type="submit" class="btn btn-primary btn-sm">Log Outbound Call</button>
-          </form>
-        </div>
-      </div>
-
-      <div id="call-pane-pools" class="call-subpane hidden">
-        <div class="grid-2" style="gap:14px;">
-          <form id="call-pool-form" class="question-editor-box">
-            <div class="muted" style="font-weight:700;margin-bottom:6px;">Create Tracking Pool</div>
-            <input type="text" name="name" placeholder="Google Ads Pool" required style="margin-bottom:6px;" />
-            <div class="row-2" style="margin-bottom:6px;">
-              <select name="poolType"><option value="dynamic">Dynamic (DNI)</option><option value="static">Static Source</option></select>
-              <input type="text" name="sourceLabel" placeholder="Google Ads" />
-            </div>
-            <div class="row-2" style="margin-bottom:6px;">
-              <input type="text" name="swapTargetNumber" placeholder="Swap target e.g. (555) 000-1111" />
-              <input type="text" name="forwardToNumber" placeholder="Forward E.164 e.g. +15125550199" />
-            </div>
-            <input type="text" name="whisperMessage" placeholder="Whisper: Lead from Google Ads..." style="margin-bottom:6px;" />
-            <div class="row-2" style="margin-bottom:6px;">
-              <select name="disclosureJurisdiction">
-                <option value="all_party">All-Party Disclosure</option>
-                <option value="two_party">Two-Party Disclosure</option>
-                <option value="one_party">One-Party</option>
-              </select>
-              <select name="ivrFlowId" id="call-pool-ivr-select"><option value="">Direct Forward</option></select>
-            </div>
-            <div class="row-inline" style="gap:12px;font-size:0.78rem;margin-bottom:8px;">
-              <label><input type="checkbox" name="recordingEnabled" checked /> Dual-Ch Record</label>
-              <label><input type="checkbox" name="recordingDisclosureEnabled" checked /> Mandatory Disclosure</label>
-            </div>
-            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Create Pool</button>
-          </form>
-
-          <div>
-            <div class="question-editor-box" style="margin-bottom:10px;">
-              <div class="muted" style="font-weight:700;margin-bottom:6px;">Provision &amp; Assign Tracking Number</div>
-              <form id="call-num-search-form" class="row-inline" style="gap:6px;margin-bottom:6px;">
-                <select name="numberType" style="width:auto;"><option value="local">Local</option><option value="toll_free">Toll-Free</option></select>
-                <input type="text" name="areaCode" placeholder="Area (512)" style="width:95px;" />
-                <select id="call-buy-pool-select" style="flex:1;"></select>
-                <button type="submit" class="btn btn-secondary btn-sm">Search</button>
-              </form>
-              <div id="call-num-results"></div>
-            </div>
-            <div id="call-pools-list"></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="call-pane-ivr" class="call-subpane hidden">
-        <form id="call-ivr-form" class="question-editor-box" style="margin-bottom:10px;">
-          <div class="row-2" style="margin-bottom:6px;">
-            <input type="text" name="name" placeholder="Main Office IVR" required />
-            <input type="text" name="opt1Target" placeholder="Press 1 Forward E.164 (+1...)" required />
-          </div>
-          <input type="text" name="greetingText" value="Thank you for calling. Press 1 for Sales, or 2 to leave a message." style="margin-bottom:6px;" />
-          <button type="submit" class="btn btn-primary btn-sm">Save IVR Menu</button>
-        </form>
-        <div id="call-ivrs-list"></div>
-      </div>
-
-      <div id="call-pane-logs" class="call-subpane hidden">
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Caller</th>
-                <th>Status</th>
-                <th>Attribution</th>
-                <th>AI Summary</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="call-logs-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Step 12 Reputation Management, Reviews Inbox, Non-Gated Requests, QR & Embed Widgets Modal -->
-  <div id="reviews-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-wide" style="max-width:920px;max-height:88vh;overflow-y:auto;">
-      <div class="modal-header">
-        <div>
-          <h2 style="margin:0;font-size:1.1rem;">Reputation Management &amp; Reviews</h2>
-          <p class="muted" style="margin:2px 0 0;font-size:0.78rem;">Unified GBP/Meta inbox, AI-drafted replies with approval, compliant non-gated review requests, QR cards &amp; carousel widgets.</p>
-        </div>
-        <div class="row-inline" style="gap:8px;">
-          <span class="pill pill-blue" id="rev-stats-pill">0 reviews</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-close-reviews-modal">✕</button>
-        </div>
-      </div>
-
-      <div class="nav-tabs" style="margin:12px 0;">
-        <button type="button" class="nav-tab rev-subtab active" data-rpane="inbox">Reviews Inbox</button>
-        <button type="button" class="nav-tab rev-subtab" data-rpane="connections">Connections &amp; QR</button>
-        <button type="button" class="nav-tab rev-subtab" data-rpane="requests">Request Reviews</button>
-        <button type="button" class="nav-tab rev-subtab" data-rpane="widgets">Widgets &amp; Templates</button>
-      </div>
-
-      <div id="rev-pane-inbox" class="rev-subpane">
-        <div class="row-inline" style="gap:8px;margin-bottom:10px;">
-          <select id="rev-filter-platform" style="width:auto;">
-            <option value="">All Platforms</option>
-            <option value="google">Google</option>
-            <option value="meta">Meta</option>
-            <option value="yelp">Yelp</option>
-            <option value="trustpilot">Trustpilot</option>
-            <option value="g2">G2</option>
-          </select>
-          <select id="rev-filter-status" style="width:auto;">
-            <option value="">All Statuses</option>
-            <option value="unreplied">Unreplied</option>
-            <option value="drafted">Drafted</option>
-            <option value="published">Published</option>
-          </select>
-        </div>
-        <div id="rev-list"></div>
-      </div>
-
-      <div id="rev-pane-connections" class="rev-subpane hidden">
-        <div class="grid-2" style="gap:14px;">
-          <form id="rev-conn-form" class="question-editor-box">
-            <div class="muted" style="font-weight:700;margin-bottom:6px;">Add Review Platform / Deep-Link</div>
-            <select name="platform" style="margin-bottom:6px;">
-              <option value="google">Google Business Profile</option>
-              <option value="meta">Facebook / Meta Pages</option>
-              <option value="yelp">Yelp (Deep-link &amp; QR)</option>
-              <option value="trustpilot">Trustpilot (Deep-link &amp; QR)</option>
-              <option value="g2">G2 (Deep-link &amp; QR)</option>
-              <option value="custom">Custom Link</option>
-            </select>
-            <input type="text" name="accountName" placeholder="Business / Location Name" required style="margin-bottom:6px;" />
-            <input type="text" name="locationId" placeholder="GBP / Meta Location ID (optional)" style="margin-bottom:6px;" />
-            <input type="url" name="reviewUrl" placeholder="https://g.page/r/.../review" style="margin-bottom:6px;" />
-            <label style="font-size:0.78rem;display:block;margin-bottom:8px;"><input type="checkbox" name="autoReply5Star" /> Auto-reply to 5-star reviews</label>
-            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Save Connection</button>
-          </form>
-          <div id="rev-connections-list"></div>
-        </div>
-      </div>
-
-      <div id="rev-pane-requests" class="rev-subpane hidden">
-        <div class="question-editor-box" style="margin-bottom:10px;">
-          <div class="muted" style="font-weight:700;margin-bottom:4px;">Send Compliant Review Request (No Review Gating)</div>
-          <p class="muted" style="margin:0 0 8px;font-size:0.75rem;">Every customer always sees the direct public review link alongside an optional private feedback box (Google/FTC compliant).</p>
-          <form id="rev-req-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
-            <select name="channel" style="width:100px;"><option value="email">Email</option><option value="sms">SMS</option><option value="link">Link</option><option value="qr">QR</option></select>
-            <input type="text" name="recipient" placeholder="email or +1 phone" style="flex:1;min-width:140px;" />
-            <input type="text" name="businessName" placeholder="Business name" style="width:150px;" />
-            <select name="connectionId" id="rev-req-conn-select" style="width:160px;"></select>
-            <button type="submit" class="btn btn-primary btn-sm">Send Request</button>
-          </form>
-          <div id="rev-req-link-box" class="status-banner ok hidden" style="margin-top:8px;font-size:0.78rem;"></div>
-        </div>
-        <div id="rev-requests-list"></div>
-      </div>
-
-      <div id="rev-pane-widgets" class="rev-subpane hidden">
-        <div class="grid-2" style="gap:14px;">
-          <div>
-            <form id="rev-widget-form" class="question-editor-box" style="margin-bottom:10px;">
-              <div class="muted" style="font-weight:700;margin-bottom:6px;">Create Carousel Widget</div>
-              <input type="text" name="name" placeholder="Homepage Reviews" required style="margin-bottom:6px;" />
-              <div class="row-2" style="margin-bottom:6px;">
-                <select name="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
-                <input type="number" name="minRating" min="1" max="5" value="4" />
-              </div>
-              <label style="font-size:0.78rem;display:block;margin-bottom:8px;"><input type="checkbox" name="showAggregateSchema" checked /> Include JSON-LD AggregateRating</label>
-              <button type="submit" class="btn btn-primary btn-sm">Create Widget</button>
-            </form>
-            <div id="rev-widgets-list"></div>
-          </div>
-          <div>
-            <form id="rev-template-form" class="question-editor-box" style="margin-bottom:10px;">
-              <div class="muted" style="font-weight:700;margin-bottom:6px;">Save Reply Template</div>
-              <div class="row-2" style="margin-bottom:6px;">
-                <input type="text" name="title" placeholder="Thank You 5★" required />
-                <select name="ratingScope"><option value="all">All</option><option value="positive">Positive</option><option value="neutral">Neutral</option><option value="negative">Negative</option></select>
-              </div>
-              <textarea name="body" rows="2" placeholder="Thank you for your feedback!" required style="margin-bottom:6px;"></textarea>
-              <button type="submit" class="btn btn-secondary btn-sm">Save Template</button>
-            </form>
-            <div id="rev-templates-list"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop hidden" id="platform-modal" role="dialog" aria-modal="true" aria-labelledby="platform-modal-title">
-    <div class="modal-card modal-wide">
-      <div class="card-title" style="margin-bottom:10px;">
-        <span id="platform-modal-title">Platform — Snapshots, SaaS Rebilling, Privacy &amp; DLQ</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-platform-modal" aria-label="Close">✕</button>
-      </div>
-      <div id="platform-modal-body">
-        <div class="muted">Loading platform overview…</div>
-      </div>
+      <div id="cmdk-results" class="cmdk-results" role="listbox" aria-label="Command results"></div>
     </div>
   </div>
 

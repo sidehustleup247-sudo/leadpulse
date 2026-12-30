@@ -98,10 +98,6 @@ export async function refreshPlatformModal() {
 
 export function initPlatformUi(ctx) {
   platCtx = ctx;
-  const modal = document.getElementById('platform-modal');
-  document.getElementById('btn-open-platform-modal')?.addEventListener('click', () => {
-    modal?.classList.remove('hidden');
-    void refreshPlatformModal();
-  });
-  document.getElementById('btn-close-platform-modal')?.addEventListener('click', () => modal?.classList.add('hidden'));
+  // Sidebar item #btn-open-platform-modal uses data-tab="platform" via switchTab (calls refreshPlatformModal)
+  void refreshPlatformModal();
 }

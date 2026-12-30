@@ -199,10 +199,16 @@ function renderReviewsModal() {
 }
 
 export async function refreshReviewsModal() {
+  const authNote = document.getElementById('reviews-auth-notice');
+  const content = document.getElementById('reviews-workspace-content');
   if (!revCtx.store?.session) {
+    authNote?.classList.remove('hidden');
+    content?.classList.add('hidden');
     renderReviewsModal();
     return;
   }
+  authNote?.classList.add('hidden');
+  content?.classList.remove('hidden');
   try {
     const plat = document.getElementById('rev-filter-platform')?.value || '';
     const rStat = document.getElementById('rev-filter-status')?.value || '';
@@ -223,22 +229,18 @@ export async function refreshReviewsModal() {
 }
 
 export function openReviewsModal() {
-  if (!revCtx.store?.session) {
-    revCtx.showToast('Sign in first to manage Reputation & Reviews.');
+  if (typeof window.__lpSwitchTab === 'function') {
+    window.__lpSwitchTab('reviews');
     return;
   }
-  document.getElementById('reviews-modal')?.classList.remove('hidden');
   void refreshReviewsModal();
 }
 
 export function initReviewsUi(ctx) {
   revCtx = ctx;
 
-  document.getElementById('btn-open-reviews-modal')?.addEventListener('click', openReviewsModal);
+  // Sidebar item #btn-open-reviews-modal uses data-tab="reviews" via switchTab; keep Inbox shortcut wired
   document.getElementById('btn-inbox-open-reviews')?.addEventListener('click', openReviewsModal);
-  document.getElementById('btn-close-reviews-modal')?.addEventListener('click', () => {
-    document.getElementById('reviews-modal')?.classList.add('hidden');
-  });
 
   document.querySelectorAll('.rev-subtab').forEach((btn) => {
     btn.addEventListener('click', () => switchRevPane(btn.dataset.rpane));
