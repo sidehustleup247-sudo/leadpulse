@@ -28,7 +28,10 @@ export type DomainEventType =
   | 'page.rolled_back'
   | 'blog.published'
   | 'domain.added'
-  | 'domain.verified';
+  | 'domain.verified'
+  | 'message.received'
+  | 'message.sent'
+  | 'conversation.updated';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

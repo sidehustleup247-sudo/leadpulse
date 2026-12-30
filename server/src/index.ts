@@ -1,5 +1,6 @@
 import { getEnv } from './env.js';
 import { createApp } from './app.js';
+import { attachInboxWebSocket } from './inbox/ws-hub.js';
 import { closeDb } from './db/index.js';
 import { closeRedis } from './redis.js';
 import { closeQueue } from './queue.js';
@@ -10,6 +11,7 @@ const app = createApp();
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(`LeadPulse Node/TypeScript server running at http://${env.HOST}:${env.PORT}/`);
 });
+attachInboxWebSocket(server);
 
 async function shutdown(signal: string) {
   console.log(`\nReceived ${signal}, shutting down cleanly...`);

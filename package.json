@@ -13,17 +13,19 @@
     "db:migrate": "tsx server/src/db/migrate.ts",
     "migrate:legacy": "node scripts/migrate-legacy-leadpulse.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "tsx --test tests/step1-unit.test.ts tests/step2-crm-unit.test.ts tests/step3-forms-unit.test.ts tests/step4-funnels-unit.test.ts tests/step5-sites-unit.test.ts",
+    "test:unit": "tsx --test tests/step1-unit.test.ts tests/step2-crm-unit.test.ts tests/step3-forms-unit.test.ts tests/step4-funnels-unit.test.ts tests/step5-sites-unit.test.ts tests/step6-inbox-unit.test.ts",
     "test:rls": "tsx --test tests/rls-isolation.test.ts",
     "test:step2": "tsx --test tests/step2-crm-integration.test.ts",
     "test:step3": "tsx --test tests/step3-forms-integration.test.ts",
     "test:step4": "tsx --test tests/step4-funnels-integration.test.ts",
     "test:step5": "tsx --test tests/step5-sites-integration.test.ts",
-    "test": "npm.cmd run test:unit && npm.cmd run test:rls && npm.cmd run test:step2 && npm.cmd run test:step3 && npm.cmd run test:step4 && npm.cmd run test:step5"
+    "test:step6": "tsx --test tests/step6-inbox-integration.test.ts",
+    "test": "npm.cmd run test:unit && npm.cmd run test:rls && npm.cmd run test:step2 && npm.cmd run test:step3 && npm.cmd run test:step4 && npm.cmd run test:step5 && npm.cmd run test:step6"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.777.0",
     "@aws-sdk/s3-request-presigner": "^3.777.0",
+    "@types/ws": "^8.18.2",
     "bullmq": "^5.45.2",
     "cookie-parser": "^1.4.7",
     "csv-parse": "^7.0.3",
@@ -35,6 +37,7 @@
     "libphonenumber-js": "^1.13.19",
     "pg": "^8.14.1",
     "stripe": "^23.4.0",
+    "ws": "^8.23.4",
     "zod": "^3.24.2"
   },
   "devDependencies": {

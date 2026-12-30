@@ -1111,3 +1111,104 @@ export const urlRedirects = lpV2.table('url_redirects', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 6 OF 18 (Phase 3A): Unified Conversations Inbox, Snippets & Embeddable Web Chat Widget
+// ==========================================
+
+export const msgChannelEnum = lpV2.enum('msg_channel', [
+  'web_chat',
+  'email',
+  'sms',
+  'mms',
+  'call',
+  'review',
+  'internal_note',
+]);
+export const msgDirectionEnum = lpV2.enum('msg_direction', ['inbound', 'outbound', 'internal']);
+export const msgStatusEnum = lpV2.enum('msg_status', ['queued', 'sent', 'delivered', 'read', 'failed']);
+export const convStatusEnum = lpV2.enum('conv_status', ['open', 'pending', 'snoozed', 'closed']);
+
+export const chatWidgets = lpV2.table('chat_widgets', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  widgetKey: text('widget_key').notNull().unique(),
+  name: text('name').default('Website Chat').notNull(),
+  brandColor: text('brand_color').default('#2563eb').notNull(),
+  greetingTitle: text('greeting_title').default('Questions? Chat with us!').notNull(),
+  greetingSubtitle: text('greeting_subtitle').default('We usually reply in under 5 minutes.').notNull(),
+  offlineModeEnabled: boolean('offline_mode_enabled').default(true).notNull(),
+  offlinePrompt: text('offline_prompt').default('Leave your phone number and we will text you right back.').notNull(),
+  isOnline: boolean('is_online').default(true).notNull(),
+  allowedOriginsJson: jsonb('allowed_origins_json').$type<string[]>().default([]).notNull(),
+  slaMinutes: integer('sla_minutes').default(15).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const conversations = lpV2.table('conversations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  widgetId: uuid('widget_id').references(() => chatWidgets.id, { onDelete: 'set null' }),
+  visitorTokenHash: text('visitor_token_hash'),
+  channel: msgChannelEnum('channel').default('web_chat').notNull(),
+  status: convStatusEnum('status').default('open').notNull(),
+  subject: text('subject').default('').notNull(),
+  assignedToUserId: uuid('assigned_to_user_id').references(() => users.id, { onDelete: 'set null' }),
+  isStarred: boolean('is_starred').default(false).notNull(),
+  unreadCount: integer('unread_count').default(0).notNull(),
+  lastMessagePreview: text('last_message_preview').default('').notNull(),
+  lastMessageAt: timestamp('last_message_at', { withTimezone: true }).defaultNow().notNull(),
+  lastInboundAt: timestamp('last_inbound_at', { withTimezone: true }),
+  firstResponseAt: timestamp('first_response_at', { withTimezone: true }),
+  slaDueAt: timestamp('sla_due_at', { withTimezone: true }),
+  snoozedUntil: timestamp('snoozed_until', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const messages = lpV2.table('messages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id')
+    .notNull()
+    .references(() => conversations.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  senderUserId: uuid('sender_user_id').references(() => users.id, { onDelete: 'set null' }),
+  channel: msgChannelEnum('channel').default('web_chat').notNull(),
+  direction: msgDirectionEnum('direction').default('inbound').notNull(),
+  status: msgStatusEnum('status').default('sent').notNull(),
+  body: text('body').default('').notNull(),
+  isInternal: boolean('is_internal').default(false).notNull(),
+  mentionsJson: jsonb('mentions_json').$type<string[]>().default([]).notNull(),
+  providerMsgId: text('provider_msg_id'),
+  attachmentsJson: jsonb('attachments_json')
+    .$type<Array<{ assetId: string; filename: string; mimeType: string; sizeBytes: number }>>()
+    .default([])
+    .notNull(),
+  metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const snippets = lpV2.table('snippets', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  shortcut: text('shortcut').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});

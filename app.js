@@ -16,6 +16,7 @@ import {
 } from './forms-builder.js';
 import { initFunnelsUi, refreshFunnelsSuite } from './funnels-ui.js';
 import { initSitesBuilder, refreshSitesView } from './sites-builder.js';
+import { disconnectInboxWs, initInboxModule, refreshInboxView } from './inbox-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -65,6 +66,8 @@ function switchTab(tabName) {
     renderCrmTable();
   } else if (tabName === 'sites') {
     void refreshSitesView();
+  } else if (tabName === 'inbox') {
+    void refreshInboxView();
   }
 }
 
@@ -595,6 +598,7 @@ function setupAuthModal() {
       renderCrmTable();
       void refreshFunnelsSuite();
       void refreshSitesView();
+      void refreshInboxView();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -630,6 +634,7 @@ function setupAuthModal() {
       renderCrmTable();
       void refreshFunnelsSuite();
       void refreshSitesView();
+      void refreshInboxView();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -642,8 +647,10 @@ function setupAuthModal() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => undefined);
     store.session = null;
     store.serverAvailable = false;
+    disconnectInboxWs();
     void refreshFunnelsSuite();
     void refreshSitesView();
+    void refreshInboxView();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -671,6 +678,7 @@ function setupAuthModal() {
     renderCrmTable();
     void refreshFunnelsSuite();
     void refreshSitesView();
+    void refreshInboxView();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -701,6 +709,7 @@ function setupAuthModal() {
     renderCrmTable();
     void refreshFunnelsSuite();
     void refreshSitesView();
+    void refreshInboxView();
     renderAuthState();
     showToast(`Created workspace "${name}"`);
   });
@@ -918,6 +927,7 @@ async function bootstrap() {
   initFormsBuilder({ store, escapeHtml, showToast });
   initFunnelsUi({ store, escapeHtml, showToast });
   initSitesBuilder({ store, escapeHtml, showToast });
+  initInboxModule({ store, escapeHtml, showToast });
 
   syncEditorWithActiveFunnel();
   updateStats();
@@ -926,6 +936,7 @@ async function bootstrap() {
     void refreshFinderHistory();
     void refreshFunnelsSuite();
     void refreshSitesView();
+    void refreshInboxView();
   }
 }
 

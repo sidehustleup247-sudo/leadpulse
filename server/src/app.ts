@@ -45,6 +45,7 @@ import {
   createSitesAdminRouter,
   createSitesPublicPreviewRouter,
 } from './routes/sites.js';
+import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -79,6 +80,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/site-public.css': 'site-public.css',
   '/site-public.js': 'site-public.js',
   '/sites-builder.js': 'sites-builder.js',
+  '/inbox-ui.js': 'inbox-ui.js',
+  '/chat-widget.js': 'chat-widget.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -149,6 +152,8 @@ export function createApp() {
           imgSrc: ["'self'", 'data:', 'https:'],
           connectSrc: [
             "'self'",
+            'ws:',
+            'wss:',
             'https://nominatim.openstreetmap.org',
             'https://overpass-api.de',
             'https://challenges.cloudflare.com',
@@ -1121,6 +1126,9 @@ export function createApp() {
   // Step 5 Sandboxed Opaque-Origin Site Preview (/s/:siteSlug/*) + public site assets
   app.use('/', createSitesPublicPreviewRouter());
 
+  // Step 6 Public Chat Widget (/chat-widget.js, /chat-demo/:key, /api/public/chat/*)
+  app.use('/', createInboxPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1132,6 +1140,9 @@ export function createApp() {
 
   // Step 5 Admin Websites, Pages, Immutable Versions, Brand Board, Blog CMS, Redirects & Custom Domains
   app.use('/api', createSitesAdminRouter(apiRateLimit));
+
+  // Step 6 Admin Unified Conversations Inbox, Snippets & Chat Widgets
+  app.use('/api', createInboxAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

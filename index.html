@@ -27,6 +27,9 @@
             4. Leads CRM <span class="badge-count" id="crm-count">0</span>
           </button>
           <button class="nav-tab" data-tab="sites">5. Websites &amp; Blog</button>
+          <button class="nav-tab" data-tab="inbox">
+            6. Inbox <span class="badge-count" id="inbox-unread-badge">0</span>
+          </button>
         </nav>
 
         <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -807,6 +810,96 @@
           </div>
         </div>
       </section>
+
+      <!-- VIEW 6: UNIFIED CONVERSATIONS INBOX (Step 6 of 18) -->
+      <section id="view-inbox" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Unified Conversations Inbox</h1>
+            <p>Real-time 2-way WebSocket chat, SMS handoff leads, yellow internal team notes (<code>@mentions</code>), <code>/</code> snippets, attachments, SLA timers &amp; quick deal moves.</p>
+          </div>
+          <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-snippets">/ Snippets</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-widget">Widget &amp; Embed</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="inbox-auth-hint" class="status-banner warn hidden">
+          Sign in via the top-right account button to access the live Unified Inbox, WebSockets, snippets &amp; chat widget embed.
+        </div>
+
+        <div id="inbox-workspace-body" class="inbox-grid">
+          <!-- Left: Searchable/Filterable Thread List -->
+          <div class="card inbox-pane-left">
+            <input type="text" id="inbox-search" placeholder="Search threads..." style="margin-bottom:8px;padding:7px 10px;font-size:0.84rem;" />
+            <div class="inbox-filters">
+              <button type="button" class="inbox-filter-pill active" data-filter="all">All</button>
+              <button type="button" class="inbox-filter-pill" data-filter="unread">Unread</button>
+              <button type="button" class="inbox-filter-pill" data-filter="assigned">Mine</button>
+              <button type="button" class="inbox-filter-pill" data-filter="starred">Starred</button>
+              <button type="button" class="inbox-filter-pill" data-filter="snoozed">Snoozed</button>
+            </div>
+            <select id="inbox-channel-filter" style="margin:8px 0;padding:6px 8px;font-size:0.8rem;">
+              <option value="">All channels</option>
+              <option value="web_chat">Web Chat</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+              <option value="call">Call</option>
+              <option value="review">Review</option>
+            </select>
+            <div id="inbox-thread-list" class="inbox-thread-list"></div>
+          </div>
+
+          <!-- Center: Live Timeline & Composer -->
+          <div class="card inbox-pane-center">
+            <div id="inbox-empty-state" class="muted" style="text-align:center;padding:60px 20px;">
+              Select a conversation on the left, or click <strong>Widget &amp; Embed</strong> to open a live visitor demo tab.
+            </div>
+            <div id="inbox-thread-header" class="inbox-thread-header hidden">
+              <div>
+                <strong id="inbox-hdr-name" style="font-size:1rem;"></strong>
+                <div id="inbox-hdr-meta" class="row-inline" style="gap:6px;margin-top:3px;"></div>
+              </div>
+              <div class="row-inline" style="gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-assign-me">Assign Me</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-star">☆ Star</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-snooze">Snooze 1h</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-close">Close</button>
+              </div>
+            </div>
+            <div id="inbox-presence-bar" class="inbox-presence-bar hidden"></div>
+            <div id="inbox-timeline" class="inbox-timeline"></div>
+
+            <div id="inbox-composer-wrap" class="inbox-composer-wrap hidden">
+              <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
+                <div class="row-inline" style="gap:4px;">
+                  <button type="button" class="inbox-mode-btn active" data-mode="reply">Reply</button>
+                  <button type="button" class="inbox-mode-btn" data-mode="internal_note">🔒 Internal Note</button>
+                </div>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;padding:3px 8px;font-size:0.75rem;">
+                  📎 Attach
+                  <input type="file" id="inbox-attach-input" class="hidden" />
+                </label>
+              </div>
+              <div id="inbox-snippet-popup" class="inbox-snippet-popup hidden"></div>
+              <form id="inbox-composer-form">
+                <textarea id="inbox-composer-input" rows="2" placeholder="Write a reply... type / for snippets or @name in Internal Notes"></textarea>
+                <div class="row-inline" style="justify-content:space-between;margin-top:6px;">
+                  <span id="inbox-att-list" class="muted" style="font-size:0.74rem;"></span>
+                  <button type="submit" class="btn btn-primary btn-sm" id="btn-inbox-send">Send Reply</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Compact Contact 360° Sidebar -->
+          <div class="card inbox-pane-right">
+            <div class="muted" style="font-weight:700;font-size:0.75rem;text-transform:uppercase;margin-bottom:8px;">Contact 360°</div>
+            <div id="inbox-contact-sidebar" class="muted" style="font-size:0.82rem;">Select a conversation to view contact details &amp; deals.</div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1130,6 +1223,43 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- Step 6 Chat Widget & Embed Modal -->
+  <div id="inbox-widget-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Embeddable Web Chat Widget (&lt;25 KB gzipped)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-widget-modal">✕</button>
+      </div>
+      <div id="inbox-widgets-list" style="margin:12px 0;"></div>
+      <form id="inbox-widget-create-form" class="row-inline" style="flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);padding-top:10px;">
+        <input type="text" name="name" placeholder="Widget name" style="flex:1;min-width:150px;" required />
+        <input type="color" name="brandColor" value="#2563eb" style="width:48px;height:36px;padding:2px;" />
+        <label style="font-size:0.82rem;"><input type="checkbox" name="isOnline" checked /> Online (Live Chat)</label>
+        <button type="submit" class="btn btn-primary btn-sm">+ Create Widget</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Step 6 Canned Snippets Modal -->
+  <div id="inbox-snippets-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Canned Snippets (<code>/</code> shortcut)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-snippets-modal">✕</button>
+      </div>
+      <div id="inbox-snippets-list" style="margin:12px 0;max-height:220px;overflow-y:auto;"></div>
+      <form id="inbox-snippet-form" style="border-top:1px solid var(--border);padding-top:10px;">
+        <div class="row-2" style="margin-bottom:6px;">
+          <input type="text" name="shortcut" placeholder="shortcut (e.g. pricing)" required />
+          <input type="text" name="title" placeholder="Title" required />
+        </div>
+        <textarea name="body" rows="2" placeholder="Supports {{first_name}}, {{full_name}}, {{email}}, {{workspace.name}}" required></textarea>
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top:6px;">Save Snippet</button>
+      </form>
+    </div>
+  </div>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
