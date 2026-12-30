@@ -63,7 +63,12 @@ function renderCalendarsView() {
   const listEl = document.getElementById('cal-list');
   if (listEl) {
     if (!calState.calendars.length) {
-      listEl.innerHTML = `<div class="muted" style="font-size:0.86rem;">No calendars yet. Create your first booking calendar on the left.</div>`;
+      listEl.innerHTML = window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No calendars yet',
+            body: 'Create a 1:1, round-robin, or group booking calendar to publish your /book link.',
+          })
+        : `<div class="muted" style="font-size:0.86rem;">No calendars yet. Create your first booking calendar on the left.</div>`;
     } else {
       const selected = getSelectedCalendar();
       calState.selectedCalendarId = selected?.id || null;

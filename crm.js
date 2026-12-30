@@ -285,7 +285,14 @@ function renderContactsTable() {
     pageInfo.textContent = `${crmState.contacts.length} of ${crmState.totalContacts} contacts`;
   }
   if (crmState.contacts.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:30px;">No contacts match your current filters. Click <strong>+ New Contact</strong> or run <strong>B2B Lead Finder</strong>.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7">${
+      window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No matching contacts',
+            body: 'Adjust your search or filters, add a contact, or pull prospects from B2B Lead Finder.',
+          })
+        : 'No contacts match your current filters.'
+    }</td></tr>`;
     return;
   }
 
@@ -1050,7 +1057,14 @@ async function loadCompanies() {
   const tbody = document.getElementById('crm-companies-tbody');
   if (!tbody) return;
   if (crmState.companies.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">No companies yet. Save prospects from Lead Finder or click <strong>+ New Company</strong>.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5">${
+      window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No companies yet',
+            body: 'Save prospects from B2B Lead Finder or add a company manually.',
+          })
+        : 'No companies yet.'
+    }</td></tr>`;
     return;
   }
   tbody.innerHTML = crmState.companies

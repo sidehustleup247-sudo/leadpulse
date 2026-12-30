@@ -111,6 +111,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
+  '/theme-init.js': 'theme-init.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {

@@ -77,7 +77,12 @@ function renderCommunitiesView() {
           </div>`
           )
           .join('')
-      : `<div class="muted">No communities yet.</div>`;
+      : window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No communities yet',
+            body: 'Create a community with spaces, XP levels, events, and moderation rules.',
+          })
+        : `<div class="muted">No communities yet.</div>`;
   }
 
   // Members table

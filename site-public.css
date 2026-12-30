@@ -3,7 +3,7 @@
   --lp-primary: #2563eb;
   --lp-secondary: #0f172a;
   --lp-accent: #7c3aed;
-  --lp-bg: #f8fafc;
+  --lp-bg: #f6f8fb;
   --lp-surface: #ffffff;
   --lp-text: #0f172a;
   --lp-muted: #475569;
@@ -74,7 +74,7 @@ body.lps-body {
 .lps-plan { background: var(--lp-surface); border: 1px solid rgba(15,23,42,.1); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; gap: 12px; }
 .lps-plan-hi { border: 2px solid var(--lp-primary); box-shadow: 0 10px 30px rgba(37,99,235,.12); }
 .lps-plan-name { font-weight: 700; font-size: 1.05rem; }
-.lps-plan-price { font-size: 2.2rem; font-weight: 800; color: var(--lp-secondary); }
+.lps-plan-price { font-size: 2.2rem; font-weight: 800; color: var(--lp-secondary); font-variant-numeric: tabular-nums; }
 .lps-plan-price span { font-size: 0.9rem; font-weight: 500; color: var(--lp-muted); }
 .lps-plan-feats { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; color: var(--lp-muted); font-size: 0.92rem; }
 

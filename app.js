@@ -370,7 +370,14 @@ function renderFinderTable() {
 
   if (uiState.finderResults.length === 0) {
     countEl.textContent = 'No businesses found yet.';
-    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:28px;">No results to display. Try another category or city.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7">${
+      window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No prospects loaded yet',
+            body: 'Enter a business category and city above to discover B2B leads.',
+          })
+        : 'No results to display.'
+    }</td></tr>`;
     return;
   }
 

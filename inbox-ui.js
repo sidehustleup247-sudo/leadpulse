@@ -245,12 +245,17 @@ function renderThreadList() {
           </div>
           <div class="muted" style="font-size:0.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.lastMessagePreview || c.subject || 'No messages yet')}</div>
           <div class="row-inline" style="justify-content:space-between;margin-top:4px;gap:4px;">
-            <span class="pill pill-slate" style="font-size:0.68rem;">${esc(c.channel)}</span>
+            <span class="pill pill-slate">${esc(c.channel)}</span>
             ${formatSla(c.sla)}
           </div>
         </div>`
       )
-      .join('') || '<div class="muted" style="padding:16px;font-size:0.82rem;">No conversations yet. Click <strong>Widget &amp; Embed</strong> to open the demo chat and start a live 2-way thread!</div>';
+      .join('') || (window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No conversations yet',
+            body: 'Open Widget & Embed to test live 2-way web chat, or connect SMS and email.',
+          })
+        : '<div class="muted" style="padding:16px;font-size:0.82rem;">No conversations yet.</div>');
 
   box.querySelectorAll('.inbox-thread-item').forEach((el) =>
     el.addEventListener('click', () => void openConversation(el.dataset.cid))

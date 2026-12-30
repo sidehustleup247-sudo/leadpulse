@@ -343,7 +343,14 @@ function renderEnrollments() {
   const tbody = document.getElementById('wf-enrollments-tbody');
   if (tbody) {
     if (!wfState.enrollments.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="muted">No enrollments yet. Publish this workflow and trigger an event (or click Test Enroll).</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5">${
+      window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No workflow enrollments yet',
+            body: 'Publish this workflow and trigger an event (or run Test Enroll) to trace execution logs.',
+          })
+        : 'No enrollments yet.'
+    }</td></tr>`;
     } else {
       tbody.innerHTML = wfState.enrollments
         .map((e) => {

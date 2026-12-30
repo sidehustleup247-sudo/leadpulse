@@ -227,7 +227,12 @@ function renderCampaigns() {
           </div>
         </div>`;
       })
-      .join('') || '<div class="muted" style="font-size:0.84rem;">No campaigns yet.</div>';
+      .join('') || (window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No email campaigns yet',
+            body: 'Verify a sending domain, pick a template, and schedule your first campaign.',
+          })
+        : '<div class="muted" style="font-size:0.84rem;">No campaigns yet.</div>');
   box.querySelectorAll('.btn-send-camp').forEach((btn) =>
     btn.addEventListener('click', async () => {
       try {

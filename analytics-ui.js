@@ -69,7 +69,7 @@ function renderAnalyticsView() {
           <div class="stat-card" draggable="true" data-widget-id="${esc(w.id)}" data-dash-id="${esc(dash.id)}" style="cursor:grab;">
             <div class="stat-label">⋮⋮ ${esc(w.title)}</div>
             <div class="stat-value">${esc(formatMetricValue(w.metricKey, ov.summary))}</div>
-            ${delta ? `<div class="muted" style="font-size:0.74rem;color:#059669;margin-top:4px;">${esc(delta)}</div>` : ''}
+            ${delta ? `<div style="font-size:var(--text-xs);color:var(--success-text);margin-top:4px;font-variant-numeric:tabular-nums;">${esc(delta)}</div>` : ''}
           </div>`;
       })
       .join('');

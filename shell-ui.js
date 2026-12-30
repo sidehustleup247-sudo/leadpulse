@@ -2,6 +2,43 @@
 // Zero external dependencies; preserves all existing element IDs and module contracts.
 
 const SIDEBAR_STORAGE_KEY = 'lp_sidebar_collapsed';
+const THEME_STORAGE_KEY = 'lp_theme_mode';
+
+function resolveTheme(mode) {
+  if (mode === 'dark') return 'dark';
+  if (mode === 'light') return 'light';
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyThemeMode(mode) {
+  const safeMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'system';
+  const resolved = resolveTheme(safeMode);
+  document.documentElement.setAttribute('data-theme', resolved);
+  document.documentElement.setAttribute('data-theme-mode', safeMode);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#111827' : '#2563eb');
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, safeMode);
+  } catch {}
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    const active = btn.getAttribute('data-theme-choice') === safeMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+export function emptyStateHtml({ icon = '', title, body, ctaHtml = '' }) {
+  const iconSvg =
+    icon ||
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>';
+  return `<div class="empty-state">
+    <div class="empty-state-icon" aria-hidden="true">${iconSvg}</div>
+    <div class="empty-state-title">${title}</div>
+    <p class="empty-state-body">${body}</p>
+    ${ctaHtml ? `<div class="empty-state-cta">${ctaHtml}</div>` : ''}
+  </div>`;
+}
+window.__lpEmptyState = emptyStateHtml;
 
 export const VIEW_META = {
   analytics: { group: 'Overview', title: 'Analytics & Reports' },
@@ -137,6 +174,37 @@ export function initAppShell({ switchTab, escapeHtml }) {
     const next = !shell?.classList.contains('sidebar-collapsed');
     applyCollapsed(next);
   });
+
+  // 1b. Light / Dark / System Theme Switcher (persisted + respects prefers-color-scheme)
+  let currentThemeMode = 'system';
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') currentThemeMode = savedTheme;
+  } catch {}
+  applyThemeMode(currentThemeMode);
+
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentThemeMode = btn.getAttribute('data-theme-choice') || 'system';
+      applyThemeMode(currentThemeMode);
+    });
+  });
+
+  document.getElementById('btn-theme-cycle')?.addEventListener('click', () => {
+    const order = ['light', 'dark', 'system'];
+    const idx = order.indexOf(currentThemeMode);
+    currentThemeMode = order[(idx + 1) % order.length];
+    applyThemeMode(currentThemeMode);
+  });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onMqChange = () => {
+      if (currentThemeMode === 'system') applyThemeMode('system');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMqChange);
+    else if (mq.addListener) mq.addListener(onMqChange);
+  }
 
   // 2. Mobile slide-over drawer (<= 820px)
   let drawerOpener = null;
@@ -300,6 +368,33 @@ export function initAppShell({ switchTab, escapeHtml }) {
       hint: 'Action',
       keywords: 'sidebar rail collapse expand navigation width',
       run: () => applyCollapsed(!shell?.classList.contains('sidebar-collapsed')),
+    },
+    {
+      id: 'act-theme-light',
+      kind: 'action',
+      group: 'Theme',
+      label: 'Theme: Light',
+      hint: 'Appearance',
+      keywords: 'theme light mode appearance bright',
+      run: () => { currentThemeMode = 'light'; applyThemeMode('light'); },
+    },
+    {
+      id: 'act-theme-dark',
+      kind: 'action',
+      group: 'Theme',
+      label: 'Theme: Dark',
+      hint: 'Appearance',
+      keywords: 'theme dark mode appearance slate night',
+      run: () => { currentThemeMode = 'dark'; applyThemeMode('dark'); },
+    },
+    {
+      id: 'act-theme-system',
+      kind: 'action',
+      group: 'Theme',
+      label: 'Theme: System',
+      hint: 'Appearance',
+      keywords: 'theme system auto os preference',
+      run: () => { currentThemeMode = 'system'; applyThemeMode('system'); },
     },
   ];
 

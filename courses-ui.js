@@ -91,7 +91,12 @@ function renderCoursesView() {
           </div>`
           )
           .join('')
-      : `<div class="muted">No courses or digital products yet.</div>`;
+      : window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No courses yet',
+            body: 'Create your first course or digital product, then attach modules, lessons, and offers.',
+          })
+        : `<div class="muted">No courses or digital products yet.</div>`;
   }
 
   // Offers list
