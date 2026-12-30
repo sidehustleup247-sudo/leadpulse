@@ -50,6 +50,7 @@ import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.
 import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
+import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -91,6 +92,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/calendars-ui.js': 'calendars-ui.js',
   '/book-widget.js': 'book-widget.js',
   '/workflows-ui.js': 'workflows-ui.js',
+  '/calls-ui.js': 'calls-ui.js',
+  '/lp-dni.js': 'lp-dni.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -181,6 +184,7 @@ export function createApp() {
   app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/email', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/twilio', express.urlencoded({ extended: false }));
+  app.use('/api/webhooks/voice', express.urlencoded({ extended: false }));
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
@@ -1152,6 +1156,9 @@ export function createApp() {
   // Step 10 Public Inbound Workflow Webhook Trigger
   app.use('/', createWorkflowsPublicRouter());
 
+  // Step 11 Public DNI Script, Lease/Heartbeat & Signed Voice Webhooks
+  app.use('/', createCallsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1178,6 +1185,9 @@ export function createApp() {
 
   // Step 10 Admin Visual Workflow Automations, Immutable Versions, Enrollments & DLQ Retry
   app.use('/api', createWorkflowsAdminRouter(apiRateLimit));
+
+  // Step 11 Admin Call Tracking, Number Pools, IVR, Recordings, Transcripts & WebRTC Softphone
+  app.use('/api', createCallsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

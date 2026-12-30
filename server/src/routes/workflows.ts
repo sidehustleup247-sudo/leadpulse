@@ -38,7 +38,7 @@ const parseUuid = (v: unknown): string | null => {
 const createWorkflowSchema = z.object({
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(600).default(''),
-  template: z.enum(['booking_goal', 'lead_followup', 'blank']).optional().default('booking_goal'),
+  template: z.enum(['booking_goal', 'lead_followup', 'missed_call_textback', 'blank']).optional().default('booking_goal'),
   graph: workflowGraphSchema.optional(),
   allowReEnrollment: z.boolean().optional().default(true),
   reEnrollCooldownSeconds: z.coerce.number().int().min(0).max(86_400 * 365).optional().default(0),

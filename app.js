@@ -21,6 +21,7 @@ import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
 import { initWorkflowsModule, refreshWorkflowsView } from './workflows-ui.js';
+import { initCallsUi } from './calls-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -957,6 +958,7 @@ async function bootstrap() {
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });
   initWorkflowsModule({ store, escapeHtml, showToast });
+  initCallsUi({ store, escapeHtml, showToast });
 
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab && document.getElementById(`view-${urlTab}`)) {

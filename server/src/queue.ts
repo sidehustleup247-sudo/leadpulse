@@ -115,6 +115,14 @@ export function startJobWorker(): Worker<LeadPulseJobPayload> {
           workspaceId,
           actorUserId,
         });
+      } else if (jobType === 'call.transcribe' && typeof data.callId === 'string') {
+        const { executeCallTranscriptionJob } = await import('./calls/service.js');
+        await executeCallTranscriptionJob({
+          callId: data.callId,
+          workspaceId,
+          actorUserId,
+          transcriptTextOverride: typeof data.transcriptText === 'string' ? data.transcriptText : undefined,
+        });
       } else {
         throw new Error(`Unsupported jobType: ${jobType}`);
       }

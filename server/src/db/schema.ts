@@ -1749,3 +1749,207 @@ export const workflowStepLogs = lpV2.table('workflow_step_logs', {
   durationMs: integer('duration_ms').default(0).notNull(),
   executedAt: timestamp('executed_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 11 OF 18 (Phase 5A): Call Tracking, DNI Pools, IVR, Recordings & AI Transcripts
+// ==========================================
+
+export const poolTypeEnum = lpV2.enum('pool_type', ['static', 'dynamic']);
+export const callDirectionEnum = lpV2.enum('call_direction', ['inbound', 'outbound']);
+export const callStatusEnum = lpV2.enum('call_status', [
+  'ringing',
+  'in_progress',
+  'completed',
+  'no_answer',
+  'busy',
+  'voicemail',
+  'failed',
+  'cancelled',
+]);
+export const disclosureJurisdictionEnum = lpV2.enum('disclosure_jurisdiction', [
+  'one_party',
+  'two_party',
+  'all_party',
+]);
+
+export const ivrFlows = lpV2.table('ivr_flows', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  greetingText: text('greeting_text').default('Thank you for calling. Press 1 for Sales, or 2 to leave a message.').notNull(),
+  menuOptionsJson: jsonb('menu_options_json')
+    .$type<Array<{ digit: string; label: string; action: 'forward' | 'ring_group' | 'voicemail' | 'hangup'; target: string }>>()
+    .default([])
+    .notNull(),
+  timeoutSeconds: integer('timeout_seconds').default(8).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const numberPools = lpV2.table('number_pools', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  poolKey: text('pool_key').notNull().unique(),
+  poolType: poolTypeEnum('pool_type').default('dynamic').notNull(),
+  sourceLabel: text('source_label').default('').notNull(),
+  swapTargetNumber: text('swap_target_number').default('').notNull(),
+  forwardToNumber: text('forward_to_number').default('').notNull(),
+  whisperMessage: text('whisper_message').default('').notNull(),
+  ringGroupJson: jsonb('ring_group_json')
+    .$type<Array<{ name: string; phoneE164: string; timeoutSeconds?: number }>>()
+    .default([])
+    .notNull(),
+  businessHoursJson: jsonb('business_hours_json')
+    .$type<{
+      enabled: boolean;
+      timezone: string;
+      openTime: string;
+      closeTime: string;
+      days: number[];
+      afterHoursAction: 'voicemail' | 'forward';
+      afterHoursForward: string;
+    }>()
+    .default({
+      enabled: false,
+      timezone: 'America/New_York',
+      openTime: '09:00',
+      closeTime: '17:00',
+      days: [1, 2, 3, 4, 5],
+      afterHoursAction: 'voicemail',
+      afterHoursForward: '',
+    })
+    .notNull(),
+  ivrFlowId: uuid('ivr_flow_id').references(() => ivrFlows.id, { onDelete: 'set null' }),
+  voicemailGreeting: text('voicemail_greeting').default('Sorry we missed your call. Please leave a message after the tone.').notNull(),
+  recordingEnabled: boolean('recording_enabled').default(true).notNull(),
+  recordingDisclosureEnabled: boolean('recording_disclosure_enabled').default(true).notNull(),
+  recordingDisclosureText: text('recording_disclosure_text').default('This call may be recorded for quality and training purposes.').notNull(),
+  disclosureJurisdiction: disclosureJurisdictionEnum('disclosure_jurisdiction').default('all_party').notNull(),
+  missedCallSmsEnabled: boolean('missed_call_sms_enabled').default(true).notNull(),
+  missedCallSmsTemplate: text('missed_call_sms_template').default('Sorry we missed your call! How can we help you today?').notNull(),
+  leaseTtlSeconds: integer('lease_ttl_seconds').default(1800).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const phoneNumbers = lpV2.table('phone_numbers', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  poolId: uuid('pool_id').references(() => numberPools.id, { onDelete: 'set null' }),
+  phoneE164: text('phone_e164').notNull().unique(),
+  friendlyName: text('friendly_name').default('').notNull(),
+  numberType: text('number_type').default('local').notNull(),
+  provider: text('provider').default('dev_sink').notNull(),
+  providerSid: text('provider_sid'),
+  staticSourceLabel: text('static_source_label').default('').notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const dniSessions = lpV2.table('dni_sessions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  poolId: uuid('pool_id')
+    .notNull()
+    .references(() => numberPools.id, { onDelete: 'cascade' }),
+  phoneNumberId: uuid('phone_number_id')
+    .notNull()
+    .references(() => phoneNumbers.id, { onDelete: 'cascade' }),
+  sessionTokenHash: text('session_token_hash').notNull().unique(),
+  assignedPhoneE164: text('assigned_phone_e164').notNull(),
+  visitorId: text('visitor_id').default('').notNull(),
+  utmSource: text('utm_source').default('').notNull(),
+  utmMedium: text('utm_medium').default('').notNull(),
+  utmCampaign: text('utm_campaign').default('').notNull(),
+  utmTerm: text('utm_term').default('').notNull(),
+  utmContent: text('utm_content').default('').notNull(),
+  gclid: text('gclid').default('').notNull(),
+  fbclid: text('fbclid').default('').notNull(),
+  referrer: text('referrer').default('').notNull(),
+  landingUrl: text('landing_url').default('').notNull(),
+  leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }).notNull(),
+  lastHeartbeatAt: timestamp('last_heartbeat_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const calls = lpV2.table('calls', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  poolId: uuid('pool_id').references(() => numberPools.id, { onDelete: 'set null' }),
+  phoneNumberId: uuid('phone_number_id').references(() => phoneNumbers.id, { onDelete: 'set null' }),
+  dniSessionId: uuid('dni_session_id').references(() => dniSessions.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  provider: text('provider').default('dev_sink').notNull(),
+  providerCallSid: text('provider_call_sid').notNull().unique(),
+  direction: callDirectionEnum('direction').default('inbound').notNull(),
+  fromE164: text('from_e164').notNull(),
+  toE164: text('to_e164').notNull(),
+  forwardedToE164: text('forwarded_to_e164'),
+  status: callStatusEnum('status').default('ringing').notNull(),
+  durationSeconds: integer('duration_seconds').default(0).notNull(),
+  whisperPlayed: boolean('whisper_played').default(false).notNull(),
+  disclosurePlayed: boolean('disclosure_played').default(false).notNull(),
+  attributionJson: jsonb('attribution_json').$type<Record<string, unknown>>().default({}).notNull(),
+  googleAdsUploadedAt: timestamp('google_ads_uploaded_at', { withTimezone: true }),
+  googleAdsConversionStatus: text('google_ads_conversion_status'),
+  notes: text('notes').default('').notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const callRecordings = lpV2.table('call_recordings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  callId: uuid('call_id')
+    .notNull()
+    .references(() => calls.id, { onDelete: 'cascade' }),
+  providerRecordingSid: text('provider_recording_sid'),
+  channels: text('channels').default('dual').notNull(),
+  durationSeconds: integer('duration_seconds').default(0).notNull(),
+  storageProvider: text('storage_provider').default('supabase').notNull(),
+  bucket: text('bucket').default('leadpulse-v2-private').notNull(),
+  objectKey: text('object_key').notNull(),
+  mimeType: text('mime_type').default('audio/mpeg').notNull(),
+  disclosureConfirmed: boolean('disclosure_confirmed').default(false).notNull(),
+  retentionDays: integer('retention_days').default(90).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const callTranscripts = lpV2.table('call_transcripts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  callId: uuid('call_id')
+    .notNull()
+    .unique()
+    .references(() => calls.id, { onDelete: 'cascade' }),
+  provider: text('provider').default('local_heuristic').notNull(),
+  transcriptText: text('transcript_text').default('').notNull(),
+  summary: text('summary').default('').notNull(),
+  sentiment: text('sentiment').default('unknown').notNull(),
+  actionItemsJson: jsonb('action_items_json').$type<string[]>().default([]).notNull(),
+  keywordsJson: jsonb('keywords_json').$type<string[]>().default([]).notNull(),
+  status: text('status').default('pending').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

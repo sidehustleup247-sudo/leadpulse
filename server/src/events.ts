@@ -49,7 +49,11 @@ export type DomainEventType =
   | 'workflow.published'
   | 'workflow.enrolled'
   | 'workflow.goal_exited'
-  | 'workflow.failed';
+  | 'workflow.failed'
+  | 'call.missed'
+  | 'call.ended'
+  | 'call.recorded'
+  | 'call.transcribed';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

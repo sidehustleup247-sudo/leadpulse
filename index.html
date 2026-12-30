@@ -35,10 +35,13 @@
           <button class="nav-tab" data-tab="workflows">9. Workflows</button>
         </nav>
 
-        <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
-          <span class="ws-dot" id="ws-status-dot" aria-hidden="true"></span>
-          <span id="ws-trigger-label">Sign In</span>
-        </button>
+        <div class="row-inline" style="gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-calls-modal" title="Call Tracking &amp; Browser Softphone">📞 Calls</button>
+          <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
+            <span class="ws-dot" id="ws-status-dot" aria-hidden="true"></span>
+            <span id="ws-trigger-label">Sign In</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -822,6 +825,7 @@
             <p>Real-time 2-way WebSocket chat, SMS handoff leads, yellow internal team notes (<code>@mentions</code>), <code>/</code> snippets, attachments, SLA timers &amp; quick deal moves.</p>
           </div>
           <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-calls">📞 Calls &amp; Softphone</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-sms">SMS, A2P &amp; Wallet</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-snippets">/ Snippets</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-widget">Widget &amp; Embed</button>
@@ -1676,6 +1680,128 @@
           <button type="submit" class="btn btn-primary btn-sm">Save Registration</button>
         </form>
         <div id="sms-a2p-list" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 11 Call Tracking, DNI Pools, IVR, Transcripts & Browser WebRTC Softphone Modal -->
+  <div id="calls-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide" style="max-width:920px;max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0;font-size:1.1rem;">Call Tracking, DNI Pools &amp; WebRTC Softphone</h2>
+          <p class="muted" style="margin:2px 0 0;font-size:0.78rem;">Dynamic Number Insertion, whisper/ring groups, mandatory recording disclosure, AI summary &amp; missed-call text-back.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-calls-modal">✕</button>
+      </div>
+
+      <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;">
+        <div class="nav-tabs">
+          <button type="button" class="nav-tab call-subtab active" data-cpane="softphone">Softphone</button>
+          <button type="button" class="nav-tab call-subtab" data-cpane="pools">Pools &amp; DNI</button>
+          <button type="button" class="nav-tab call-subtab" data-cpane="ivr">IVR Menus</button>
+          <button type="button" class="nav-tab call-subtab" data-cpane="logs">Call Log &amp; AI</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-install-missed-call-wf">1-Click Install Missed-Call Text-Back</button>
+      </div>
+
+      <div id="call-pane-softphone" class="call-subpane">
+        <div class="question-editor-box">
+          <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+            <span class="pill pill-amber" id="call-sdk-status">Checking Twilio WebRTC config...</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-softphone-token">Test WebRTC Token</button>
+          </div>
+          <form id="call-softphone-form">
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="tel" name="toPhone" placeholder="+1 (555) 123-4567" required />
+              <select name="status">
+                <option value="completed">Completed</option>
+                <option value="no_answer">No Answer</option>
+                <option value="busy">Busy</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="number" name="durationSeconds" min="0" value="60" placeholder="Duration (sec)" />
+              <input type="text" name="notes" placeholder="Caller notes..." />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Log Outbound Call</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="call-pane-pools" class="call-subpane hidden">
+        <div class="grid-2" style="gap:14px;">
+          <form id="call-pool-form" class="question-editor-box">
+            <div class="muted" style="font-weight:700;margin-bottom:6px;">Create Tracking Pool</div>
+            <input type="text" name="name" placeholder="Google Ads Pool" required style="margin-bottom:6px;" />
+            <div class="row-2" style="margin-bottom:6px;">
+              <select name="poolType"><option value="dynamic">Dynamic (DNI)</option><option value="static">Static Source</option></select>
+              <input type="text" name="sourceLabel" placeholder="Google Ads" />
+            </div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" name="swapTargetNumber" placeholder="Swap target e.g. (555) 000-1111" />
+              <input type="text" name="forwardToNumber" placeholder="Forward E.164 e.g. +15125550199" />
+            </div>
+            <input type="text" name="whisperMessage" placeholder="Whisper: Lead from Google Ads..." style="margin-bottom:6px;" />
+            <div class="row-2" style="margin-bottom:6px;">
+              <select name="disclosureJurisdiction">
+                <option value="all_party">All-Party Disclosure</option>
+                <option value="two_party">Two-Party Disclosure</option>
+                <option value="one_party">One-Party</option>
+              </select>
+              <select name="ivrFlowId" id="call-pool-ivr-select"><option value="">Direct Forward</option></select>
+            </div>
+            <div class="row-inline" style="gap:12px;font-size:0.78rem;margin-bottom:8px;">
+              <label><input type="checkbox" name="recordingEnabled" checked /> Dual-Ch Record</label>
+              <label><input type="checkbox" name="recordingDisclosureEnabled" checked /> Mandatory Disclosure</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Create Pool</button>
+          </form>
+
+          <div>
+            <div class="question-editor-box" style="margin-bottom:10px;">
+              <div class="muted" style="font-weight:700;margin-bottom:6px;">Provision &amp; Assign Tracking Number</div>
+              <form id="call-num-search-form" class="row-inline" style="gap:6px;margin-bottom:6px;">
+                <select name="numberType" style="width:auto;"><option value="local">Local</option><option value="toll_free">Toll-Free</option></select>
+                <input type="text" name="areaCode" placeholder="Area (512)" style="width:95px;" />
+                <select id="call-buy-pool-select" style="flex:1;"></select>
+                <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+              </form>
+              <div id="call-num-results"></div>
+            </div>
+            <div id="call-pools-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="call-pane-ivr" class="call-subpane hidden">
+        <form id="call-ivr-form" class="question-editor-box" style="margin-bottom:10px;">
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" name="name" placeholder="Main Office IVR" required />
+            <input type="text" name="opt1Target" placeholder="Press 1 Forward E.164 (+1...)" required />
+          </div>
+          <input type="text" name="greetingText" value="Thank you for calling. Press 1 for Sales, or 2 to leave a message." style="margin-bottom:6px;" />
+          <button type="submit" class="btn btn-primary btn-sm">Save IVR Menu</button>
+        </form>
+        <div id="call-ivrs-list"></div>
+      </div>
+
+      <div id="call-pane-logs" class="call-subpane hidden">
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Caller</th>
+                <th>Status</th>
+                <th>Attribution</th>
+                <th>AI Summary</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="call-logs-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

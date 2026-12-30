@@ -17,6 +17,8 @@ export const WORKFLOW_TRIGGER_TYPES = [
   'booking.rescheduled',
   'booking.cancelled',
   'booking.no_show',
+  'call.missed',
+  'call.ended',
   'payment.succeeded',
   'payment.refunded',
   'inbound.webhook',
@@ -338,7 +340,22 @@ export function interpolateWorkflowText(
   });
 }
 
-export function getStarterWorkflowGraph(template: 'booking_goal' | 'lead_followup' | 'blank'): WorkflowGraph {
+export function getStarterWorkflowGraph(
+  template: 'booking_goal' | 'lead_followup' | 'missed_call_textback' | 'blank'
+): WorkflowGraph {
+  if (template === 'missed_call_textback') {
+    return {
+      nodes: [
+        { id: 'trg_1', type: 'trigger', label: 'Missed Call', x: 60, y: 130, config: { eventType: 'call.missed' } },
+        { id: 'sms_1', type: 'send_sms', label: 'Auto Text-Back', x: 300, y: 80, config: { body: 'Sorry we missed your call! How can we help you today?', bypassQuietHours: true } },
+        { id: 'note_1', type: 'internal_notification', label: 'Alert Team', x: 300, y: 200, config: { message: 'Missed call from {{phone}} — auto SMS text-back triggered.' } },
+      ],
+      edges: [
+        { id: 'e1', source: 'trg_1', target: 'sms_1', branch: 'default', label: '' },
+        { id: 'e2', source: 'trg_1', target: 'note_1', branch: 'default', label: '' },
+      ],
+    };
+  }
   if (template === 'booking_goal') {
     return {
       nodes: [
