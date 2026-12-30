@@ -38,7 +38,8 @@
           <button class="nav-tab" data-tab="communities">12. Comm.</button>
         </nav>
 
-        <div class="row-inline" style="gap:5px;">
+        <div class="row-inline" style="gap:4px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-analytics-tab" title="Analytics &amp; Reports">📊</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-open-reviews-modal" title="Reputation &amp; Reviews">⭐ Reviews</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-open-calls-modal" title="Call Tracking &amp; Browser Softphone">📞 Calls</button>
           <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -50,21 +51,21 @@
     </header>
 
     <main class="main-content">
-      <!-- KPI Summary -->
+      <!-- KPI Summary (Click any card to open full Analytics & Reports tab) -->
       <section class="stats-row" id="stats-row">
-        <div class="stat-card">
+        <div class="stat-card" data-open-analytics="true" style="cursor:pointer;" title="Open Analytics &amp; Reports">
           <div class="stat-label">Total Leads</div>
           <div class="stat-value" id="stat-total">0</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card" data-open-analytics="true" style="cursor:pointer;" title="Open Analytics &amp; Reports">
           <div class="stat-label">Inbound Funnel Leads</div>
           <div class="stat-value" id="stat-inbound">0</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card" data-open-analytics="true" style="cursor:pointer;" title="Open Analytics &amp; Reports">
           <div class="stat-label">Outbound B2B Prospects</div>
           <div class="stat-value" id="stat-outbound">0</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card" data-open-analytics="true" style="cursor:pointer;" title="Open Analytics &amp; Reports">
           <div class="stat-label">Active Category Funnels</div>
           <div class="stat-value" id="stat-funnels">0</div>
         </div>
@@ -1536,6 +1537,108 @@
                   <tbody id="comm-reports-tbody"></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 13: ANALYTICS, MULTI-TOUCH ATTRIBUTION & WHITE-LABEL REPORTS (STEP 16) -->
+      <section id="view-analytics" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Analytics &amp; White-Label Reports</h1>
+            <p>First-party pixel (<code>lp-track.js</code> &lt; 10 KB), 5-model multi-touch attribution, ETL ad connectors, drag-and-drop widgets, agency rollup &amp; scheduled Playwright/Chromium PDF reports.</p>
+          </div>
+          <div class="row-inline">
+            <select id="an-days-select" style="width:auto;padding:6px 10px;font-size:0.8rem;">
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+            <select id="an-model-select" style="width:auto;padding:6px 10px;font-size:0.8rem;">
+              <option value="first_touch">First-Touch</option>
+              <option value="last_touch">Last-Touch</option>
+              <option value="linear">Linear</option>
+              <option value="time_decay">Time-Decay</option>
+              <option value="position_based" selected>Position-Based (40/20/40)</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-analytics-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="analytics-auth-notice" class="status-banner warn">
+          Sign in to view multi-touch attribution, agency rollups, connectors, and scheduled PDF reports.
+        </div>
+
+        <div id="analytics-workspace-content" class="hidden">
+          <div class="stats-row" id="an-widgets-grid" style="margin-bottom:16px;"></div>
+          <div id="an-native-metrics" class="card muted" style="padding:12px 16px;margin-bottom:18px;font-size:0.84rem;font-weight:600;"></div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title"><span>Multi-Touch Attribution &amp; Unit Economics (Drag widgets above to reorder)</span></div>
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead><tr><th>Campaign</th><th>Source</th><th>Revenue</th><th>Spend</th><th>ROAS</th><th>CPL</th><th>CAC</th></tr></thead>
+                <tbody id="an-attribution-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="card">
+              <div class="card-title"><span>Ad &amp; Analytics ETL Connectors</span></div>
+              <form id="an-conn-form" style="margin-bottom:12px;">
+                <div class="row-2">
+                  <div class="field"><label>Provider</label><select name="provider"><option value="google_ads">Google Ads</option><option value="meta_ads">Meta Ads</option><option value="ga4">GA4</option><option value="gsc">Search Console</option><option value="gbp">Google Business Profile</option><option value="stripe">Stripe</option></select></div>
+                  <div class="field"><label>Account Name</label><input type="text" name="accountName" placeholder="Main Ads Acct" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>External Account ID *</label><input type="text" name="externalAccountId" placeholder="act_123456" required /></div>
+                  <div class="field"><label>OAuth Token (encrypted at rest)</label><input type="text" name="accessToken" placeholder="Optional" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Connect Provider</button>
+              </form>
+              <table class="data-table">
+                <thead><tr><th>Provider</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="an-connections-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>White-Label PDF Reports &amp; Share Link</span></div>
+              <form id="an-pdf-form" style="margin-bottom:12px;">
+                <div class="row-2">
+                  <div class="field"><label>Report Title</label><input type="text" name="name" value="Monthly Executive Report" required /></div>
+                  <div class="field"><label>Cadence</label><select name="cadence"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+                </div>
+                <div class="field"><label>Recipient Email (optional)</label><input type="email" name="recipient" placeholder="client@company.com" /></div>
+                <button type="submit" class="btn btn-primary btn-sm">Create Schedule &amp; Run PDF Now</button>
+              </form>
+              <table class="data-table" style="margin-bottom:12px;">
+                <thead><tr><th>Status</th><th>Run At</th><th>Download</th></tr></thead>
+                <tbody id="an-runs-tbody"></tbody>
+              </table>
+              <form id="an-share-form" class="row-inline">
+                <input type="password" name="password" placeholder="Share link password (min 4)" minlength="4" required style="flex:1;" />
+                <button type="submit" class="btn btn-secondary btn-sm">Create Share Link</button>
+              </form>
+              <div id="an-share-out" class="status-banner ok hidden" style="margin-top:8px;font-size:0.78rem;word-break:break-all;"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Agency Multi-Workspace Rollup Scorecard</span></div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Workspace</th><th>Leads</th><th>Revenue</th><th>Spend</th><th>ROAS</th><th>Pipeline</th></tr></thead>
+                  <tbody id="an-rollup-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>First-Party Tracking Pixel (&lt; 10 KB, GDPR Consent Hook)</span></div>
+              <pre id="an-pixel-snippet" style="background:var(--surface-muted);padding:12px;border-radius:8px;font-size:0.74rem;overflow-x:auto;white-space:pre-wrap;"></pre>
             </div>
           </div>
         </div>

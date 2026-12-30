@@ -2830,3 +2830,149 @@ export const notificationPrefs = lpV2.table(
   },
   (t) => [primaryKey({ columns: [t.communityId, t.userId] })]
 );
+
+// ==========================================
+// STEP 16 OF 18 (Phase 8A): First-Party Tracking, Attribution, ETL Connectors & White-Label Reports
+// ==========================================
+
+export const trackingEvents = lpV2.table(
+  'tracking_events',
+  {
+    id: uuid('id').defaultRandom().notNull(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    visitorId: text('visitor_id').notNull(),
+    sessionId: text('session_id').default('').notNull(),
+    contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+    eventType: text('event_type').default('pageview').notNull(),
+    pageUrl: text('page_url').default('').notNull(),
+    referrer: text('referrer').default('').notNull(),
+    ctaLabel: text('cta_label').default('').notNull(),
+    utmSource: text('utm_source').default('').notNull(),
+    utmMedium: text('utm_medium').default('').notNull(),
+    utmCampaign: text('utm_campaign').default('').notNull(),
+    utmTerm: text('utm_term').default('').notNull(),
+    utmContent: text('utm_content').default('').notNull(),
+    gclid: text('gclid').default('').notNull(),
+    fbclid: text('fbclid').default('').notNull(),
+    msclkid: text('msclkid').default('').notNull(),
+    ttclid: text('ttclid').default('').notNull(),
+    metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+    consentGranted: boolean('consent_granted').default(true).notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.id, t.occurredAt] })]
+);
+
+export const adConnections = lpV2.table(
+  'ad_connections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    accountName: text('account_name').default('').notNull(),
+    externalAccountId: text('external_account_id').notNull(),
+    accessTokenEncrypted: text('access_token_encrypted'),
+    refreshTokenEncrypted: text('refresh_token_encrypted'),
+    status: text('status').default('connected').notNull(),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('ad_connections_ws_prov_ext_uniq').on(t.workspaceId, t.provider, t.externalAccountId)]
+);
+
+export const dailyMetrics = lpV2.table(
+  'daily_metrics',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    metricDate: date('metric_date').notNull(),
+    source: text('source').notNull(),
+    campaign: text('campaign').default('all').notNull(),
+    impressions: integer('impressions').default(0).notNull(),
+    clicks: integer('clicks').default(0).notNull(),
+    spendCents: integer('spend_cents').default(0).notNull(),
+    leadsCount: integer('leads_count').default(0).notNull(),
+    conversionsCount: integer('conversions_count').default(0).notNull(),
+    revenueCents: integer('revenue_cents').default(0).notNull(),
+    metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('daily_metrics_ws_date_src_camp_uniq').on(t.workspaceId, t.metricDate, t.source, t.campaign)]
+);
+
+export const dashboards = lpV2.table('dashboards', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description').default('').notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
+  shareTokenHash: text('share_token_hash').unique(),
+  sharePasswordHash: text('share_password_hash'),
+  shareEnabled: boolean('share_enabled').default(false).notNull(),
+  shareExpiresAt: timestamp('share_expires_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const dashboardWidgets = lpV2.table('dashboard_widgets', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  dashboardId: uuid('dashboard_id')
+    .notNull()
+    .references(() => dashboards.id, { onDelete: 'cascade' }),
+  widgetType: text('widget_type').notNull(),
+  title: text('title').notNull(),
+  metricKey: text('metric_key').notNull(),
+  gridX: integer('grid_x').default(0).notNull(),
+  gridY: integer('grid_y').default(0).notNull(),
+  gridW: integer('grid_w').default(3).notNull(),
+  gridH: integer('grid_h').default(2).notNull(),
+  position: integer('position').default(0).notNull(),
+  configJson: jsonb('config_json').$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const reportSchedules = lpV2.table('report_schedules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  dashboardId: uuid('dashboard_id').references(() => dashboards.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  cadence: text('cadence').default('weekly').notNull(),
+  recipientsJson: jsonb('recipients_json').$type<string[]>().default([]).notNull(),
+  brandingJson: jsonb('branding_json').$type<Record<string, string>>().default({}).notNull(),
+  dateRangeDays: integer('date_range_days').default(30).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  lastRunAt: timestamp('last_run_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const reportRuns = lpV2.table('report_runs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  scheduleId: uuid('schedule_id').references(() => reportSchedules.id, { onDelete: 'set null' }),
+  dashboardId: uuid('dashboard_id').references(() => dashboards.id, { onDelete: 'set null' }),
+  status: text('status').default('completed').notNull(),
+  pdfObjectKey: text('pdf_object_key'),
+  pdfSha256: text('pdf_sha256'),
+  emailedToJson: jsonb('emailed_to_json').$type<string[]>().default([]).notNull(),
+  errorText: text('error_text'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

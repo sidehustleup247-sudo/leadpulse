@@ -26,6 +26,7 @@ import { initReviewsUi } from './reviews-ui.js';
 import { initDocsModule, refreshDocsView } from './docs-ui.js';
 import { initCoursesModule, refreshCoursesView } from './courses-ui.js';
 import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.js';
+import { initAnalyticsModule, refreshAnalyticsView } from './analytics-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -89,6 +90,8 @@ function switchTab(tabName) {
     void refreshCoursesView();
   } else if (tabName === 'communities') {
     void refreshCommunitiesView();
+  } else if (tabName === 'analytics') {
+    void refreshAnalyticsView();
   }
 }
 
@@ -626,6 +629,7 @@ function setupAuthModal() {
       if (uiState.activeTab === 'docs') void refreshDocsView();
       if (uiState.activeTab === 'courses') void refreshCoursesView();
       if (uiState.activeTab === 'communities') void refreshCommunitiesView();
+      if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -668,6 +672,7 @@ function setupAuthModal() {
       if (uiState.activeTab === 'docs') void refreshDocsView();
       if (uiState.activeTab === 'courses') void refreshCoursesView();
       if (uiState.activeTab === 'communities') void refreshCommunitiesView();
+      if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -690,6 +695,7 @@ function setupAuthModal() {
     void refreshDocsView();
     void refreshCoursesView();
     void refreshCommunitiesView();
+    void refreshAnalyticsView();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -724,6 +730,7 @@ function setupAuthModal() {
     if (uiState.activeTab === 'docs') void refreshDocsView();
     if (uiState.activeTab === 'courses') void refreshCoursesView();
     if (uiState.activeTab === 'communities') void refreshCommunitiesView();
+    if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -986,6 +993,12 @@ async function bootstrap() {
   initDocsModule({ store, escapeHtml, showToast });
   initCoursesModule({ store, escapeHtml, showToast });
   initCommunitiesModule({ store, escapeHtml, showToast });
+  initAnalyticsModule({ store, escapeHtml, showToast });
+
+  document.getElementById('btn-open-analytics-tab')?.addEventListener('click', () => switchTab('analytics'));
+  document.querySelectorAll('[data-open-analytics="true"]').forEach((card) => {
+    card.addEventListener('click', () => switchTab('analytics'));
+  });
 
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab && document.getElementById(`view-${urlTab}`)) {
@@ -1006,6 +1019,7 @@ async function bootstrap() {
     if (uiState.activeTab === 'docs') void refreshDocsView();
     if (uiState.activeTab === 'courses') void refreshCoursesView();
     if (uiState.activeTab === 'communities') void refreshCommunitiesView();
+    if (uiState.activeTab === 'analytics') void refreshAnalyticsView();
   }
 }
 
