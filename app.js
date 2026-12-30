@@ -15,6 +15,7 @@ import {
   syncFormsFromServer,
 } from './forms-builder.js';
 import { initFunnelsUi, refreshFunnelsSuite } from './funnels-ui.js';
+import { initSitesBuilder, refreshSitesView } from './sites-builder.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -62,6 +63,8 @@ function switchTab(tabName) {
     void refreshFinderHistory();
   } else if (tabName === 'crm') {
     renderCrmTable();
+  } else if (tabName === 'sites') {
+    void refreshSitesView();
   }
 }
 
@@ -591,6 +594,7 @@ function setupAuthModal() {
       updateStats();
       renderCrmTable();
       void refreshFunnelsSuite();
+      void refreshSitesView();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -625,6 +629,7 @@ function setupAuthModal() {
       updateStats();
       renderCrmTable();
       void refreshFunnelsSuite();
+      void refreshSitesView();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -638,6 +643,7 @@ function setupAuthModal() {
     store.session = null;
     store.serverAvailable = false;
     void refreshFunnelsSuite();
+    void refreshSitesView();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -664,6 +670,7 @@ function setupAuthModal() {
     updateStats();
     renderCrmTable();
     void refreshFunnelsSuite();
+    void refreshSitesView();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -693,6 +700,7 @@ function setupAuthModal() {
     updateStats();
     renderCrmTable();
     void refreshFunnelsSuite();
+    void refreshSitesView();
     renderAuthState();
     showToast(`Created workspace "${name}"`);
   });
@@ -909,6 +917,7 @@ async function bootstrap() {
   initCrmModule({ store, escapeHtml, showToast, updateStats, exportRowsToCsv });
   initFormsBuilder({ store, escapeHtml, showToast });
   initFunnelsUi({ store, escapeHtml, showToast });
+  initSitesBuilder({ store, escapeHtml, showToast });
 
   syncEditorWithActiveFunnel();
   updateStats();
@@ -916,6 +925,7 @@ async function bootstrap() {
   if (store.session) {
     void refreshFinderHistory();
     void refreshFunnelsSuite();
+    void refreshSitesView();
   }
 }
 

@@ -41,6 +41,11 @@ import { createCrmRouter } from './routes/crm.js';
 import { createFormsAdminRouter, createFormsPublicRouter } from './routes/forms.js';
 import { createFunnelsAdminRouter, createFunnelsPublicRouter } from './routes/funnels.js';
 import {
+  createHostRoutingMiddleware,
+  createSitesAdminRouter,
+  createSitesPublicPreviewRouter,
+} from './routes/sites.js';
+import {
   createApiKeySchema,
   createWebhookSchema,
   createWorkspaceSchema,
@@ -71,6 +76,9 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/forms-builder.js': 'forms-builder.js',
   '/funnel-public.js': 'funnel-public.js',
   '/funnels-ui.js': 'funnels-ui.js',
+  '/site-public.css': 'site-public.css',
+  '/site-public.js': 'site-public.js',
+  '/sites-builder.js': 'sites-builder.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -160,6 +168,10 @@ export function createApp() {
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
+
+  // Step 5 SECURITY: Separate-origin Host-header router MUST execute before admin auth/routes!
+  // Requests to verified custom domains or `*.sites.<suffix>` never see admin cookies or admin APIs.
+  app.use(createHostRoutingMiddleware());
 
   const authRateLimit = createRedisRateLimiter({
     keyPrefix: 'auth',
@@ -1106,6 +1118,9 @@ export function createApp() {
   // Step 4 Public Funnels, Stripe Checkout, OTO Upsells & Stripe Webhook (/p/:slug, /api/public/funnels/*, /api/webhooks/stripe)
   app.use('/', createFunnelsPublicRouter());
 
+  // Step 5 Sandboxed Opaque-Origin Site Preview (/s/:siteSlug/*) + public site assets
+  app.use('/', createSitesPublicPreviewRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1114,6 +1129,9 @@ export function createApp() {
 
   // Step 4 Admin Funnels, Templates, Products, Coupons, Stripe Connect & A/B Experiments
   app.use('/api', createFunnelsAdminRouter(apiRateLimit));
+
+  // Step 5 Admin Websites, Pages, Immutable Versions, Brand Board, Blog CMS, Redirects & Custom Domains
+  app.use('/api', createSitesAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

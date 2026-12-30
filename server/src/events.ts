@@ -22,7 +22,13 @@ export type DomainEventType =
   | 'funnel.published'
   | 'payment.succeeded'
   | 'payment.refunded'
-  | 'ab.winner_promoted';
+  | 'ab.winner_promoted'
+  | 'site.created'
+  | 'page.published'
+  | 'page.rolled_back'
+  | 'blog.published'
+  | 'domain.added'
+  | 'domain.verified';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

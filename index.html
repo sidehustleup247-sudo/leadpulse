@@ -26,6 +26,7 @@
           <button class="nav-tab" data-tab="crm">
             4. Leads CRM <span class="badge-count" id="crm-count">0</span>
           </button>
+          <button class="nav-tab" data-tab="sites">5. Websites &amp; Blog</button>
         </nav>
 
         <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -591,6 +592,216 @@
                   <button type="submit" class="btn btn-primary btn-sm">Add Rule</button>
                 </form>
                 <div id="settings-scoring-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: WEBSITES & BLOG BUILDER (Step 5 of 18) -->
+      <section id="view-sites" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Websites &amp; Blog Builder</h1>
+            <p>Structured JSON AST pages with Global Brand Board inheritance, immutable version rollback, Blog CMS, SEO, 301 redirects &amp; separate-origin custom domains.</p>
+          </div>
+          <div class="row-inline">
+            <span class="pill pill-amber" id="sites-isolation-badge">Separate-Origin Ready</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sites-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="sites-auth-hint" class="status-banner warn hidden">
+          Sign in via the top-right account button to create websites, edit visual JSON AST pages, publish immutable versions, manage blog posts, redirects &amp; custom domains.
+        </div>
+
+        <div id="sites-workspace-body">
+          <!-- Site & Page Selector Toolbar -->
+          <div class="card" style="margin-bottom:16px;">
+            <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div class="row-inline" style="flex-wrap:wrap;gap:8px;">
+                <select id="sites-select" style="width:auto;min-width:200px;"></select>
+                <form id="sites-create-form" class="row-inline" style="gap:6px;">
+                  <input type="text" name="name" placeholder="New site name..." style="width:180px;padding:7px 10px;" required />
+                  <button type="submit" class="btn btn-primary btn-sm">+ Site</button>
+                </form>
+              </div>
+              <div class="row-inline" style="flex-wrap:wrap;gap:8px;">
+                <a class="btn btn-secondary btn-sm hidden" id="btn-site-open-preview" href="#" target="_blank" rel="noopener noreferrer">Preview /s/ ↗</a>
+                <a class="btn btn-secondary btn-sm hidden" id="btn-site-open-blog" href="#" target="_blank" rel="noopener noreferrer">Blog ↗</a>
+                <a class="btn btn-secondary btn-sm hidden" id="btn-site-open-rss" href="#" target="_blank" rel="noopener noreferrer">RSS</a>
+                <a class="btn btn-secondary btn-sm hidden" id="btn-site-open-sitemap" href="#" target="_blank" rel="noopener noreferrer">sitemap.xml</a>
+              </div>
+            </div>
+            <div class="sites-subtabs" style="margin-top:12px;">
+              <button type="button" class="sites-subtab active" data-subtab="editor">Visual AST Editor</button>
+              <button type="button" class="sites-subtab" data-subtab="brand">Global Brand Board</button>
+              <button type="button" class="sites-subtab" data-subtab="blog">Blog / CMS</button>
+              <button type="button" class="sites-subtab" data-subtab="seo">SEO, Redirects &amp; Domains</button>
+            </div>
+          </div>
+
+          <!-- Subtab 1: Visual JSON AST Editor -->
+          <div id="sites-pane-editor" class="sites-subpane">
+            <div class="card" style="margin-bottom:14px;">
+              <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div class="row-inline" style="flex-wrap:wrap;gap:8px;">
+                  <select id="sites-page-select" style="width:auto;min-width:180px;"></select>
+                  <form id="sites-page-create-form" class="row-inline" style="gap:6px;">
+                    <input type="text" name="title" placeholder="New page title..." style="width:155px;padding:7px 10px;" required />
+                    <button type="submit" class="btn btn-secondary btn-sm">+ Page</button>
+                  </form>
+                  <span class="pill pill-slate" id="sites-page-status-pill">draft</span>
+                </div>
+                <div class="row-inline" style="flex-wrap:wrap;gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-ast-undo" title="Undo">↩ Undo</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-ast-redo" title="Redo">↪ Redo</button>
+                  <div class="viewport-switch" role="group" aria-label="Preview viewport">
+                    <button type="button" class="vp-btn active" data-vp="desktop">Desktop</button>
+                    <button type="button" class="vp-btn" data-vp="tablet">Tablet</button>
+                    <button type="button" class="vp-btn" data-vp="mobile">Mobile</button>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-page-save-draft">Save Draft</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-page-publish">Publish Version</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ast-workspace">
+              <!-- Left: 15-Block Palette + Outline Tree -->
+              <div class="card ast-sidebar">
+                <div class="muted" style="font-weight:700;font-size:0.78rem;margin-bottom:6px;text-transform:uppercase;">Add Block (JSON AST)</div>
+                <div id="ast-block-palette" class="ast-block-palette"></div>
+                <div class="muted" style="font-weight:700;font-size:0.78rem;margin:14px 0 6px;text-transform:uppercase;">Page Outline</div>
+                <div id="ast-node-list" class="ast-node-list"></div>
+              </div>
+
+              <!-- Center: Responsive Live Preview -->
+              <div class="card ast-canvas-card">
+                <div class="muted" style="font-size:0.78rem;margin-bottom:8px;display:flex;justify-content:space-between;">
+                  <span>Live Sandboxed AST Preview (Global Brand Board applied)</span>
+                  <span id="ast-vp-label">100% Desktop</span>
+                </div>
+                <div id="ast-preview-shell" class="ast-preview-shell vp-desktop">
+                  <div id="ast-preview-canvas"></div>
+                </div>
+              </div>
+
+              <!-- Right: Node Props, Styles & Immutable Versions -->
+              <div class="card ast-inspector">
+                <div class="muted" style="font-weight:700;font-size:0.78rem;margin-bottom:8px;text-transform:uppercase;">Selected Block Inspector</div>
+                <div id="ast-inspector-body" class="muted" style="font-size:0.84rem;">Select a block in the outline to edit its content &amp; styles.</div>
+
+                <div style="border-top:1px solid var(--border);margin:16px 0 10px;padding-top:12px;">
+                  <div class="muted" style="font-weight:700;font-size:0.78rem;margin-bottom:6px;text-transform:uppercase;">Immutable Published Versions</div>
+                  <div id="page-versions-list" style="max-height:220px;overflow-y:auto;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Global Brand Board -->
+          <div id="sites-pane-brand" class="sites-subpane hidden">
+            <div class="card">
+              <div class="card-title"><span>Workspace Global Brand Board</span></div>
+              <form id="brand-board-form" class="settings-grid">
+                <div class="field"><label>Brand Name</label><input type="text" name="name" required /></div>
+                <div class="field"><label>Primary Color</label><input type="color" name="primaryColor" value="#2563eb" style="height:40px;padding:3px;" /></div>
+                <div class="field"><label>Secondary Color</label><input type="color" name="secondaryColor" value="#0f172a" style="height:40px;padding:3px;" /></div>
+                <div class="field"><label>Accent Color</label><input type="color" name="accentColor" value="#7c3aed" style="height:40px;padding:3px;" /></div>
+                <div class="field"><label>Background Color</label><input type="color" name="backgroundColor" value="#f8fafc" style="height:40px;padding:3px;" /></div>
+                <div class="field"><label>Text Color</label><input type="color" name="textColor" value="#0f172a" style="height:40px;padding:3px;" /></div>
+                <div class="field"><label>Heading Font</label><input type="text" name="headingFont" value="Inter" /></div>
+                <div class="field"><label>Body Font</label><input type="text" name="bodyFont" value="Inter" /></div>
+                <div class="field"><label>Logo URL (https://)</label><input type="url" name="logoUrl" placeholder="https://..." /></div>
+                <div class="field"><label>Favicon URL (https://)</label><input type="url" name="faviconUrl" placeholder="https://..." /></div>
+                <div class="field"><label>Button Radius (px)</label><input type="number" name="buttonRadiusPx" min="0" max="999" value="10" /></div>
+                <div class="field"><label>Button Style</label><select name="buttonStyle"><option value="solid">Solid</option><option value="outline">Outline</option></select></div>
+                <div style="grid-column:1/-1;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Global Brand Board</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Subtab 3: Blog / CMS -->
+          <div id="sites-pane-blog" class="sites-subpane hidden">
+            <div class="settings-grid">
+              <div class="card">
+                <div class="card-title"><span>Create / Schedule Blog Post</span></div>
+                <form id="blog-post-form">
+                  <div class="field"><label>Title *</label><input type="text" name="title" placeholder="10 Ways to Double Qualified Leads" required /></div>
+                  <div class="row-2">
+                    <div class="field"><label>Category</label><input type="text" name="category" value="Growth" /></div>
+                    <div class="field"><label>Tags (comma-separated)</label><input type="text" name="tags" placeholder="seo, funnels" /></div>
+                  </div>
+                  <div class="row-2">
+                    <div class="field"><label>Status</label><select name="status"><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></div>
+                    <div class="field"><label>Schedule For (optional)</label><input type="datetime-local" name="scheduledFor" /></div>
+                  </div>
+                  <div class="field"><label>Excerpt</label><input type="text" name="excerpt" placeholder="Short summary shown in blog index &amp; RSS..." /></div>
+                  <div class="field"><label>Post Content (Safe Markdown — raw HTML escaped)</label><textarea name="markdown" rows="5" placeholder="## Intro&#10;Write your **article** here..."></textarea></div>
+                  <div class="row-2">
+                    <div class="field"><label>SEO Title</label><input type="text" name="seoTitle" /></div>
+                    <div class="field"><label>OG / Cover Image URL</label><input type="url" name="coverImageUrl" placeholder="https://..." /></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">Save Blog Post</button>
+                </form>
+              </div>
+              <div class="card">
+                <div class="card-title"><span>Blog Posts</span></div>
+                <div id="sites-blog-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 4: SEO, Redirects & Custom Domains -->
+          <div id="sites-pane-seo" class="sites-subpane hidden">
+            <div class="settings-grid">
+              <div class="card">
+                <div class="card-title"><span>Site SEO &amp; robots.txt</span></div>
+                <form id="site-seo-form">
+                  <div class="field"><label>Default SEO Title</label><input type="text" name="seoTitle" /></div>
+                  <div class="field"><label>Meta Description</label><textarea name="seoDescription" rows="2"></textarea></div>
+                  <div class="field"><label>Default OpenGraph Image URL</label><input type="url" name="ogImageUrl" placeholder="https://..." /></div>
+                  <div class="field"><label>robots.txt</label><textarea name="robotsTxt" rows="4"></textarea></div>
+                  <div class="row-inline" style="gap:14px;margin-bottom:10px;">
+                    <label style="font-size:0.84rem;"><input type="checkbox" name="sitemapEnabled" checked /> Enable sitemap.xml</label>
+                    <label style="font-size:0.84rem;"><input type="checkbox" name="rssEnabled" checked /> Enable RSS feed</label>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">Save SEO Settings</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-title"><span>301 / 302 Redirect Manager</span></div>
+                <form id="site-redirect-form" class="row-inline" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                  <input type="text" name="sourcePath" placeholder="/old-page" style="flex:1;min-width:110px;" required />
+                  <input type="text" name="targetUrl" placeholder="/new-page or https://..." style="flex:1.4;min-width:140px;" required />
+                  <select name="statusCode" style="width:74px;"><option value="301">301</option><option value="302">302</option></select>
+                  <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                </form>
+                <div id="site-redirects-list"></div>
+              </div>
+
+              <div class="card" style="grid-column:1/-1;">
+                <div class="card-title">
+                  <span>Custom Domains (Separate-Origin Session Isolation)</span>
+                  <span class="pill pill-green">Zero Admin Cookie Leakage</span>
+                </div>
+                <p class="muted" style="font-size:0.84rem;margin-top:0;">
+                  Published customer sites route by <code>Host</code> header to verified custom domains or <code>&lt;slug&gt;.sites.localhost</code> / <code>&lt;slug&gt;.leadpulsesites.com</code> with strict CSP and admin cookies stripped.
+                </p>
+                <form id="site-domain-form" class="row-inline" style="flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                  <input type="text" name="hostname" placeholder="www.clientdomain.com" style="flex:1;min-width:220px;" required />
+                  <select name="provider" style="width:auto;">
+                    <option value="manual">Manual DNS (TXT + CNAME)</option>
+                    <option value="vercel">Vercel Domains Adapter</option>
+                    <option value="cloudflare">Cloudflare for SaaS Adapter</option>
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Connect Domain</button>
+                </form>
+                <div id="site-domains-list"></div>
               </div>
             </div>
           </div>

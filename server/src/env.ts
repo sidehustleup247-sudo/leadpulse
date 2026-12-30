@@ -25,6 +25,13 @@ const envSchema = z.object({
   STORAGE_SECRET_ACCESS_KEY: z.string().optional().default(''),
   SUPABASE_URL: z.string().optional().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
+  PUBLIC_SITES_HOST_SUFFIX: z.string().optional().default('sites.localhost'),
+  ADMIN_HOSTS: z.string().optional().default(''),
+  DOMAIN_PROVIDER: z.enum(['manual', 'vercel', 'cloudflare']).optional().default('manual'),
+  VERCEL_API_TOKEN: z.string().optional().default(''),
+  VERCEL_PROJECT_ID: z.string().optional().default(''),
+  CLOUDFLARE_API_TOKEN: z.string().optional().default(''),
+  CLOUDFLARE_ZONE_ID: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -110,10 +110,19 @@ export const customDomains = lpV2.table('custom_domains', {
   workspaceId: uuid('workspace_id')
     .notNull()
     .references(() => workspaces.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id'),
   hostname: text('hostname').notNull().unique(),
   verificationToken: text('verification_token').notNull(),
   verifiedAt: timestamp('verified_at', { withTimezone: true }),
   sslStatus: text('ssl_status').default('pending').notNull(),
+  provider: text('provider').default('manual').notNull(),
+  providerDomainId: text('provider_domain_id'),
+  dnsRecordsJson: jsonb('dns_records_json')
+    .$type<Array<{ type: string; name: string; value: string; purpose?: string }>>()
+    .default([])
+    .notNull(),
+  lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+  lastError: text('last_error'),
   isPrimary: boolean('is_primary').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -919,3 +928,186 @@ export const prospects = lpV2.table(
   },
   (t) => [uniqueIndex('prospects_ws_source_key_uniq').on(t.workspaceId, t.sourceKey)]
 );
+
+// ==========================================
+// STEP 5 OF 18 (Phase 2C): Websites & Blog Builder, Brand Boards, Immutable Versions & Redirects
+// ==========================================
+
+export const pageStatusEnum = lpV2.enum('page_status', ['draft', 'published']);
+export const blogStatusEnum = lpV2.enum('blog_status', ['draft', 'scheduled', 'published']);
+export const domainProviderEnum = lpV2.enum('domain_provider', ['manual', 'vercel', 'cloudflare']);
+
+export const brandBoards = lpV2.table('brand_boards', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').default('Default Brand').notNull(),
+  primaryColor: text('primary_color').default('#2563eb').notNull(),
+  secondaryColor: text('secondary_color').default('#0f172a').notNull(),
+  accentColor: text('accent_color').default('#7c3aed').notNull(),
+  backgroundColor: text('background_color').default('#f8fafc').notNull(),
+  surfaceColor: text('surface_color').default('#ffffff').notNull(),
+  textColor: text('text_color').default('#0f172a').notNull(),
+  mutedColor: text('muted_color').default('#475569').notNull(),
+  headingFont: text('heading_font').default('Inter').notNull(),
+  bodyFont: text('body_font').default('Inter').notNull(),
+  logoUrl: text('logo_url').default('').notNull(),
+  faviconUrl: text('favicon_url').default('').notNull(),
+  buttonRadiusPx: integer('button_radius_px').default(10).notNull(),
+  buttonStyle: text('button_style').default('solid').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const globalSections = lpV2.table('global_sections', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  sectionType: text('section_type').default('custom').notNull(),
+  astJson: jsonb('ast_json')
+    .$type<Record<string, unknown>>()
+    .default({ version: 1, nodes: [] })
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const sites = lpV2.table('sites', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull(),
+  name: text('name').notNull(),
+  description: text('description').default('').notNull(),
+  status: pageStatusEnum('status').default('draft').notNull(),
+  brandBoardId: uuid('brand_board_id').references(() => brandBoards.id, { onDelete: 'set null' }),
+  defaultHeaderSectionId: uuid('default_header_section_id').references(() => globalSections.id, {
+    onDelete: 'set null',
+  }),
+  defaultFooterSectionId: uuid('default_footer_section_id').references(() => globalSections.id, {
+    onDelete: 'set null',
+  }),
+  seoTitle: text('seo_title').default('').notNull(),
+  seoDescription: text('seo_description').default('').notNull(),
+  ogImageUrl: text('og_image_url').default('').notNull(),
+  robotsTxt: text('robots_txt').default('User-agent: *\nAllow: /\n').notNull(),
+  rssEnabled: boolean('rss_enabled').default(true).notNull(),
+  sitemapEnabled: boolean('sitemap_enabled').default(true).notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const pages = lpV2.table('pages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id')
+    .notNull()
+    .references(() => sites.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull(),
+  title: text('title').notNull(),
+  isHomepage: boolean('is_homepage').default(false).notNull(),
+  status: pageStatusEnum('status').default('draft').notNull(),
+  draftAstJson: jsonb('draft_ast_json')
+    .$type<Record<string, unknown>>()
+    .default({ version: 1, nodes: [] })
+    .notNull(),
+  publishedVersionId: uuid('published_version_id'),
+  seoTitle: text('seo_title').default('').notNull(),
+  seoDescription: text('seo_description').default('').notNull(),
+  canonicalUrl: text('canonical_url').default('').notNull(),
+  ogImageUrl: text('og_image_url').default('').notNull(),
+  noindex: boolean('noindex').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const pageVersions = lpV2.table(
+  'page_versions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    pageId: uuid('page_id')
+      .notNull()
+      .references(() => pages.id, { onDelete: 'cascade' }),
+    versionNumber: integer('version_number').notNull(),
+    astSnapshotJson: jsonb('ast_snapshot_json')
+      .$type<Record<string, unknown>>()
+      .default({ version: 1, nodes: [] })
+      .notNull(),
+    brandSnapshotJson: jsonb('brand_snapshot_json')
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    seoSnapshotJson: jsonb('seo_snapshot_json')
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    changeNote: text('change_note').default('').notNull(),
+    publishedByUserId: uuid('published_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    publishedAt: timestamp('published_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('page_versions_page_ver_uniq').on(t.pageId, t.versionNumber)]
+);
+
+export const blogPosts = lpV2.table('blog_posts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id')
+    .notNull()
+    .references(() => sites.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull(),
+  title: text('title').notNull(),
+  excerpt: text('excerpt').default('').notNull(),
+  contentAstJson: jsonb('content_ast_json')
+    .$type<Record<string, unknown>>()
+    .default({ version: 1, nodes: [] })
+    .notNull(),
+  coverImageUrl: text('cover_image_url').default('').notNull(),
+  authorName: text('author_name').default('').notNull(),
+  category: text('category').default('General').notNull(),
+  tagsJson: jsonb('tags_json').$type<string[]>().default([]).notNull(),
+  status: blogStatusEnum('status').default('draft').notNull(),
+  scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  seoTitle: text('seo_title').default('').notNull(),
+  seoDescription: text('seo_description').default('').notNull(),
+  ogImageUrl: text('og_image_url').default('').notNull(),
+  canonicalUrl: text('canonical_url').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const urlRedirects = lpV2.table('url_redirects', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id')
+    .notNull()
+    .references(() => sites.id, { onDelete: 'cascade' }),
+  sourcePath: text('source_path').notNull(),
+  targetUrl: text('target_url').notNull(),
+  statusCode: integer('status_code').default(301).notNull(),
+  hitsCount: integer('hits_count').default(0).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

@@ -1,39 +1,18 @@
 import { z } from 'zod';
 
+import { BLOCK_TYPES, sitePageAstSchema } from '../sites/ast.js';
+
 /**
- * Shared JSON AST Page Schema (reused directly by Step 5 Website & Blog Builder!).
+ * Shared JSON AST Page Schema (unified between Step 4 Sales Funnels & Step 5 Websites/Blog).
  * Never stores unsanitized raw user HTML as source of truth.
  */
 export const pageAstNodeSchema = z.object({
   id: z.string().trim().min(1).max(64),
-  type: z.enum([
-    'section',
-    'heading',
-    'text',
-    'video',
-    'image',
-    'button',
-    'form_embed',
-    'order_form',
-    'order_bump',
-    'upsell_offer',
-    'divider',
-    'testimonial',
-    'faq',
-  ]),
+  type: z.enum(BLOCK_TYPES),
   props: z.record(z.unknown()).default({}),
 });
 
-export const pageAstSchema = z.object({
-  version: z.literal(1).default(1),
-  theme: z
-    .object({
-      accentColor: z.string().regex(/^#[0-9a-fA-F]{3,8}$/).optional(),
-      background: z.string().max(40).optional(),
-    })
-    .optional(),
-  nodes: z.array(pageAstNodeSchema).max(100).default([]),
-});
+export const pageAstSchema = sitePageAstSchema;
 
 export type PageAst = z.infer<typeof pageAstSchema>;
 
