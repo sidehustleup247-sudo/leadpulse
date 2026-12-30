@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "LeadConnect",
+    "slug": "leadconnect-neutral",
+    "version": "1.0.0",
+    "scheme": "leadpulse",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#f8fafc"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.leadpulse.connector",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Unlock your CRM workspace securely with Face ID.",
+        "NSCameraUsageDescription": "Attach photos directly to SMS/MMS and chat conversations.",
+        "NSPhotoLibraryUsageDescription": "Attach images to client conversations."
+      }
+    },
+    "android": {
+      "package": "com.leadpulse.connector",
+      "permissions": [
+        "USE_BIOMETRIC",
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-notifications",
+      "expo-local-authentication",
+      "expo-image-picker"
+    ]
+  }
+}

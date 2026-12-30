@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LeadPulse — Multi-Category Inbound Funnel & B2B Lead Finder</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="/icon-192.svg" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="form-public.css" />
 </head>
@@ -1644,7 +1649,17 @@
         </div>
       </section>
     </main>
+
+    <!-- Mobile PWA Bottom Navigation (<= 820px thumb-zone bar) -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="mob-tab" data-mob-tab="inbox"><span>💬</span><small>Inbox</small></button>
+      <button type="button" class="mob-tab" data-mob-tab="crm"><span>📊</span><small>Pipelines</small></button>
+      <button type="button" class="mob-tab" data-mob-tab="crm"><span>👥</span><small>Contacts</small></button>
+      <button type="button" class="mob-tab" data-mob-tab="calendars"><span>📅</span><small>Calendar</small></button>
+      <button type="button" class="mob-tab active" data-mob-tab="analytics"><span>🏠</span><small>Dashboard</small></button>
+    </nav>
   </div>
+  <script src="/pwa-mobile.js" defer></script>
 
   <!-- Auth & Workspace Switcher Modal (Step 1) -->
   <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">

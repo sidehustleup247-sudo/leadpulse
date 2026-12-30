@@ -2,6 +2,7 @@ import { getEnv } from './env.js';
 import { createApp } from './app.js';
 import { attachInboxWebSocket } from './inbox/ws-hub.js';
 import { initWorkflowEventListener } from './workflows/runner.js';
+import { initMobilePushListener } from './mobile/push.js';
 import { closeDb } from './db/index.js';
 import { closeRedis } from './redis.js';
 import { closeQueue } from './queue.js';
@@ -14,6 +15,7 @@ const server = app.listen(env.PORT, env.HOST, () => {
 });
 attachInboxWebSocket(server);
 initWorkflowEventListener();
+initMobilePushListener();
 
 async function shutdown(signal: string) {
   console.log(`\nReceived ${signal}, shutting down cleanly...`);

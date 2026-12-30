@@ -56,6 +56,7 @@ import { createDocumentsAdminRouter, createDocumentsPublicRouter } from './route
 import { createLmsAdminRouter, createLmsPublicRouter } from './routes/lms.js';
 import { createCommunitiesAdminRouter, createCommunitiesPortalRouter } from './routes/communities.js';
 import { createAnalyticsAdminRouter, createAnalyticsPublicRouter } from './routes/analytics.js';
+import { createMobileAdminRouter, createMobilePublicRouter } from './routes/mobile.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -105,6 +106,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/courses-ui.js': 'courses-ui.js',
   '/communities-ui.js': 'communities-ui.js',
   '/analytics-ui.js': 'analytics-ui.js',
+  '/pwa-mobile.js': 'pwa-mobile.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1185,6 +1187,9 @@ export function createApp() {
   // Step 16 Public First-Party Tracking Pixel (/lp-track.js), Stitch & Password-Protected Reports
   app.use('/', createAnalyticsPublicRouter());
 
+  // Step 17 PWA Manifest, Service Worker & Icons
+  app.use('/', createMobilePublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1229,6 +1234,9 @@ export function createApp() {
 
   // Step 16 Admin Analytics, Multi-Touch Attribution, ETL Connectors, Dashboards & PDF Reports
   app.use('/api', createAnalyticsAdminRouter(apiRateLimit));
+
+  // Step 17 Mobile Gray-Label Branding, Devices, Push Alerts & Offline Queue Replay
+  app.use('/api', createMobileAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

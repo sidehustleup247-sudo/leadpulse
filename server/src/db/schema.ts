@@ -2976,3 +2976,75 @@ export const reportRuns = lpV2.table('report_runs', {
   errorText: text('error_text'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 17 OF 18 (Phase 8B): Installable PWA & Gray-Labeled Native Expo Mobile App
+// ==========================================
+
+export const workspaceBranding = lpV2.table('workspace_branding', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  appName: text('app_name').default('LeadPulse').notNull(),
+  logoUrl: text('logo_url').default('').notNull(),
+  icon192Url: text('icon_192_url').default('/icon-192.svg').notNull(),
+  icon512Url: text('icon_512_url').default('/icon-512.svg').notNull(),
+  primaryColor: text('primary_color').default('#2563eb').notNull(),
+  accentColor: text('accent_color').default('#059669').notNull(),
+  bgColor: text('bg_color').default('#f8fafc').notNull(),
+  enabledTabsJson: jsonb('enabled_tabs_json')
+    .$type<string[]>()
+    .default(['inbox', 'pipelines', 'contacts', 'calendar', 'dashboard'])
+    .notNull(),
+  terminologyJson: jsonb('terminology_json')
+    .$type<Record<string, string>>()
+    .default({
+      lead: 'Lead',
+      deal: 'Deal',
+      contact: 'Contact',
+      inbox: 'Inbox',
+      calendar: 'Calendar',
+      pipeline: 'Pipeline',
+    })
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const mobileDevices = lpV2.table(
+  'mobile_devices',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deviceName: text('device_name').default('Mobile Device').notNull(),
+    platform: text('platform').notNull(),
+    appVersion: text('app_version').default('1.0.0').notNull(),
+    biometricEnabled: boolean('biometric_enabled').default(false).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('mobile_devices_ws_user_name_uniq').on(t.workspaceId, t.userId, t.deviceName)]
+);
+
+export const pushTokens = lpV2.table('push_tokens', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  deviceId: uuid('device_id').references(() => mobileDevices.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  token: text('token').notNull().unique(),
+  subscriptionJson: jsonb('subscription_json').$type<Record<string, unknown>>().default({}).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
