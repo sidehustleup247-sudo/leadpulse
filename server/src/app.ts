@@ -57,6 +57,8 @@ import { createLmsAdminRouter, createLmsPublicRouter } from './routes/lms.js';
 import { createCommunitiesAdminRouter, createCommunitiesPortalRouter } from './routes/communities.js';
 import { createAnalyticsAdminRouter, createAnalyticsPublicRouter } from './routes/analytics.js';
 import { createMobileAdminRouter, createMobilePublicRouter } from './routes/mobile.js';
+import { createPlatformAdminRouter } from './routes/platform.js';
+import { captureExceptionSentry, getObservabilityStatus, telemetryMiddleware } from './platform/observability.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -107,6 +109,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/communities-ui.js': 'communities-ui.js',
   '/analytics-ui.js': 'analytics-ui.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
+  '/platform-ui.js': 'platform-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -201,6 +204,7 @@ export function createApp() {
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
+  app.use(telemetryMiddleware);
 
   // Step 5 SECURITY: Separate-origin Host-header router MUST execute before admin auth/routes!
   // Requests to verified custom domains or `*.sites.<suffix>` never see admin cookies or admin APIs.
@@ -217,7 +221,7 @@ export function createApp() {
     windowSeconds: 60,
   });
 
-  // Health check (DB + Redis)
+  // Health, Liveness & Readiness checks (DB + Redis + Observability status)
   app.get('/api/health', async (_req: Request, res: Response) => {
     const [dbOk, redisOk] = await Promise.all([checkDbHealth(), checkRedisHealth()]);
     const healthy = dbOk && redisOk;
@@ -225,6 +229,21 @@ export function createApp() {
       ok: healthy,
       postgres: dbOk ? 'ok' : 'down',
       redis: redisOk ? 'ok' : 'down',
+      observability: getObservabilityStatus(),
+    });
+  });
+
+  app.get('/api/health/live', (_req: Request, res: Response) => {
+    res.status(200).json({ ok: true, status: 'alive', uptimeSec: Math.round(process.uptime()) });
+  });
+
+  app.get('/api/health/ready', async (_req: Request, res: Response) => {
+    const [dbOk, redisOk] = await Promise.all([checkDbHealth(), checkRedisHealth()]);
+    const ready = dbOk && redisOk;
+    res.status(ready ? 200 : 503).json({
+      ready,
+      postgres: dbOk ? 'ready' : 'down',
+      redis: redisOk ? 'ready' : 'down',
     });
   });
 
@@ -1238,6 +1257,9 @@ export function createApp() {
   // Step 17 Mobile Gray-Label Branding, Devices, Push Alerts & Offline Queue Replay
   app.use('/api', createMobileAdminRouter(apiRateLimit));
 
+  // Step 18 Platform Snapshots, SaaS Rebilling, GDPR/CCPA/DPDP Exports & Erasure, Audit Export & Webhook DLQ
+  app.use('/api', createPlatformAdminRouter(apiRateLimit));
+
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith('/api/')) {
@@ -1270,7 +1292,8 @@ export function createApp() {
   });
 
   // Centralized error handler
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    captureExceptionSentry(err, { path: req.path, method: req.method });
     console.error('[server] unhandled error:', err);
     if (res.headersSent) return;
     const message = err instanceof Error ? err.message : 'Internal server error';

@@ -27,6 +27,7 @@ import { initDocsModule, refreshDocsView } from './docs-ui.js';
 import { initCoursesModule, refreshCoursesView } from './courses-ui.js';
 import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.js';
 import { initAnalyticsModule, refreshAnalyticsView } from './analytics-ui.js';
+import { initPlatformUi } from './platform-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -994,6 +995,7 @@ async function bootstrap() {
   initCoursesModule({ store, escapeHtml, showToast });
   initCommunitiesModule({ store, escapeHtml, showToast });
   initAnalyticsModule({ store, escapeHtml, showToast });
+  initPlatformUi({ store, escapeHtml, showToast });
 
   document.getElementById('btn-open-analytics-tab')?.addEventListener('click', () => switchTab('analytics'));
   document.querySelectorAll('[data-open-analytics="true"]').forEach((card) => {

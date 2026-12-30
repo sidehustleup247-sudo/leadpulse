@@ -3048,3 +3048,128 @@ export const pushTokens = lpV2.table('push_tokens', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 18 OF 18 (Phase 8C): Sub-Account Snapshots, SaaS Rebilling & Privacy Hardening
+// ==========================================
+
+export const snapshots = lpV2.table('snapshots', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  agencyId: uuid('agency_id')
+    .notNull()
+    .references(() => agencies.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  niche: text('niche').default('General').notNull(),
+  versionNumber: integer('version_number').default(1).notNull(),
+  description: text('description').default('').notNull(),
+  bundleJson: jsonb('bundle_json').$type<Record<string, unknown>>().default({}).notNull(),
+  sha256Hash: text('sha256_hash').notNull(),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const snapshotImports = lpV2.table('snapshot_imports', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  snapshotId: uuid('snapshot_id').references(() => snapshots.id, { onDelete: 'set null' }),
+  conflictStrategy: text('conflict_strategy').default('duplicate').notNull(),
+  idMapJson: jsonb('id_map_json').$type<Record<string, string>>().default({}).notNull(),
+  summaryJson: jsonb('summary_json').$type<Record<string, number>>().default({}).notNull(),
+  status: text('status').default('completed').notNull(),
+  importedByUserId: uuid('imported_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const saasPlans = lpV2.table(
+  'saas_plans',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agencies.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    monthlyPriceCents: integer('monthly_price_cents').notNull(),
+    currency: text('currency').default('USD').notNull(),
+    includedCreditsMicros: integer('included_credits_micros').default(0).notNull(),
+    markupRulesJson: jsonb('markup_rules_json')
+      .$type<Record<string, number>>()
+      .default({
+        sms_segment: 25,
+        voice_minute: 30,
+        email_send: 20,
+        ai_token: 40,
+        domain_purchase: 15,
+      })
+      .notNull(),
+    autoTopupThresholdMicros: integer('auto_topup_threshold_micros').default(5000000).notNull(),
+    autoTopupAmountMicros: integer('auto_topup_amount_micros').default(20000000).notNull(),
+    overageAlertMicros: integer('overage_alert_micros').default(2000000).notNull(),
+    stripeProductId: text('stripe_product_id'),
+    stripePriceId: text('stripe_price_id'),
+    isActive: boolean('is_active').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('saas_plans_agency_slug_uniq').on(t.agencyId, t.slug)]
+);
+
+export const tenantSubscriptions = lpV2.table('tenant_subscriptions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  planId: uuid('plan_id').references(() => saasPlans.id, { onDelete: 'set null' }),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  stripeCustomerId: text('stripe_customer_id'),
+  status: text('status').default('active').notNull(),
+  customMarkupOverridesJson: jsonb('custom_markup_overrides_json')
+    .$type<Record<string, number>>()
+    .default({})
+    .notNull(),
+  autoTopupEnabled: boolean('auto_topup_enabled').default(false).notNull(),
+  overageAlertSentAt: timestamp('overage_alert_sent_at', { withTimezone: true }),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const dataExportJobs = lpV2.table('data_export_jobs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  requestedByUserId: uuid('requested_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  scope: text('scope').default('workspace').notNull(),
+  subjectContactId: uuid('subject_contact_id'),
+  regulation: text('regulation').default('GDPR').notNull(),
+  status: text('status').default('completed').notNull(),
+  zipObjectKey: text('zip_object_key'),
+  zipSha256: text('zip_sha256'),
+  byteSize: integer('byte_size').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const deletionRequests = lpV2.table('deletion_requests', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  requestedByUserId: uuid('requested_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  subjectEmail: text('subject_email').default('').notNull(),
+  subjectContactId: uuid('subject_contact_id'),
+  regulation: text('regulation').default('GDPR').notNull(),
+  status: text('status').default('pending').notNull(),
+  cascadeSummaryJson: jsonb('cascade_summary_json').$type<Record<string, unknown>>().default({}).notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

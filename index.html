@@ -45,6 +45,7 @@
 
         <div class="row-inline" style="gap:4px;">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-open-analytics-tab" title="Analytics &amp; Reports">📊</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-platform-modal" title="Platform: Snapshots, SaaS Rebilling, Privacy &amp; DLQ">⚙</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-open-reviews-modal" title="Reputation &amp; Reviews">⭐ Reviews</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-open-calls-modal" title="Call Tracking &amp; Browser Softphone">📞 Calls</button>
           <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
@@ -2293,6 +2294,18 @@
             <div id="rev-templates-list"></div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="platform-modal" role="dialog" aria-modal="true" aria-labelledby="platform-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="card-title" style="margin-bottom:10px;">
+        <span id="platform-modal-title">Platform — Snapshots, SaaS Rebilling, Privacy &amp; DLQ</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-platform-modal" aria-label="Close">✕</button>
+      </div>
+      <div id="platform-modal-body">
+        <div class="muted">Loading platform overview…</div>
       </div>
     </div>
   </div>
