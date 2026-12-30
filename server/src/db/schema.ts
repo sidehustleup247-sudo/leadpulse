@@ -268,6 +268,125 @@ export const legacyLeads = lpV2.table(
 export type WorkspaceRole = (typeof workspaceRoleEnum.enumValues)[number];
 
 // ==========================================
+// STEP 3 OF 18 (Phase 2A): Dynamic Forms & Surveys Engine Tables
+// ==========================================
+
+export const formModeEnum = lpV2.enum('form_mode', ['classic', 'quiz', 'survey']);
+export const formStatusEnum = lpV2.enum('form_status', ['draft', 'published']);
+export const webhookDeliveryStatusEnum = lpV2.enum('webhook_delivery_status', [
+  'none',
+  'delivered',
+  'failed',
+]);
+
+export const forms = lpV2.table('forms', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull(),
+  name: text('name').notNull(),
+  category: text('category').default('General').notNull(),
+  brandName: text('brand_name').default('LeadPulse').notNull(),
+  accentColor: text('accent_color').default('#2563eb').notNull(),
+  headline: text('headline').notNull(),
+  subheadline: text('subheadline').default('').notNull(),
+  offerBadge: text('offer_badge').default('').notNull(),
+  ctaText: text('cta_text').default('Submit Request').notNull(),
+  mode: formModeEnum('mode').default('quiz').notNull(),
+  status: formStatusEnum('status').default('draft').notNull(),
+  activeVersionId: uuid('active_version_id'),
+  webhookUrl: text('webhook_url').default('').notNull(),
+  webhookSecretEncrypted: text('webhook_secret_encrypted'),
+  turnstileEnabled: boolean('turnstile_enabled').default(false).notNull(),
+  autoCreateDeal: boolean('auto_create_deal').default(false).notNull(),
+  dealValueCents: integer('deal_value_cents').default(150000).notNull(),
+  pipelineId: uuid('pipeline_id').references(() => pipelines.id, { onDelete: 'set null' }),
+  stageId: uuid('stage_id').references(() => pipelineStages.id, { onDelete: 'set null' }),
+  submitTagsJson: jsonb('submit_tags_json').$type<string[]>().default(['Inbound']).notNull(),
+  draftSchemaJson: jsonb('draft_schema_json').$type<Record<string, unknown>>().default({}).notNull(),
+  legacyFunnelId: text('legacy_funnel_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const formVersions = lpV2.table(
+  'form_versions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    formId: uuid('form_id')
+      .notNull()
+      .references(() => forms.id, { onDelete: 'cascade' }),
+    versionNumber: integer('version_number').notNull(),
+    mode: formModeEnum('mode').default('quiz').notNull(),
+    schemaJson: jsonb('schema_json').$type<Record<string, unknown>>().default({}).notNull(),
+    brandingJson: jsonb('branding_json').$type<Record<string, unknown>>().default({}).notNull(),
+    publishedByUserId: uuid('published_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('form_versions_form_num_uniq').on(t.formId, t.versionNumber)]
+);
+
+export const formPartialSessions = lpV2.table(
+  'form_partial_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    formId: uuid('form_id')
+      .notNull()
+      .references(() => forms.id, { onDelete: 'cascade' }),
+    versionId: uuid('version_id').references(() => formVersions.id, { onDelete: 'set null' }),
+    sessionToken: text('session_token').notNull(),
+    currentStepKey: text('current_step_key').default('').notNull(),
+    currentStepIndex: integer('current_step_index').default(0).notNull(),
+    answersJson: jsonb('answers_json').$type<Record<string, unknown>>().default({}).notNull(),
+    hiddenFieldsJson: jsonb('hidden_fields_json').$type<Record<string, string>>().default({}).notNull(),
+    isCompleted: boolean('is_completed').default(false).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    lastSavedAt: timestamp('last_saved_at', { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('form_partial_sessions_form_tok_uniq').on(t.formId, t.sessionToken)]
+);
+
+export const formSubmissions = lpV2.table('form_submissions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  formId: uuid('form_id')
+    .notNull()
+    .references(() => forms.id, { onDelete: 'cascade' }),
+  versionId: uuid('version_id').references(() => formVersions.id, { onDelete: 'set null' }),
+  sessionToken: text('session_token'),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+  answersJson: jsonb('answers_json').$type<Record<string, unknown>>().default({}).notNull(),
+  hiddenFieldsJson: jsonb('hidden_fields_json').$type<Record<string, string>>().default({}).notNull(),
+  computedScore: integer('computed_score').default(50).notNull(),
+  outcomeKey: text('outcome_key').default('default').notNull(),
+  turnstileStatus: text('turnstile_status').default('skipped').notNull(),
+  ipAddress: text('ip_address'),
+  userAgent: text('user_agent'),
+  webhookStatus: webhookDeliveryStatusEnum('webhook_status').default('none').notNull(),
+  webhookAttempts: integer('webhook_attempts').default(0).notNull(),
+  webhookLastError: text('webhook_last_error'),
+  webhookDeliveryLogJson: jsonb('webhook_delivery_log_json')
+    .$type<Array<Record<string, unknown>>>()
+    .default([])
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
 // STEP 2 OF 18: Full CRM, Pipelines, Scoring & Lead Finder Tables
 // ==========================================
 

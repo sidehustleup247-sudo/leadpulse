@@ -38,6 +38,7 @@ import {
 } from './storage.js';
 import { requireAuth, requireRole, SESSION_COOKIE_NAME } from './middleware/auth.js';
 import { createCrmRouter } from './routes/crm.js';
+import { createFormsAdminRouter, createFormsPublicRouter } from './routes/forms.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -64,6 +65,9 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/presets.js': 'presets.js',
   '/store.js': 'store.js',
   '/crm.js': 'crm.js',
+  '/form-renderer.js': 'form-renderer.js',
+  '/form-public.css': 'form-public.css',
+  '/forms-builder.js': 'forms-builder.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -129,15 +133,17 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
+          scriptSrc: ["'self'", 'https://challenges.cloudflare.com'],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:', 'https:'],
           connectSrc: [
             "'self'",
             'https://nominatim.openstreetmap.org',
             'https://overpass-api.de',
+            'https://challenges.cloudflare.com',
+            'https://*.supabase.co',
           ],
-          frameSrc: ["'self'"],
+          frameSrc: ["'self'", 'https://challenges.cloudflare.com'],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
         },
@@ -1088,8 +1094,14 @@ export function createApp() {
     }
   });
 
+  // Step 3 Public Forms & Surveys (/f/:slug, /embed.js, /api/public/forms/*) MUST mount before /api auth middleware!
+  app.use('/', createFormsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
+
+  // Step 3 Admin Forms API (/api/forms*)
+  app.use('/api', createFormsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

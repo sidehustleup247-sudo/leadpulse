@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LeadPulse — Multi-Category Inbound Funnel & B2B Lead Finder</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="form-public.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -63,6 +64,9 @@
             <p>Generate a high-converting qualification funnel for <strong>any category or industry</strong>, preview it live, and embed or share it.</p>
           </div>
           <div class="row-inline">
+            <span class="pill pill-amber" id="form-status-pill">Draft</span>
+            <a class="btn btn-secondary btn-sm hidden" id="btn-open-hosted-form" href="#" target="_blank" rel="noopener noreferrer">Open /f/ Link ↗</a>
+            <button class="btn btn-secondary btn-sm" id="btn-publish-form">Publish Version</button>
             <button class="btn btn-secondary" id="btn-open-live">Open Standalone Funnel</button>
           </div>
         </div>
@@ -130,14 +134,72 @@
                 </div>
               </div>
 
-              <div class="field">
-                <label for="edit-webhook">Optional Webhook URL (Zapier / Make / n8n / Slack)</label>
-                <input type="url" id="edit-webhook" placeholder="https://hooks.zapier.com/..." />
+              <div class="row-2">
+                <div class="field">
+                  <label for="edit-form-mode">Display Mode</label>
+                  <select id="edit-form-mode">
+                    <option value="quiz">Typeform Quiz (1 Q at a time + keys)</option>
+                    <option value="classic">Classic Form (all fields on 1 page)</option>
+                    <option value="survey">Multi-Page Survey (branching + piping)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="edit-submit-tags">Tags on Submit (comma-sep)</label>
+                  <input type="text" id="edit-submit-tags" value="Inbound" />
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label for="edit-webhook">HMAC Webhook URL (optional)</label>
+                  <input type="url" id="edit-webhook" placeholder="https://hooks.zapier.com/..." />
+                </div>
+                <div class="field">
+                  <label for="edit-webhook-secret">Webhook Signing Secret (optional)</label>
+                  <input type="password" id="edit-webhook-secret" placeholder="Auto-generated if blank" />
+                </div>
+              </div>
+
+              <div class="row-inline" style="margin-bottom:14px;font-size:0.82rem;gap:14px;">
+                <label style="cursor:pointer;"><input type="checkbox" id="edit-turnstile-enabled" /> Cloudflare Turnstile bot check</label>
+                <label style="cursor:pointer;"><input type="checkbox" id="edit-auto-deal" /> Auto-create CRM Deal</label>
+                <label class="row-inline" style="gap:4px;">Deal $ <input type="number" id="edit-deal-value" value="1500" min="0" step="100" style="width:90px;padding:5px 8px;" /></label>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-test-form-webhook">Send Test Webhook</button>
               </div>
 
               <div class="field">
-                <label>Qualifying Quiz Questions (3 Steps)</label>
+                <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
+                  <label style="margin:0;">Dynamic Fields (15 Types • Piping: <code>{{answer.key}}</code>)</label>
+                  <div class="row-inline" style="gap:6px;">
+                    <select id="new-field-type-select" style="width:auto;padding:5px 8px;font-size:0.78rem;">
+                      <option value="short_text">Short Text</option>
+                      <option value="long_text">Long Text</option>
+                      <option value="email">Email</option>
+                      <option value="phone">Phone (E.164)</option>
+                      <option value="number">Number</option>
+                      <option value="dropdown">Dropdown</option>
+                      <option value="radio">Radio</option>
+                      <option value="checkbox">Checkbox</option>
+                      <option value="image_choice">Image Choice</option>
+                      <option value="date_time">Date / Time</option>
+                      <option value="linear_scale">Linear Scale</option>
+                      <option value="nps">NPS (0–10)</option>
+                      <option value="star_rating">Star Rating</option>
+                      <option value="file_upload">File Upload</option>
+                      <option value="signature">Signature Pad</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-form-field">+ Add Field</button>
+                  </div>
+                </div>
                 <div id="questions-editor"></div>
+              </div>
+
+              <div class="field">
+                <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
+                  <label style="margin:0;">Conditional Branching Rules</label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-add-branch-rule">+ Branch Rule</button>
+                </div>
+                <div id="branch-rules-editor"></div>
               </div>
 
               <div class="row-inline" style="justify-content: space-between; margin-top: 16px;">
@@ -147,8 +209,16 @@
             </form>
 
             <div style="margin-top: 18px;">
-              <div class="muted" style="font-weight: 600; margin-bottom: 6px;">Embed on Any Website (HTML Snippet):</div>
+              <div class="muted" style="font-weight: 600; margin-bottom: 6px;">Hosted Link &amp; Auto-Resizing Embed (&lt;script&gt; / &lt;iframe&gt;):</div>
               <div class="code-box" id="embed-code-box"></div>
+            </div>
+
+            <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px;">
+              <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                <span class="muted" style="font-weight:700;">Drop-Off Analytics &amp; Webhook Log</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-form-analytics">Refresh</button>
+              </div>
+              <div id="form-analytics-panel"></div>
             </div>
           </div>
 

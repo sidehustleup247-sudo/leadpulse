@@ -8,6 +8,12 @@ import {
   promoteProspectsToCrm,
 } from './finder.js';
 import { initCrmModule, refreshCrmView } from './crm.js';
+import {
+  initFormsBuilder,
+  mountLiveTabDynamicForm,
+  saveFormDraftFromEditor,
+  syncFormsFromServer,
+} from './forms-builder.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -114,24 +120,8 @@ function syncEditorWithActiveFunnel() {
   document.getElementById('edit-color').value = funnel.accentColor || '#2563eb';
   document.getElementById('edit-webhook').value = funnel.webhookUrl || '';
 
-  const qContainer = document.getElementById('questions-editor');
-  qContainer.innerHTML = funnel.questions
-    .map(
-      (q, idx) => `
-      <div class="question-editor-box" data-q-idx="${idx}">
-        <label style="font-size:0.78rem;">Step ${idx + 1} Question</label>
-        <input type="text" class="q-label-input" value="${escapeHtml(q.label)}" style="margin-bottom:8px;" />
-        <label style="font-size:0.75rem;">Options (comma-separated)</label>
-        <input type="text" class="q-options-input" value="${escapeHtml(q.options.join(', '))}" />
-      </div>`
-    )
-    .join('');
-
-  const shareUrl = `${window.location.origin}${window.location.pathname}#funnel/${encodeURIComponent(funnel.slug)}`;
-  document.getElementById('embed-code-box').textContent = `<iframe src="${shareUrl}" width="100%" height="620" style="border:none;border-radius:14px;"></iframe>`;
-
+  void syncFormsFromServer(funnel);
   renderFunnelChips();
-  mountInteractiveFunnel(document.getElementById('builder-preview-mount'), funnel, false);
 }
 
 function mountInteractiveFunnel(container, funnel, standalone = false) {
@@ -308,8 +298,8 @@ function mountInteractiveFunnel(container, funnel, standalone = false) {
 }
 
 function renderLiveFunnelView() {
-  const funnel = store.getFunnelById(uiState.activeFunnelId);
-  mountInteractiveFunnel(document.getElementById('live-funnel-mount'), funnel, true);
+  const mount = document.getElementById('live-funnel-mount');
+  if (mount) mountLiveTabDynamicForm(mount);
 }
 
 // ==========================================
@@ -748,26 +738,10 @@ async function bootstrap() {
     showToast(`Generated "${funnel.category}" lead funnel!`);
   });
 
-  // Funnel editor save
+  // Funnel editor save (syncs both legacy state + Step 3 lp_v2.forms draft)
   document.getElementById('funnel-editor-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const current = store.getFunnelById(uiState.activeFunnelId);
-    const updatedQuestions = [];
-    document.querySelectorAll('#questions-editor .question-editor-box').forEach((box, idx) => {
-      const label = box.querySelector('.q-label-input').value.trim() || `Question ${idx + 1}`;
-      const options = box
-        .querySelector('.q-options-input')
-        .value.split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      updatedQuestions.push({
-        id: current.questions[idx]?.id || `q${idx + 1}`,
-        label,
-        type: 'choice',
-        options: options.length > 0 ? options : ['Option A', 'Option B']
-      });
-    });
-
     const updated = {
       ...current,
       category: document.getElementById('edit-category').value.trim(),
@@ -778,12 +752,26 @@ async function bootstrap() {
       ctaText: document.getElementById('edit-cta').value.trim(),
       accentColor: document.getElementById('edit-color').value,
       webhookUrl: document.getElementById('edit-webhook').value.trim(),
-      questions: updatedQuestions
     };
 
     await store.saveFunnel(updated);
-    syncEditorWithActiveFunnel();
-    showToast('Funnel updated and live!');
+    try {
+      await saveFormDraftFromEditor({
+        legacyFunnelId: updated.id,
+        category: updated.category,
+        brandName: updated.brandName,
+        offerBadge: updated.offerBadge,
+        headline: updated.headline,
+        subheadline: updated.subheadline,
+        ctaText: updated.ctaText,
+        accentColor: updated.accentColor,
+        webhookUrl: updated.webhookUrl,
+      });
+      renderFunnelChips();
+      showToast('Form draft saved!');
+    } catch (err) {
+      showToast(err.message || 'Could not save form draft.');
+    }
   });
 
   document.getElementById('btn-delete-funnel').addEventListener('click', async () => {
@@ -911,8 +899,9 @@ async function bootstrap() {
     showToast(`Exported ${rows.length} prospects to CSV`);
   });
 
-  // Step 2 CRM module initialization (replaces old flat CRM table handlers)
+  // Step 2 CRM & Step 3 Forms Builder initialization
   initCrmModule({ store, escapeHtml, showToast, updateStats, exportRowsToCsv });
+  initFormsBuilder({ store, escapeHtml, showToast });
 
   syncEditorWithActiveFunnel();
   updateStats();
