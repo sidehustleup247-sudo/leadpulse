@@ -68,7 +68,11 @@ export type DomainEventType =
   | 'invoice.overdue'
   | 'offer.granted'
   | 'offer.revoked'
-  | 'course.completed';
+  | 'course.completed'
+  | 'community.post_created'
+  | 'community.comment_created'
+  | 'community.xp_leveled_up'
+  | 'community.report_created';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

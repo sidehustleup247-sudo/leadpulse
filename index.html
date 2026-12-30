@@ -35,6 +35,7 @@
           <button class="nav-tab" data-tab="workflows">9. Workflows</button>
           <button class="nav-tab" data-tab="docs">10. Docs</button>
           <button class="nav-tab" data-tab="courses">11. Courses</button>
+          <button class="nav-tab" data-tab="communities">12. Comm.</button>
         </nav>
 
         <div class="row-inline" style="gap:5px;">
@@ -1448,6 +1449,91 @@
                 <table class="data-table">
                   <thead><tr><th>Offer</th><th>Billing</th><th>Price</th><th>Actions</th></tr></thead>
                   <tbody id="lms-offers-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 12: COMMUNITIES, GAMIFICATION, EVENTS & MODERATION (STEP 15) -->
+      <section id="view-communities" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Communities &amp; Gamification</h1>
+            <p>Skool/Circle-style spaces (<code>public</code>, <code>private</code>, <code>offer_gated</code>, <code>read_only</code>), XP levels 1–9, leaderboards, events (<code>.ics</code>), moderation queue &amp; level-gated Course unlocks inside <code>/portal</code>.</p>
+          </div>
+          <div class="row-inline">
+            <a href="/portal" target="_blank" class="btn btn-primary btn-sm">Open /portal ↗</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-communities-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="communities-auth-notice" class="status-banner warn">
+          Sign in to create communities, configure offer-gated spaces, moderate reports, and set XP course unlocks.
+        </div>
+
+        <div id="communities-workspace-content" class="hidden">
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <div class="card-title"><span>1. Create Community</span></div>
+              <form id="comm-create-form">
+                <div class="row-2">
+                  <div class="field"><label>Community Name *</label><input type="text" name="name" placeholder="Growth Builders Hub" required /></div>
+                  <div class="field"><label>XP per Like</label><input type="number" name="xpPerLike" min="0" value="5" /></div>
+                </div>
+                <div class="field"><label>Description</label><textarea name="description" rows="2"></textarea></div>
+                <button type="submit" class="btn btn-primary btn-sm">Create Community + Default Spaces</button>
+              </form>
+
+              <div style="border-top:1px solid var(--border);margin:16px 0;padding-top:14px;">
+                <div class="card-title" style="margin-bottom:8px;"><span>2. Add Space (Offer-Gated / Private / Read-Only)</span></div>
+                <form id="comm-space-form">
+                  <div class="row-2">
+                    <div class="field"><label>Community</label><select name="communityId" id="comm-space-community-select" required></select></div>
+                    <div class="field"><label>Space Name *</label><input type="text" name="name" placeholder="VIP Mastermind" required /></div>
+                  </div>
+                  <div class="row-2">
+                    <div class="field"><label>Icon</label><input type="text" name="icon" value="🔒" /></div>
+                    <div class="field"><label>Visibility</label><select name="visibility"><option value="public">Public</option><option value="private">Private</option><option value="offer_gated">Offer-Gated (Step 14)</option><option value="read_only">Read-Only Announcements</option></select></div>
+                  </div>
+                  <div class="field"><label>Required Offer (if Offer-Gated)</label><select name="requiredOfferId" id="comm-space-offer-select"></select></div>
+                  <button type="submit" class="btn btn-secondary btn-sm">Add Space</button>
+                </form>
+              </div>
+
+              <div style="border-top:1px solid var(--border);margin:16px 0;padding-top:14px;">
+                <div class="card-title" style="margin-bottom:8px;"><span>3. Level-Gated Course Unlock (Step 14 Link)</span></div>
+                <form id="comm-level-gate-form" class="row-inline">
+                  <select name="productId" id="comm-level-course-select" style="flex:1;"></select>
+                  <input type="number" name="minLevel" min="0" max="9" value="2" style="width:74px;" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Set Min Level</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>Active Communities &amp; Spaces</span></div>
+              <div id="comm-list-box"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Members &amp; Moderation (Mute / Ban)</span></div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Member</th><th>XP / Level</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="comm-members-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Moderation Report Queue</span></div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Target &amp; Reason</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="comm-reports-tbody"></tbody>
                 </table>
               </div>
             </div>

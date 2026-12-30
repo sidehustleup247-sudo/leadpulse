@@ -54,6 +54,7 @@ import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.
 import { createReviewsAdminRouter, createReviewsPublicRouter } from './routes/reviews.js';
 import { createDocumentsAdminRouter, createDocumentsPublicRouter } from './routes/documents.js';
 import { createLmsAdminRouter, createLmsPublicRouter } from './routes/lms.js';
+import { createCommunitiesAdminRouter, createCommunitiesPortalRouter } from './routes/communities.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -101,6 +102,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/review-widget.js': 'review-widget.js',
   '/docs-ui.js': 'docs-ui.js',
   '/courses-ui.js': 'courses-ui.js',
+  '/communities-ui.js': 'communities-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -1175,6 +1177,9 @@ export function createApp() {
   // Step 14 Public Member Portal (/portal), /portal-ui.js, Signed Video Gate & Certificate Verification
   app.use('/', createLmsPublicRouter());
 
+  // Step 15 Portal Communities, Spaces, Feed, Gamification, Events (.ics) & Reports
+  app.use('/', createCommunitiesPortalRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1213,6 +1218,9 @@ export function createApp() {
 
   // Step 14 Admin Courses / Digital Products (LMS), Protected Video Uploads, Offers & Enrollments
   app.use('/api', createLmsAdminRouter(apiRateLimit));
+
+  // Step 15 Admin Communities, Spaces, Moderation Queue & Member Bans/Mutes
+  app.use('/api', createCommunitiesAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

@@ -46,16 +46,16 @@ body {
 .topbar-inner {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 9px 14px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 .topbar-inner .btn-sm {
-  padding: 5px 8px;
-  font-size: 0.75rem;
+  padding: 4px 7px;
+  font-size: 0.72rem;
 }
 
 .brand {
@@ -93,8 +93,8 @@ body {
   background: transparent;
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.67rem;
-  padding: 4px 5px;
+  font-size: 0.63rem;
+  padding: 4px 4px;
   border-radius: 7px;
   cursor: pointer;
   display: inline-flex;

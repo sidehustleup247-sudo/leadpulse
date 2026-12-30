@@ -25,6 +25,7 @@ import { initCallsUi } from './calls-ui.js';
 import { initReviewsUi } from './reviews-ui.js';
 import { initDocsModule, refreshDocsView } from './docs-ui.js';
 import { initCoursesModule, refreshCoursesView } from './courses-ui.js';
+import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -86,6 +87,8 @@ function switchTab(tabName) {
     void refreshDocsView();
   } else if (tabName === 'courses') {
     void refreshCoursesView();
+  } else if (tabName === 'communities') {
+    void refreshCommunitiesView();
   }
 }
 
@@ -622,6 +625,7 @@ function setupAuthModal() {
       if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
       if (uiState.activeTab === 'docs') void refreshDocsView();
       if (uiState.activeTab === 'courses') void refreshCoursesView();
+      if (uiState.activeTab === 'communities') void refreshCommunitiesView();
       renderAuthState();
       closeModal();
       showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -663,6 +667,7 @@ function setupAuthModal() {
       if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
       if (uiState.activeTab === 'docs') void refreshDocsView();
       if (uiState.activeTab === 'courses') void refreshCoursesView();
+      if (uiState.activeTab === 'communities') void refreshCommunitiesView();
       renderAuthState();
       closeModal();
       showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`);
@@ -684,6 +689,7 @@ function setupAuthModal() {
     void refreshWorkflowsView();
     void refreshDocsView();
     void refreshCoursesView();
+    void refreshCommunitiesView();
     renderAuthState();
     closeModal();
     showToast('Signed out');
@@ -717,6 +723,7 @@ function setupAuthModal() {
     if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
     if (uiState.activeTab === 'docs') void refreshDocsView();
     if (uiState.activeTab === 'courses') void refreshCoursesView();
+    if (uiState.activeTab === 'communities') void refreshCommunitiesView();
     renderAuthState();
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
@@ -978,6 +985,7 @@ async function bootstrap() {
   initReviewsUi({ store, escapeHtml, showToast });
   initDocsModule({ store, escapeHtml, showToast });
   initCoursesModule({ store, escapeHtml, showToast });
+  initCommunitiesModule({ store, escapeHtml, showToast });
 
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab && document.getElementById(`view-${urlTab}`)) {
@@ -997,6 +1005,7 @@ async function bootstrap() {
     if (uiState.activeTab === 'workflows') void refreshWorkflowsView();
     if (uiState.activeTab === 'docs') void refreshDocsView();
     if (uiState.activeTab === 'courses') void refreshCoursesView();
+    if (uiState.activeTab === 'communities') void refreshCommunitiesView();
   }
 }
 

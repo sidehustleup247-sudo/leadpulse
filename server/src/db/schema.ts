@@ -2341,6 +2341,7 @@ export const lmsProducts = lpV2.table(
     productType: lmsProductTypeEnum('product_type').default('course').notNull(),
     thumbnailUrl: text('thumbnail_url').default('').notNull(),
     isPublished: boolean('is_published').default(false).notNull(),
+    minCommunityLevel: integer('min_community_level').default(0).notNull(),
     createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -2553,3 +2554,279 @@ export const certificates = lpV2.table('certificates', {
   pdfSha256: text('pdf_sha256').notNull(),
   issuedAt: timestamp('issued_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 15 OF 18 (Phase 7B): Communities, Gamification, Events & Moderation
+// ==========================================
+
+export const communitySpaceVisibilityEnum = lpV2.enum('community_space_visibility', [
+  'public',
+  'private',
+  'offer_gated',
+  'read_only',
+]);
+export const communityMemberStatusEnum = lpV2.enum('community_member_status', [
+  'active',
+  'muted',
+  'suspended',
+  'banned',
+]);
+export const communityMemberRoleEnum = lpV2.enum('community_member_role', [
+  'member',
+  'moderator',
+  'admin',
+]);
+export const digestFrequencyEnum = lpV2.enum('digest_frequency', ['instant', 'daily', 'off']);
+
+export const communities = lpV2.table(
+  'communities',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    description: text('description').default('').notNull(),
+    accentColor: text('accent_color').default('#2563eb').notNull(),
+    xpPerLike: integer('xp_per_like').default(5).notNull(),
+    xpPerPost: integer('xp_per_post').default(10).notNull(),
+    xpPerComment: integer('xp_per_comment').default(2).notNull(),
+    profanityWordsJson: jsonb('profanity_words_json').$type<string[]>().default([]).notNull(),
+    spamRatePerMin: integer('spam_rate_per_min').default(5).notNull(),
+    maxLinksPerPost: integer('max_links_per_post').default(3).notNull(),
+    isPublished: boolean('is_published').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('communities_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const communitySpaces = lpV2.table(
+  'community_spaces',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    communityId: uuid('community_id')
+      .notNull()
+      .references(() => communities.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    description: text('description').default('').notNull(),
+    icon: text('icon').default('💬').notNull(),
+    visibility: communitySpaceVisibilityEnum('visibility').default('public').notNull(),
+    requiredOfferId: uuid('required_offer_id').references(() => lmsOffers.id, { onDelete: 'set null' }),
+    position: integer('position').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('community_spaces_comm_slug_uniq').on(t.communityId, t.slug)]
+);
+
+export const communityMembers = lpV2.table(
+  'community_members',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    communityId: uuid('community_id')
+      .notNull()
+      .references(() => communities.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: communityMemberRoleEnum('role').default('member').notNull(),
+    displayName: text('display_name').default('').notNull(),
+    bio: text('bio').default('').notNull(),
+    location: text('location').default('').notNull(),
+    badgesJson: jsonb('badges_json').$type<string[]>().default([]).notNull(),
+    socialLinksJson: jsonb('social_links_json').$type<Record<string, string>>().default({}).notNull(),
+    dmOptIn: boolean('dm_opt_in').default(false).notNull(),
+    xpTotal: integer('xp_total').default(0).notNull(),
+    level: integer('level').default(1).notNull(),
+    status: communityMemberStatusEnum('status').default('active').notNull(),
+    mutedUntil: timestamp('muted_until', { withTimezone: true }),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('community_members_comm_user_uniq').on(t.communityId, t.userId)]
+);
+
+export const posts = lpV2.table('posts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  communityId: uuid('community_id')
+    .notNull()
+    .references(() => communities.id, { onDelete: 'cascade' }),
+  spaceId: uuid('space_id')
+    .notNull()
+    .references(() => communitySpaces.id, { onDelete: 'cascade' }),
+  authorUserId: uuid('author_user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  authorName: text('author_name').default('').notNull(),
+  title: text('title').default('').notNull(),
+  bodyText: text('body_text').notNull(),
+  mediaUrlsJson: jsonb('media_urls_json').$type<string[]>().default([]).notNull(),
+  pollJson: jsonb('poll_json').$type<{
+    question: string;
+    options: Array<{ id: string; label: string; voterIds: string[] }>;
+  } | null>(),
+  isPinned: boolean('is_pinned').default(false).notNull(),
+  status: text('status').default('published').notNull(),
+  mentionsJson: jsonb('mentions_json').$type<string[]>().default([]).notNull(),
+  likesCount: integer('likes_count').default(0).notNull(),
+  commentsCount: integer('comments_count').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const comments = lpV2.table('comments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  communityId: uuid('community_id')
+    .notNull()
+    .references(() => communities.id, { onDelete: 'cascade' }),
+  postId: uuid('post_id')
+    .notNull()
+    .references(() => posts.id, { onDelete: 'cascade' }),
+  parentCommentId: uuid('parent_comment_id'),
+  authorUserId: uuid('author_user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  authorName: text('author_name').default('').notNull(),
+  bodyText: text('body_text').notNull(),
+  mentionsJson: jsonb('mentions_json').$type<string[]>().default([]).notNull(),
+  likesCount: integer('likes_count').default(0).notNull(),
+  status: text('status').default('published').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const reactions = lpV2.table(
+  'reactions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    communityId: uuid('community_id')
+      .notNull()
+      .references(() => communities.id, { onDelete: 'cascade' }),
+    targetType: text('target_type').notNull(),
+    targetId: uuid('target_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emoji: text('emoji').default('👍').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('reactions_unique_target_user_emoji').on(t.targetType, t.targetId, t.userId, t.emoji)]
+);
+
+export const xpEvents = lpV2.table('xp_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  communityId: uuid('community_id')
+    .notNull()
+    .references(() => communities.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  points: integer('points').notNull(),
+  reason: text('reason').notNull(),
+  sourceType: text('source_type').default('engagement').notNull(),
+  sourceId: text('source_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const communityEvents = lpV2.table('community_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  communityId: uuid('community_id')
+    .notNull()
+    .references(() => communities.id, { onDelete: 'cascade' }),
+  spaceId: uuid('space_id').references(() => communitySpaces.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  description: text('description').default('').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  timezone: text('timezone').default('UTC').notNull(),
+  meetingUrl: text('meeting_url').default('').notNull(),
+  locationText: text('location_text').default('').notNull(),
+  maxAttendees: integer('max_attendees'),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const eventRsvps = lpV2.table(
+  'event_rsvps',
+  {
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => communityEvents.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').default('going').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] })]
+);
+
+export const moderationReports = lpV2.table('moderation_reports', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  communityId: uuid('community_id')
+    .notNull()
+    .references(() => communities.id, { onDelete: 'cascade' }),
+  reporterUserId: uuid('reporter_user_id').references(() => users.id, { onDelete: 'set null' }),
+  targetType: text('target_type').notNull(),
+  targetId: uuid('target_id').notNull(),
+  reason: text('reason').notNull(),
+  status: text('status').default('open').notNull(),
+  actionTaken: text('action_taken').default('').notNull(),
+  resolvedByUserId: uuid('resolved_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const notificationPrefs = lpV2.table(
+  'notification_prefs',
+  {
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    communityId: uuid('community_id')
+      .notNull()
+      .references(() => communities.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emailDigest: digestFrequencyEnum('email_digest').default('daily').notNull(),
+    notifyReplies: boolean('notify_replies').default(true).notNull(),
+    notifyMentions: boolean('notify_mentions').default(true).notNull(),
+    notifyEvents: boolean('notify_events').default(true).notNull(),
+    notifyLikes: boolean('notify_likes').default(false).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.communityId, t.userId] })]
+);

@@ -9,6 +9,7 @@ import { generateOpaqueToken, sha256Hex } from '../crypto.js';
 import { getSystemDb, withTenantDb } from '../db/index.js';
 import {
   certificates,
+  communityMembers,
   enrollments,
   lessonProgress,
   lmsLessons,
@@ -214,6 +215,8 @@ function renderPortalHtml(): string {
         </div>
       </div>
       <div class="row-inline" style="gap:8px;">
+        <button type="button" id="portal-nav-courses" class="btn btn-primary btn-sm hidden">Courses</button>
+        <button type="button" id="portal-nav-community" class="btn btn-secondary btn-sm hidden">Community</button>
         <a href="/" class="btn btn-secondary btn-sm">Admin Dashboard</a>
         <span id="portal-user-badge" class="pill pill-blue hidden"></span>
         <button type="button" id="portal-logout-btn" class="btn btn-secondary btn-sm hidden">Sign Out</button>
@@ -267,6 +270,68 @@ function renderPortalHtml(): string {
         </div>
         <div class="card" id="portal-lesson-stage">
           <div class="muted">Select an unlocked lesson on the left to start learning.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="portal-community-view" class="hidden">
+      <div class="page-header" style="margin-bottom:16px;">
+        <div>
+          <h1 id="portal-comm-name">Community</h1>
+          <p id="portal-comm-sub">Spaces, live discussions, polls, events, XP leaderboards &amp; member directory.</p>
+        </div>
+        <div class="row-inline" style="gap:6px;">
+          <span class="pill pill-blue" id="portal-comm-my-level">Lvl 1 · 0 XP</span>
+          <select id="portal-comm-digest" style="width:auto;padding:5px 8px;font-size:.78rem;">
+            <option value="instant">Digest: Instant</option>
+            <option value="daily">Digest: Daily</option>
+            <option value="off">Digest: Off</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="grid-template-columns:250px minmax(0,1fr);">
+        <div>
+          <div class="card" style="padding:14px;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:.82rem;margin-bottom:8px;">Spaces</div>
+            <div id="portal-spaces-list"></div>
+          </div>
+          <div class="card" style="padding:14px;margin-bottom:12px;">
+            <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+              <strong style="font-size:.82rem;">Leaderboard</strong>
+              <select id="portal-lb-period" style="width:auto;padding:2px 6px;font-size:.72rem;">
+                <option value="7d">7d</option>
+                <option value="30d">30d</option>
+                <option value="all" selected>All</option>
+              </select>
+            </div>
+            <div id="portal-leaderboard-list" class="muted" style="font-size:.8rem;"></div>
+          </div>
+          <div class="card" style="padding:14px;">
+            <strong style="font-size:.82rem;">Upcoming Events</strong>
+            <div id="portal-events-list" style="margin-top:8px;font-size:.8rem;"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="padding:16px;margin-bottom:14px;">
+            <div class="row-inline" style="justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <strong id="portal-active-space-title">Select a Space</strong>
+              <input type="text" id="portal-post-search" placeholder="Search posts..." style="max-width:220px;padding:6px 10px;font-size:.82rem;" />
+            </div>
+            <form id="portal-post-form">
+              <div class="field"><input type="text" name="title" placeholder="Post title (optional)" /></div>
+              <div class="field"><textarea name="bodyText" rows="2" placeholder="Share an update, ask Q&amp;A, use @mentions..." required></textarea></div>
+              <div class="row-2">
+                <div class="field"><input type="text" name="pollQuestion" placeholder="Optional poll question..." /></div>
+                <div class="field"><input type="text" name="pollOptions" placeholder="Poll options (comma-separated)" /></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Publish Post</button>
+            </form>
+          </div>
+          <div id="portal-posts-feed"></div>
+          <div class="card" style="padding:14px;margin-top:14px;">
+            <div style="font-weight:700;font-size:.88rem;margin-bottom:8px;">Member Directory</div>
+            <div id="portal-directory-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -576,6 +641,23 @@ export function createLmsPublicRouter() {
           error: data.enr ? `Access is ${data.enr.status}.` : 'Active enrollment required to access this course.',
         });
         return;
+      }
+
+      // Skool-style Level-Gated Course Unlock check (Step 15 integration!)
+      if (!staff && data.product.minCommunityLevel > 0) {
+        const cmRows = await withTenantDb({ userId: sess.userId, workspaceId: sess.workspaceId }, (tx) =>
+          tx
+            .select({ level: communityMembers.level })
+            .from(communityMembers)
+            .where(and(eq(communityMembers.workspaceId, sess.workspaceId), eq(communityMembers.userId, sess.userId)))
+        );
+        const maxLevel = cmRows.reduce((acc, r) => Math.max(acc, r.level), 1);
+        if (maxLevel < data.product.minCommunityLevel) {
+          res.status(403).json({
+            error: `Requires Community Level ${data.product.minCommunityLevel} to unlock (you are Level ${maxLevel}).`,
+          });
+          return;
+        }
       }
 
       const enrolledAt = data.enr?.enrolledAt || new Date();
@@ -1176,6 +1258,27 @@ export function createLmsAdminRouter(
           .returning()
       );
       res.status(201).json({ product });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Step 15: Set Skool-style minCommunityLevel (0..9) on an LMS course product
+  router.patch('/lms/products/:productId/level-gate', requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const auth = req.auth!;
+      const productId = parseUuid(req.params.productId);
+      if (!productId) { res.status(400).json({ error: 'Invalid product ID.' }); return; }
+      const minLevel = Math.max(0, Math.min(9, Math.floor(Number(req.body?.minCommunityLevel ?? 0))));
+      const [updated] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+        tx
+          .update(lmsProducts)
+          .set({ minCommunityLevel: minLevel, updatedAt: new Date() })
+          .where(and(eq(lmsProducts.id, productId), eq(lmsProducts.workspaceId, auth.workspaceId)))
+          .returning()
+      );
+      if (!updated) { res.status(404).json({ error: 'Product not found.' }); return; }
+      res.json({ product: updated });
     } catch (err) {
       next(err);
     }

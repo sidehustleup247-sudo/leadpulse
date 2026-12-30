@@ -32,6 +32,7 @@ interface VisitorSocketMeta {
 
 const agentsByWorkspace = new Map<string, Set<AgentSocketMeta>>();
 const visitorsByConversation = new Map<string, Set<VisitorSocketMeta>>();
+const communityByWorkspace = new Map<string, Set<AgentSocketMeta>>();
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
@@ -58,6 +59,14 @@ function sendJson(ws: WebSocket, payload: Record<string, unknown>) {
 
 export function broadcastToWorkspaceAgents(workspaceId: string, payload: Record<string, unknown>) {
   const set = agentsByWorkspace.get(workspaceId);
+  if (!set) return;
+  for (const meta of set) {
+    sendJson(meta.ws, payload);
+  }
+}
+
+export function broadcastToCommunityWorkspace(workspaceId: string, payload: Record<string, unknown>) {
+  const set = communityByWorkspace.get(workspaceId);
   if (!set) return;
   for (const meta of set) {
     sendJson(meta.ws, payload);
@@ -174,6 +183,7 @@ async function authenticateAgentUpgrade(req: IncomingMessage) {
     fullName: userRow.fullName,
     email: userRow.email,
     workspaceId: membership.workspaceId,
+    role: membership.role,
   };
 }
 
@@ -228,7 +238,7 @@ export function attachInboxWebSocket(server: Server) {
     if (url.pathname === '/ws/inbox') {
       authenticateAgentUpgrade(req)
         .then((auth) => {
-          if (!auth) {
+          if (!auth || auth.role === 'portal_member') {
             rejectUpgrade(socket, '401 Unauthorized');
             return;
           }
@@ -286,6 +296,39 @@ export function attachInboxWebSocket(server: Server) {
               set?.delete(meta);
               if (set && set.size === 0) agentsByWorkspace.delete(auth.workspaceId);
               if (prev) broadcastPresence(auth.workspaceId, prev);
+            });
+          });
+        })
+        .catch(() => rejectUpgrade(socket, '500 Internal Server Error'));
+      return;
+    }
+
+    if (url.pathname === '/ws/community') {
+      authenticateAgentUpgrade(req)
+        .then((auth) => {
+          if (!auth) {
+            rejectUpgrade(socket, '401 Unauthorized');
+            return;
+          }
+          wss.handleUpgrade(req, socket, head, (ws) => {
+            const meta: AgentSocketMeta = {
+              ws,
+              userId: auth.userId,
+              fullName: auth.fullName,
+              email: auth.email,
+              workspaceId: auth.workspaceId,
+              viewingConversationId: null,
+            };
+            let set = communityByWorkspace.get(auth.workspaceId);
+            if (!set) {
+              set = new Set();
+              communityByWorkspace.set(auth.workspaceId, set);
+            }
+            set.add(meta);
+            sendJson(ws, { type: 'connected', channel: 'community', workspaceId: auth.workspaceId, userId: auth.userId });
+            ws.on('close', () => {
+              set?.delete(meta);
+              if (set && set.size === 0) communityByWorkspace.delete(auth.workspaceId);
             });
           });
         })
