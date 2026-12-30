@@ -35,7 +35,11 @@ export type DomainEventType =
   | 'email.domain_verified'
   | 'email.campaign_dispatched'
   | 'email.unsubscribed'
-  | 'email.bounced';
+  | 'email.bounced'
+  | 'sms.sent'
+  | 'sms.received'
+  | 'sms.dnd_updated'
+  | 'wallet.debited';
 
 export interface DomainEvent<T extends Record<string, unknown> = Record<string, unknown>> {
   type: DomainEventType;

@@ -47,6 +47,7 @@ import {
 } from './routes/sites.js';
 import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.js';
 import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.js';
+import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
 import {
   createApiKeySchema,
   createWebhookSchema,
@@ -84,6 +85,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/inbox-ui.js': 'inbox-ui.js',
   '/chat-widget.js': 'chat-widget.js',
   '/email-ui.js': 'email-ui.js',
+  '/sms-ui.js': 'sms-ui.js',
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -173,6 +175,7 @@ export function createApp() {
   // Raw body parser MUST run before express.json() so Stripe & Email webhook HMAC verification get exact bytes
   app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/email', express.raw({ type: 'application/json', limit: '2mb' }));
+  app.use('/api/webhooks/twilio', express.urlencoded({ extended: false }));
 
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
@@ -1135,6 +1138,9 @@ export function createApp() {
   // Step 7 Public Email Compliance, RFC 8058 Unsubscribe, Preference Center & Signed Email Webhooks
   app.use('/', createEmailPublicRouter());
 
+  // Step 8 Signed Twilio Inbound & Status Webhooks
+  app.use('/', createSmsPublicRouter());
+
   // Step 2: Full CRM, Pipeline Kanban, Scoring, Segments, CSV Import & Server-Side Lead Finder
   app.use('/api', createCrmRouter(apiRateLimit));
 
@@ -1152,6 +1158,9 @@ export function createApp() {
 
   // Step 7 Admin Email Marketing API
   app.use('/api', createEmailAdminRouter(apiRateLimit));
+
+  // Step 8 Admin 2-Way SMS/MMS, Numbers, A2P 10DLC / TRAI DLT, Keywords, Consents & Prepaid Wallet
+  app.use('/api', createSmsAdminRouter(apiRateLimit));
 
   // Strict allowlist static file serving for existing LeadPulse UI (never exposes server/, data/, .env, or .git)
   app.use((req: Request, res: Response, next: NextFunction) => {

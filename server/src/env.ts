@@ -36,6 +36,9 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional().default(''),
   POSTMARK_SERVER_TOKEN: z.string().optional().default(''),
   AWS_SES_REGION: z.string().optional().default(''),
+  TWILIO_ACCOUNT_SID: z.string().optional().default(''),
+  TWILIO_AUTH_TOKEN: z.string().optional().default(''),
+  TWILIO_WEBHOOK_BASE_URL: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -33,6 +33,7 @@ import {
   sanitizeWidgetColor,
 } from '../inbox/helpers.js';
 import { broadcastInboxMessage, broadcastToWorkspaceAgents } from '../inbox/ws-hub.js';
+import { InsufficientWalletBalanceError, sendCompliantSms } from '../sms/service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -775,6 +776,34 @@ export function createInboxAdminRouter(
       const mentions = isInternal ? extractMentions(d.body) : [];
       const now = new Date();
 
+      // If sending outbound SMS/MMS through the Inbox, dispatch via compliant SMS service (DND + quiet hours + atomic wallet debit)!
+      let smsProviderMsgId: string | null = null;
+      const requestedChannel = isInternal ? 'internal_note' : d.channel;
+      if (!isInternal && (requestedChannel === 'sms' || requestedChannel === 'mms')) {
+        const [cvMeta] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, async (tx) => {
+          const [cv] = await tx.select({ contactId: conversations.contactId }).from(conversations).where(and(eq(conversations.id, id), eq(conversations.workspaceId, auth.workspaceId))).limit(1);
+          if (!cv?.contactId) return [null];
+          const [ct] = await tx.select({ phoneE164: contacts.phoneE164 }).from(contacts).where(eq(contacts.id, cv.contactId)).limit(1);
+          return [{ contactId: cv.contactId, phoneE164: ct?.phoneE164 || '' }];
+        });
+        if (!cvMeta?.phoneE164) {
+          return void res.status(400).json({ error: 'Linked contact has no E.164 phone number for SMS.' });
+        }
+        try {
+          const smsOut = await sendCompliantSms({
+            actorUserId: auth.userId,
+            workspaceId: auth.workspaceId,
+            toPhone: cvMeta.phoneE164,
+            contactId: cvMeta.contactId,
+            body: d.body,
+          });
+          smsProviderMsgId = smsOut.providerMsgId;
+        } catch (err) {
+          const status = err instanceof InsufficientWalletBalanceError ? 402 : 400;
+          return void res.status(status).json({ error: err instanceof Error ? err.message : 'SMS send blocked.' });
+        }
+      }
+
       const msgRow = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, async (tx) => {
         const [conv] = await tx
           .select()
@@ -796,6 +825,7 @@ export function createInboxAdminRouter(
             body: d.body,
             isInternal,
             mentionsJson: mentions,
+            providerMsgId: smsProviderMsgId,
             attachmentsJson: d.attachments,
             metadataJson: { senderName: auth.fullName || auth.email },
           })

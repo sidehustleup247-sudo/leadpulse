@@ -1378,3 +1378,105 @@ export const suppressions = lpV2.table('suppressions', {
   metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 8 OF 18 (Phase 3C): 2-Way SMS/MMS, A2P 10DLC / TRAI DLT, Consents & Append-Only Wallet
+// ==========================================
+
+export const smsNumberTypeEnum = lpV2.enum('sms_number_type', ['local', 'toll_free']);
+export const a2pStatusEnum = lpV2.enum('a2p_status', [
+  'draft',
+  'brand_pending',
+  'brand_approved',
+  'campaign_pending',
+  'approved',
+  'rejected',
+]);
+export const ledgerEntryTypeEnum = lpV2.enum('ledger_entry_type', ['credit', 'debit', 'refund']);
+
+export const smsNumbers = lpV2.table('sms_numbers', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  phoneE164: text('phone_e164').notNull().unique(),
+  numberType: smsNumberTypeEnum('number_type').default('local').notNull(),
+  friendlyName: text('friendly_name').default('').notNull(),
+  provider: text('provider').default('dev_sink').notNull(),
+  providerSid: text('provider_sid'),
+  capabilitiesJson: jsonb('capabilities_json')
+    .$type<{ sms: boolean; mms: boolean; voice: boolean }>()
+    .default({ sms: true, mms: true, voice: false })
+    .notNull(),
+  monthlyCostMicros: integer('monthly_cost_micros').default(1150000).notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const a2pRegistrations = lpV2.table('a2p_registrations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  region: text('region').default('US').notNull(),
+  brandName: text('brand_name').notNull(),
+  einOrEntityId: text('ein_or_entity_id').default('').notNull(),
+  campaignUseCase: text('campaign_use_case').default('CUSTOMER_CARE').notNull(),
+  sampleMessagesJson: jsonb('sample_messages_json').$type<string[]>().default([]).notNull(),
+  optInDescription: text('opt_in_description').default('').notNull(),
+  optInCtaUrl: text('opt_in_cta_url').default('').notNull(),
+  status: a2pStatusEnum('status').default('draft').notNull(),
+  tcrBrandId: text('tcr_brand_id'),
+  tcrCampaignId: text('tcr_campaign_id'),
+  dltEntityId: text('dlt_entity_id'),
+  dltHeaderId: text('dlt_header_id'),
+  dltTemplateId: text('dlt_template_id'),
+  notes: text('notes').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const smsKeywords = lpV2.table('sms_keywords', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  keyword: text('keyword').notNull(),
+  action: text('action').notNull(),
+  replyBody: text('reply_body').notNull(),
+  isSystem: boolean('is_system').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const consentRecords = lpV2.table('consent_records', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  phoneE164: text('phone_e164').notNull(),
+  channel: text('channel').default('sms').notNull(),
+  consentStatus: text('consent_status').notNull(),
+  consentSource: text('consent_source').default('').notNull(),
+  consentIp: text('consent_ip'),
+  optInCopy: text('opt_in_copy').default('').notNull(),
+  consentedAt: timestamp('consented_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const usageLedger = lpV2.table('usage_ledger', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  entryType: ledgerEntryTypeEnum('entry_type').notNull(),
+  amountMicros: integer('amount_micros').notNull(),
+  balanceAfterMicros: integer('balance_after_micros').notNull(),
+  unit: text('unit').default('sms_segment').notNull(),
+  unitsCount: integer('units_count').default(1).notNull(),
+  referenceId: text('reference_id'),
+  idempotencyKey: text('idempotency_key'),
+  description: text('description').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

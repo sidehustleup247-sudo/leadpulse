@@ -1,4 +1,5 @@
 // Step 6: Unified Conversations Inbox (Live WebSocket, Internal Notes + @mentions, '/' Snippets, Attachments, SLA & Contact 360° Deal Move)
+import { updateSmsSegmentBar } from './sms-ui.js';
 
 const state = {
   conversations: [],
@@ -94,9 +95,11 @@ export function initInboxModule(providedDeps) {
   );
 
   const textarea = document.getElementById('inbox-composer-input');
+  document.getElementById('inbox-reply-channel')?.addEventListener('change', () => updateSmsSegmentBar());
   textarea?.addEventListener('input', () => {
     const val = textarea.value;
     renderSnippetPopup(val);
+    updateSmsSegmentBar();
     if (state.ws && state.ws.readyState === 1 && state.activeId && state.composerMode !== 'internal_note') {
       state.ws.send(JSON.stringify({ type: 'typing', conversationId: state.activeId, isTyping: val.length > 0 }));
       clearTimeout(state.typingTimer);
@@ -429,17 +432,19 @@ async function handleSendMessage(e) {
   const body = ta?.value.trim();
   if (!body) return;
   const isInternal = state.composerMode === 'internal_note';
+  const chSel = document.getElementById('inbox-reply-channel');
   try {
     const res = await api(`/api/inbox/conversations/${state.activeId}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         body,
-        channel: isInternal ? 'internal_note' : state.activeDetail?.conversation?.channel || 'web_chat',
+        channel: isInternal ? 'internal_note' : chSel?.value || state.activeDetail?.conversation?.channel || 'web_chat',
         isInternal,
         attachments: state.pendingAttachments,
       }),
     });
     ta.value = '';
+    updateSmsSegmentBar();
     state.pendingAttachments = [];
     document.getElementById('inbox-att-list').textContent = '';
     document.getElementById('inbox-snippet-popup')?.classList.add('hidden');

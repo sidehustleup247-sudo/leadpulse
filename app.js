@@ -18,6 +18,7 @@ import { initFunnelsUi, refreshFunnelsSuite } from './funnels-ui.js';
 import { initSitesBuilder, refreshSitesView } from './sites-builder.js';
 import { disconnectInboxWs, initInboxModule, refreshInboxView } from './inbox-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
+import { initSmsUi } from './sms-ui.js';
 
 const uiState = {
   activeTab: 'builder',
@@ -937,6 +938,7 @@ async function bootstrap() {
   initSitesBuilder({ store, escapeHtml, showToast });
   initInboxModule({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
+  initSmsUi({ store, escapeHtml, showToast });
 
   syncEditorWithActiveFunnel();
   updateStats();
