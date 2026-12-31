@@ -49,9 +49,10 @@ const DEFAULT_BRANDING = {
 
 function makeSvgIcon(size: number, color = '#1f6b45'): string {
   const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#1f6b45';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="${safeColor}"/>
-  <path d="M10 36h10l7-18 9 27 7-9h11" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="8" fill="${safeColor}"/>
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#6cc796" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M4.5 18h5.3l3.8-9.2 4.6 14 3.4-4.8H27.5" stroke="#ffffff" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 }
 
@@ -108,6 +109,13 @@ export function createMobilePublicRouter() {
     res.sendFile(filePath);
   });
 
+  router.get('/icon.svg', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.send(makeSvgIcon(32));
+  });
+  router.get('/favicon.ico', (_req: Request, res: Response) => {
+    res.redirect(302, '/icon.svg');
+  });
   router.get('/icon-192.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
     res.send(makeSvgIcon(192));
