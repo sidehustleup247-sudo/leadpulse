@@ -33,9 +33,9 @@ const DEFAULT_BRANDING = {
   logoUrl: '',
   icon192Url: '/icon-192.svg',
   icon512Url: '/icon-512.svg',
-  primaryColor: '#2563eb',
-  accentColor: '#059669',
-  bgColor: '#f8fafc',
+  primaryColor: '#1f6b45',
+  accentColor: '#6cc796',
+  bgColor: '#f3f6f4',
   enabledTabs: ['inbox', 'pipelines', 'contacts', 'calendar', 'dashboard'],
   terminology: {
     lead: 'Lead',
@@ -47,12 +47,11 @@ const DEFAULT_BRANDING = {
   },
 };
 
-function makeSvgIcon(size: number, color = '#2563eb', label = 'LP'): string {
-  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#2563eb';
-  const safeLabel = String(label || 'LP').slice(0, 2).replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'LP';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <rect width="${size}" height="${size}" rx="${Math.round(size * 0.22)}" fill="${safeColor}"/>
-  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-weight="800" font-size="${Math.round(size * 0.42)}">${safeLabel}</text>
+function makeSvgIcon(size: number, color = '#1f6b45'): string {
+  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#1f6b45';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="${safeColor}"/>
+  <path d="M10 36h10l7-18 9 27 7-9h11" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 }
 

@@ -14,9 +14,10 @@ ENV PORT=8080
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-# Copy compiled server + root frontend static assets (never copies .env, data/, or legacy-backup/)
+# Copy compiled server + root frontend static assets + vendored MapLibre CSP bundle
 COPY --from=builder /app/server/dist ./server/dist
 COPY *.html *.js *.css ./
+COPY vendor ./vendor
 
 USER node
 EXPOSE 8080

@@ -43,6 +43,9 @@ export interface FinderResultItem {
   address: string;
   score: number;
   isLive: boolean;
+  lat?: number | null;
+  lng?: number | null;
+  signalTags?: string[];
 }
 
 interface CachedFinderPayload {
@@ -106,7 +109,11 @@ function formatAddress(tags: Record<string, string>, fallbackCity: string): stri
   return parts.length > 0 ? parts.join(', ') : fallbackCity;
 }
 
-function generateSampleProspects(category: string, location: string): FinderResultItem[] {
+function generateSampleProspects(
+  category: string,
+  location: string,
+  center: { lat: number; lng: number } = { lat: 41.8781, lng: -87.6298 }
+): FinderResultItem[] {
   const capCat = category.replace(/\b\w/g, (c) => c.toUpperCase());
   const cityShort = location.split(',')[0].trim();
   const slug = category.toLowerCase().replace(/[^a-z0-9]/g, '') || 'biz';
@@ -120,6 +127,9 @@ function generateSampleProspects(category: string, location: string): FinderResu
       email: `hello@premier${slug}.example`,
       address: `120 Main St, ${location}`,
       score: 95,
+      dLat: 0.0085,
+      dLng: -0.0072,
+      signalTags: ['Has Phone', 'Verified Website', 'Email Listed'],
     },
     {
       idx: 2,
@@ -129,6 +139,9 @@ function generateSampleProspects(category: string, location: string): FinderResu
       email: '',
       address: `445 Market Ave, ${location}`,
       score: 75,
+      dLat: -0.0064,
+      dLng: 0.0118,
+      signalTags: ['Missing Website', 'Has Phone'],
     },
     {
       idx: 3,
@@ -138,6 +151,9 @@ function generateSampleProspects(category: string, location: string): FinderResu
       email: `info@northside${slug}.example`,
       address: `88 Oak Blvd, ${location}`,
       score: 90,
+      dLat: 0.0142,
+      dLng: 0.0054,
+      signalTags: ['Has Phone', 'Verified Website'],
     },
     {
       idx: 4,
@@ -147,6 +163,9 @@ function generateSampleProspects(category: string, location: string): FinderResu
       email: `contact@${slug}local.example`,
       address: `310 Elm St, ${location}`,
       score: 65,
+      dLat: -0.0115,
+      dLng: -0.0094,
+      signalTags: ['Missing Website', 'Email Listed'],
     },
   ];
   return items.map((i) => ({
@@ -162,6 +181,9 @@ function generateSampleProspects(category: string, location: string): FinderResu
     address: i.address,
     score: i.score,
     isLive: false,
+    lat: Number((center.lat + i.dLat).toFixed(6)),
+    lng: Number((center.lng + i.dLng).toFixed(6)),
+    signalTags: i.signalTags,
   }));
 }
 
@@ -180,12 +202,14 @@ async function queryOpenStreetMap(category: string, location: string): Promise<C
       9000
     );
     if (!nomRes.ok) throw new Error(`Nominatim HTTP ${nomRes.status}`);
-    const places = (await nomRes.json()) as Array<{ display_name: string; boundingbox: string[] }>;
+    const places = (await nomRes.json()) as Array<{ display_name: string; boundingbox: string[]; lat?: string; lon?: string }>;
     if (!Array.isArray(places) || places.length === 0) {
       throw new Error(`Could not locate "${location}"`);
     }
 
     const place = places[0];
+    const centerLat = Number(place.lat) || (Number(place.boundingbox[0]) + Number(place.boundingbox[1])) / 2;
+    const centerLng = Number(place.lon) || (Number(place.boundingbox[2]) + Number(place.boundingbox[3])) / 2;
     const query = buildOverpassQuery(category, place.boundingbox);
     const overRes = await fetchWithTimeout(
       'https://overpass-api.de/api/interpreter',
@@ -201,7 +225,7 @@ async function queryOpenStreetMap(category: string, location: string): Promise<C
     );
     if (!overRes.ok) throw new Error(`Overpass HTTP ${overRes.status}`);
     const overJson = (await overRes.json()) as {
-      elements?: Array<{ type: string; id: number; tags?: Record<string, string> }>;
+      elements?: Array<{ type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }>;
     };
     const elements = Array.isArray(overJson.elements) ? overJson.elements : [];
 
@@ -221,11 +245,14 @@ async function queryOpenStreetMap(category: string, location: string): Promise<C
       const email = normalizeEmail(tags.email || tags['contact:email'] || '');
       const domain = extractDomain(website || email);
       const address = formatAddress(tags, place.display_name.split(',').slice(0, 2).join(','));
+      const lat = typeof el.lat === 'number' ? el.lat : typeof el.center?.lat === 'number' ? el.center.lat : null;
+      const lng = typeof el.lon === 'number' ? el.lon : typeof el.center?.lon === 'number' ? el.center.lon : null;
 
       let score = 55;
-      if (phone) score += 20;
-      if (website) score += 15;
-      if (email) score += 10;
+      const signalTags: string[] = [];
+      if (phone) { score += 20; signalTags.push('Has Phone'); }
+      if (website) { score += 15; signalTags.push('Website'); } else { signalTags.push('Missing Website'); }
+      if (email) { score += 10; signalTags.push('Email'); }
 
       results.push({
         sourceKey: `osm-${el.type}-${el.id}`,
@@ -240,6 +267,9 @@ async function queryOpenStreetMap(category: string, location: string): Promise<C
         address,
         score,
         isLive: true,
+        lat,
+        lng,
+        signalTags,
       });
     }
 
@@ -254,7 +284,7 @@ async function queryOpenStreetMap(category: string, location: string): Promise<C
     return {
       mode: 'empty-live',
       resolvedLocation: place.display_name,
-      results: generateSampleProspects(category, location),
+      results: generateSampleProspects(category, location, { lat: centerLat, lng: centerLng }),
     };
   } catch (err) {
     return {
@@ -357,6 +387,7 @@ export async function executeProspectingJob(params: {
                 address: item.address,
                 score: item.score,
                 isLive: item.isLive,
+                rawJson: item as unknown as Record<string, unknown>,
                 updatedAt: new Date(),
               },
             });

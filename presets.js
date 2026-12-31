@@ -6,7 +6,7 @@ export const DEFAULT_PRESETS = [
     category: 'Home Services & Solar',
     slug: 'home-services',
     brandName: 'SunPeak Home Pros',
-    accentColor: '#2563eb',
+    accentColor: '#1f6b45',
     headline: 'Cut Your Home Energy Bills Up to 60% This Year',
     subheadline: 'Answer 3 quick questions to get a custom installation estimate and vetted local specialist.',
     offerBadge: 'Free Custom Quote + Savings Report',
@@ -204,7 +204,7 @@ export function generateFunnelForCategory(rawCategory, options = {}) {
 }
 
 function pickAccentForCategory(category) {
-  const palette = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#db2777'];
+  const palette = ['#1f6b45', '#059669', '#0f766e', '#15803d', '#047857', '#166534', '#236c48'];
   let hash = 0;
   for (let i = 0; i < category.length; i++) {
     hash = category.charCodeAt(i) + ((hash << 5) - hash);

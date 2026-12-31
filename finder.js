@@ -79,21 +79,30 @@ function formatServerJobResponse(body) {
     fromCache: Boolean(job.fromCache),
     resolvedLocation: job.resolvedLocation || job.location,
     error: job.errorMessage || '',
-    results: rows.map((p) => ({
-      id: p.id,
-      sourceKey: p.sourceKey,
-      name: p.name,
-      category: p.category || job.category,
-      tag: p.tag || job.category,
-      phone: p.phoneE164 || p.phone || '',
-      website: p.website || '',
-      email: p.email || '',
-      address: p.address || '',
-      score: p.score ?? 55,
-      isLive: Boolean(p.isLive),
-      promotedContactId: p.promotedContactId || null,
-      promotedOpportunityId: p.promotedOpportunityId || null,
-    })),
+    results: rows.map((p) => {
+      const raw = p.rawJson && typeof p.rawJson === 'object' ? p.rawJson : {};
+      const lat = typeof raw.lat === 'number' && Number.isFinite(raw.lat) ? raw.lat : null;
+      const lng = typeof raw.lng === 'number' && Number.isFinite(raw.lng) ? raw.lng : null;
+      const signalTags = Array.isArray(raw.signalTags) ? raw.signalTags : [];
+      return {
+        id: p.id,
+        sourceKey: p.sourceKey,
+        name: p.name,
+        category: p.category || job.category,
+        tag: p.tag || job.category,
+        phone: p.phoneE164 || p.phone || '',
+        website: p.website || '',
+        email: p.email || '',
+        address: p.address || '',
+        score: p.score ?? 55,
+        isLive: Boolean(p.isLive),
+        lat,
+        lng,
+        signalTags,
+        promotedContactId: p.promotedContactId || null,
+        promotedOpportunityId: p.promotedOpportunityId || null,
+      };
+    }),
   };
 }
 
@@ -125,6 +134,9 @@ export async function searchBusinesses(category, location) {
         address: `120 Main St, ${cleanLoc}`,
         score: 95,
         isLive: false,
+        lat: 41.8866,
+        lng: -87.637,
+        signalTags: ['Has Phone', 'Website', 'Email'],
       },
       {
         id: `sample-2-${Date.now()}`,
@@ -137,6 +149,9 @@ export async function searchBusinesses(category, location) {
         address: `445 Market Ave, ${cleanLoc}`,
         score: 75,
         isLive: false,
+        lat: 41.8717,
+        lng: -87.618,
+        signalTags: ['Has Phone', 'Missing Website'],
       },
     ],
   };

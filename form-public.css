@@ -1,16 +1,16 @@
 :root {
-  --lp-bg: #f6f8fb;
+  --lp-bg: #f3f6f4;
   --lp-surface: #ffffff;
-  --lp-muted: #f1f5f9;
-  --lp-border: #e2e8f0;
-  --lp-text: #0f172a;
-  --lp-text-muted: #475569;
-  --lp-accent: #2563eb;
-  --lp-success: #047857;
+  --lp-muted: #e8eeea;
+  --lp-border: #d0d9d3;
+  --lp-text: #121714;
+  --lp-text-muted: #4b554e;
+  --lp-accent: #1f6b45;
+  --lp-success: #1f6b45;
   --lp-danger: #dc2626;
   --lp-danger-soft: #fef2f2;
   --lp-danger-text: #991b1b;
-  --lp-focus-ring: rgba(37, 99, 235, 0.18);
+  --lp-focus-ring: rgba(31, 107, 69, 0.22);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 120ms;
@@ -19,18 +19,18 @@
 }
 
 [data-theme="dark"] {
-  --lp-bg: #0b1120;
-  --lp-surface: #111827;
-  --lp-muted: #1e293b;
-  --lp-border: #243044;
-  --lp-text: #f1f5f9;
-  --lp-text-muted: #b0bccb;
-  --lp-accent: #2563eb;
-  --lp-success: #047857;
+  --lp-bg: #0d110e;
+  --lp-surface: #141916;
+  --lp-muted: #1b221e;
+  --lp-border: #252d27;
+  --lp-text: #f2efe9;
+  --lp-text-muted: #9ba39d;
+  --lp-accent: #236c48;
+  --lp-success: #236c48;
   --lp-danger: #dc2626;
-  --lp-danger-soft: #350d0d;
-  --lp-danger-text: #fca5a5;
-  --lp-focus-ring: rgba(59, 130, 246, 0.35);
+  --lp-danger-soft: #281515;
+  --lp-danger-text: #f4b3af;
+  --lp-focus-ring: rgba(108, 199, 150, 0.34);
 }
 
 * { box-sizing: border-box; }
@@ -144,7 +144,7 @@ body.is-embed .lp-public-wrap {
 .lp-textarea:focus {
   outline: none;
   border-color: var(--lp-accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 3px var(--lp-focus-ring);
 }
 
 .lp-choice-list {
@@ -173,7 +173,7 @@ body.is-embed .lp-public-wrap {
 .lp-choice-btn:hover,
 .lp-choice-btn.selected {
   border-color: var(--lp-accent);
-  background: rgba(37, 99, 235, 0.07);
+  background: rgba(31, 107, 69, 0.08);
 }
 
 .lp-key-hint {
@@ -210,7 +210,7 @@ body.is-embed .lp-public-wrap {
 
 .lp-img-card.selected {
   border-color: var(--lp-accent);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 0 0 2px rgba(31, 107, 69, 0.24);
 }
 
 .lp-img-card img {

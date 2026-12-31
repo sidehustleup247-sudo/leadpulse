@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LeadPulse — Multi-Category Inbound Funnel & B2B Lead Finder</title>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#1f6b45" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="apple-touch-icon" href="/icon-192.svg" />
@@ -20,7 +20,11 @@
     <aside id="app-sidebar" class="sidebar" aria-label="Workspace Navigation">
       <div class="sidebar-brand">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">LP</div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M2.5 11.5h3.5l2.5-6 3 9 2.2-3H17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
           <div class="brand-copy">
             <div class="brand-name">LeadPulse</div>
             <div class="brand-sub">Lead Generation Suite</div>
@@ -124,7 +128,7 @@
 
       <div class="sidebar-footer">
         <div class="theme-switch" id="theme-switcher" role="group" aria-label="Theme mode">
-          <button type="button" class="theme-btn" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="false">
+          <button type="button" class="theme-btn active" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span>Light</span>
           </button>
@@ -132,12 +136,8 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
             <span>Dark</span>
           </button>
-          <button type="button" class="theme-btn" data-theme-choice="system" title="System theme" aria-label="System theme" aria-pressed="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
-            <span>Auto</span>
-          </button>
         </div>
-        <button type="button" class="icon-btn theme-cycle-btn" id="btn-theme-cycle" title="Switch theme (Light / Dark / System)" aria-label="Switch theme">
+        <button type="button" class="icon-btn theme-cycle-btn" id="btn-theme-cycle" title="Switch theme (Light / Dark)" aria-label="Switch theme">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
         </button>
 
@@ -555,6 +555,8 @@
           <div class="muted" id="finder-result-count">Run a search to discover prospects.</div>
         </div>
 
+        <div id="finder-map-root" class="lp-finder-map-slot" style="margin-bottom: 16px;"></div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -638,7 +640,7 @@
               </div>
             </div>
 
-            <div class="table-wrap">
+        <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
@@ -675,7 +677,7 @@
               <span class="muted">Account records automatically linked from Lead Finder, CSV Import, and Contacts.</span>
               <button type="button" class="btn btn-primary btn-sm" id="btn-crm-new-company">+ New Company</button>
             </div>
-            <div class="table-wrap">
+        <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
@@ -698,7 +700,7 @@
                 <div class="card-title"><span>Tags</span></div>
                 <form id="new-tag-form" class="row-inline" style="margin-bottom:12px;">
                   <input type="text" name="name" placeholder="Tag name" style="flex:1;" required />
-                  <input type="color" name="color" value="#2563eb" style="width:42px;height:38px;padding:2px;border:1px solid var(--border);border-radius:8px;" />
+                  <input type="color" name="color" value="#1f6b45" style="width:42px;height:38px;padding:2px;border:1px solid var(--border);border-radius:8px;" />
                   <button type="submit" class="btn btn-primary btn-sm">Add</button>
                 </form>
                 <div id="settings-tags-list"></div>
@@ -855,7 +857,7 @@
               <div class="card-title"><span>Workspace Global Brand Board</span></div>
               <form id="brand-board-form" class="settings-grid">
                 <div class="field"><label>Brand Name</label><input type="text" name="name" required /></div>
-                <div class="field"><label>Primary Color</label><input type="color" name="primaryColor" value="#2563eb" style="height:40px;padding:3px;" /></div>
+                <div class="field"><label>Primary Color</label><input type="color" name="primaryColor" value="#1f6b45" style="height:40px;padding:3px;" /></div>
                 <div class="field"><label>Secondary Color</label><input type="color" name="secondaryColor" value="#0f172a" style="height:40px;padding:3px;" /></div>
                 <div class="field"><label>Accent Color</label><input type="color" name="accentColor" value="#7c3aed" style="height:40px;padding:3px;" /></div>
                 <div class="field"><label>Background Color</label><input type="color" name="backgroundColor" value="#f8fafc" style="height:40px;padding:3px;" /></div>
@@ -1272,7 +1274,7 @@
                       <option value="teams">Microsoft Teams</option>
                     </select>
                   </div>
-                  <div class="field"><label>Accent Color</label><input type="color" name="color" value="#2563eb" style="height:38px;padding:2px;" /></div>
+                  <div class="field"><label>Accent Color</label><input type="color" name="color" value="#1f6b45" style="height:38px;padding:2px;" /></div>
                 </div>
                 <button type="submit" class="btn btn-primary" style="width:100%;">Create Calendar</button>
               </form>
@@ -2097,6 +2099,7 @@
             <input type="password" id="login-password" autocomplete="current-password" required />
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+          <a href="/login" class="btn btn-secondary" style="width:100%;margin-top:8px;justify-content:center;">Open Full Login Page →</a>
         </form>
 
         <form id="auth-signup-form" class="hidden" novalidate>
@@ -2400,7 +2403,7 @@
       <div id="inbox-widgets-list" style="margin:12px 0;"></div>
       <form id="inbox-widget-create-form" class="row-inline" style="flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);padding-top:10px;">
         <input type="text" name="name" placeholder="Widget name" style="flex:1;min-width:150px;" required />
-        <input type="color" name="brandColor" value="#2563eb" style="width:48px;height:36px;padding:2px;" />
+        <input type="color" name="brandColor" value="#1f6b45" style="width:48px;height:36px;padding:2px;" />
         <label style="font-size:0.82rem;"><input type="checkbox" name="isOnline" checked /> Online (Live Chat)</label>
         <button type="submit" class="btn btn-primary btn-sm">+ Create Widget</button>
       </form>

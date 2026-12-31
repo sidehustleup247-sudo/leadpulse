@@ -5,26 +5,27 @@ const SIDEBAR_STORAGE_KEY = 'lp_sidebar_collapsed';
 const THEME_STORAGE_KEY = 'lp_theme_mode';
 
 function resolveTheme(mode) {
-  if (mode === 'dark') return 'dark';
-  if (mode === 'light') return 'light';
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return mode === 'dark' ? 'dark' : 'light';
 }
 
 function applyThemeMode(mode) {
-  const safeMode = mode === 'light' || mode === 'dark' || mode === 'system' ? mode : 'system';
+  const safeMode = mode === 'dark' ? 'dark' : 'light';
   const resolved = resolveTheme(safeMode);
   document.documentElement.setAttribute('data-theme', resolved);
   document.documentElement.setAttribute('data-theme-mode', safeMode);
+  document.documentElement.classList.toggle('dark', resolved === 'dark');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#111827' : '#2563eb');
+  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#141916' : '#1f6b45');
   try {
     localStorage.setItem(THEME_STORAGE_KEY, safeMode);
+    localStorage.setItem('leadpulse-theme', safeMode);
   } catch {}
   document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
     const active = btn.getAttribute('data-theme-choice') === safeMode;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
+  window.dispatchEvent(new Event('leadpulse-theme-change'));
 }
 
 export function emptyStateHtml({ icon = '', title, body, ctaHtml = '' }) {
@@ -175,36 +176,25 @@ export function initAppShell({ switchTab, escapeHtml }) {
     applyCollapsed(next);
   });
 
-  // 1b. Light / Dark / System Theme Switcher (persisted + respects prefers-color-scheme)
-  let currentThemeMode = 'system';
+  // 1b. Light / Dark Theme Switcher (exact match to leadpulse-app)
+  let currentThemeMode = 'light';
   try {
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') currentThemeMode = savedTheme;
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem('leadpulse-theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') currentThemeMode = savedTheme;
   } catch {}
   applyThemeMode(currentThemeMode);
 
   document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      currentThemeMode = btn.getAttribute('data-theme-choice') || 'system';
+      currentThemeMode = btn.getAttribute('data-theme-choice') === 'dark' ? 'dark' : 'light';
       applyThemeMode(currentThemeMode);
     });
   });
 
   document.getElementById('btn-theme-cycle')?.addEventListener('click', () => {
-    const order = ['light', 'dark', 'system'];
-    const idx = order.indexOf(currentThemeMode);
-    currentThemeMode = order[(idx + 1) % order.length];
+    currentThemeMode = currentThemeMode === 'dark' ? 'light' : 'dark';
     applyThemeMode(currentThemeMode);
   });
-
-  if (window.matchMedia) {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onMqChange = () => {
-      if (currentThemeMode === 'system') applyThemeMode('system');
-    };
-    if (mq.addEventListener) mq.addEventListener('change', onMqChange);
-    else if (mq.addListener) mq.addListener(onMqChange);
-  }
 
   // 2. Mobile slide-over drawer (<= 820px)
   let drawerOpener = null;

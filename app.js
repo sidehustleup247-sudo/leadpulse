@@ -7,6 +7,7 @@ import {
   fetchFinderJobById,
   promoteProspectsToCrm,
 } from './finder.js';
+import { initFinderMap, updateFinderMapPins, notifyFinderMapVisible } from './finder-map.js';
 import { initCrmModule, refreshCrmView } from './crm.js';
 import {
   initFormsBuilder,
@@ -143,6 +144,7 @@ function switchTab(tabName) {
     renderLiveFunnelView();
   } else if (tabName === 'finder') {
     void refreshFinderHistory();
+    notifyFinderMapVisible();
   } else if (tabName === 'crm') {
     renderCrmTable();
   } else if (tabName === 'sites') {
@@ -438,6 +440,7 @@ function renderFinderTable() {
   document.getElementById('btn-save-all-finder').disabled = filtered.length === 0;
 
   if (uiState.finderResults.length === 0) {
+    updateFinderMapPins([], uiState.savedFinderIds);
     countEl.textContent = 'No businesses found yet.';
     tbody.innerHTML = `<tr><td colspan="7">${
       window.__lpEmptyState
@@ -451,6 +454,7 @@ function renderFinderTable() {
   }
 
   countEl.textContent = `Showing ${filtered.length} of ${uiState.finderResults.length} businesses`;
+  updateFinderMapPins(filtered, uiState.savedFinderIds);
 
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center; padding:28px;">No businesses match the selected filters.</td></tr>`;
@@ -1145,6 +1149,14 @@ async function bootstrap() {
   initCommunitiesModule({ store, escapeHtml, showToast });
   initAnalyticsModule({ store, escapeHtml, showToast });
   initPlatformUi({ store, escapeHtml, showToast });
+  initFinderMap({
+    onSaveProspect: async (item) => {
+      if (uiState.savedFinderIds.has(item.id) || item.promotedContactId) return;
+      await saveProspectToCrm(item);
+      renderFinderTable();
+      showToast(`Saved "${item.name}" to CRM`);
+    },
+  });
   initAppShell({ switchTab, escapeHtml });
   initOfflineBanner();
   initEditorDraftGuards();

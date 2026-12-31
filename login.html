@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in — LeadPulse</title>
+  <meta name="theme-color" content="#1f6b45" />
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/login.css" />
+</head>
+<body class="lp-login-body">
+  <main class="lp-login-grid">
+    <!-- Left column: focused login form -->
+    <section class="lp-login-left">
+      <div class="lp-login-topbar">
+        <a href="/" class="lp-brandmark" aria-label="LeadPulse home">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" class="lp-brandmark-svg">
+            <path d="M2.5 11.5h3.5l2.5-6 3 9 2.2-3H17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="lp-brandmark-name">LeadPulse</span>
+        </a>
+        <button type="button" id="lp-login-theme-btn" class="lp-theme-btn" aria-label="Switch to dark mode" title="Switch to Dark mode">
+          <svg id="lp-theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg id="lp-theme-icon-sun" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span id="lp-theme-label">Dark</span>
+        </button>
+      </div>
+
+      <div class="lp-login-center">
+        <div class="lp-login-heading">
+          <h1 id="lp-auth-heading">Log in to LeadPulse</h1>
+          <p id="lp-auth-subheading">Enter your work email or Gmail to open your workspace.</p>
+        </div>
+
+        <div id="lp-login-session-banner" class="lp-alert lp-alert-ok hidden">
+          <span>Signed in as <strong id="lp-session-email"></strong>.</span>
+          <a href="/" class="lp-session-link">Open workspace →</a>
+        </div>
+
+        <div id="lp-login-error" class="lp-alert lp-alert-error hidden" role="alert"></div>
+        <div id="lp-login-message" class="lp-alert lp-alert-ok hidden"></div>
+
+        <form id="lp-login-form" class="lp-form" novalidate>
+          <div id="lp-signup-fields" class="lp-signup-fields hidden">
+            <div class="lp-field">
+              <label for="lp-fullname">Full name or company</label>
+              <input id="lp-fullname" name="fullName" type="text" autocomplete="name" placeholder="Alex Rivera" />
+            </div>
+            <div class="lp-field">
+              <label for="lp-workspace">Workspace name</label>
+              <input id="lp-workspace" name="workspaceName" type="text" placeholder="Acme Marketing" />
+            </div>
+          </div>
+
+          <div class="lp-field">
+            <label for="lp-email">Work email or Gmail</label>
+            <input id="lp-email" name="email" type="email" inputmode="email" required autocomplete="email" placeholder="you@company.com" />
+            <p id="lp-email-err" class="lp-field-err hidden">Enter a valid email address.</p>
+          </div>
+
+          <div class="lp-field">
+            <div class="lp-label-row">
+              <label for="lp-password">Password</label>
+              <span id="lp-password-hint" class="lp-forgot-hint">Workspace credentials</span>
+            </div>
+            <div class="lp-pw-wrap">
+              <input id="lp-password" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Minimum 8 characters" />
+              <button type="button" id="lp-pw-toggle" class="lp-pw-toggle" aria-label="Show password">
+                <svg id="lp-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="lp-eye-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+            <p id="lp-password-err" class="lp-field-err hidden">Password must be at least 8 characters.</p>
+          </div>
+
+          <button type="submit" id="lp-submit-btn" class="lp-submit-btn">
+            <span id="lp-submit-spinner" class="lp-spinner hidden" aria-hidden="true"></span>
+            <span id="lp-submit-label">Log in</span>
+          </button>
+        </form>
+
+        <div class="lp-switch-row">
+          <span id="lp-switch-prompt">New to LeadPulse?</span>
+          <button type="button" id="lp-mode-switch-btn" class="lp-link-btn">Sign up free</button>
+        </div>
+      </div>
+
+      <footer class="lp-login-footer">
+        <span>LeadPulse Workspace Access</span>
+        <div class="lp-footer-links">
+          <a href="/">Open Workspace</a>
+          <a href="/?tab=finder">Lead Finder</a>
+          <a href="/?tab=crm">Leads CRM</a>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Right column: Cursor-style interactive workspace widgets (exact replica of leadpulse-app) -->
+    <aside class="lp-login-right">
+      <div class="lp-cw-wrap">
+        <div class="lp-cw-head">
+          <h2>Built like a precision workspace.</h2>
+          <p>Try the live widgets below — preview scoring, waterfall checks, and webhooks.</p>
+        </div>
+
+        <div class="lp-cw-shell">
+          <div class="lp-cw-tabsbar">
+            <div class="lp-cw-tabs" role="tablist" aria-label="Interactive preview widgets">
+              <button type="button" role="tab" aria-selected="true" data-cw-tab="agent" class="lp-cw-tab is-active">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+                <span>lead-agent</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-cw-tab="waterfall" class="lp-cw-tab">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+                <span>waterfall.ts</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-cw-tab="webhook" class="lp-cw-tab">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
+                <span>webhook.json</span>
+              </button>
+            </div>
+            <span class="lp-cw-badge">Interactive</span>
+          </div>
+
+          <div class="lp-cw-body">
+            <!-- Panel 1: lead-agent -->
+            <div id="lp-cw-panel-agent" class="lp-cw-panel">
+              <form id="lp-cw-agent-form" class="lp-cw-promptbar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lp-cw-term-icon"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+                <input type="text" id="lp-cw-agent-input" aria-label="Preview command" value="Score inquiry from BrightSmile Dental — 12 missed calls/wk" />
+                <button type="submit" aria-label="Run command preview" class="lp-cw-send-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                </button>
+              </form>
+
+              <div class="lp-cw-chips" id="lp-cw-agent-chips"></div>
+
+              <div class="lp-cw-output" id="lp-cw-agent-output"></div>
+            </div>
+
+            <!-- Panel 2: waterfall.ts -->
+            <div id="lp-cw-panel-waterfall" class="lp-cw-panel hidden">
+              <div class="lp-cw-wf-head">
+                <div>
+                  <div class="lp-cw-wf-title">Toggle providers to simulate accuracy</div>
+                  <div class="lp-cw-wf-sub">Confidence score: <strong id="lp-cw-confidence" class="tabular">96%</strong></div>
+                </div>
+                <button type="button" id="lp-cw-run-trace" class="lp-cw-run-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <span id="lp-cw-run-label">Run Test</span>
+                </button>
+              </div>
+              <ul id="lp-cw-wf-list" class="lp-cw-wf-list"></ul>
+            </div>
+
+            <!-- Panel 3: webhook.json -->
+            <div id="lp-cw-panel-webhook" class="lp-cw-panel hidden">
+              <div class="lp-cw-wh-head">
+                <div class="lp-cw-chips" id="lp-cw-stage-chips"></div>
+                <button type="button" id="lp-cw-copy-wh" class="lp-cw-copy-btn">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                  <span id="lp-cw-copy-label">Copy</span>
+                </button>
+              </div>
+              <pre id="lp-cw-wh-pre" class="lp-cw-pre"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="lp-cw-footer">
+          <span>Press <kbd>Ctrl K</kbd> inside the app to jump anywhere</span>
+          <span>Zero mock data stored</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/login.js" type="module"></script>
+</body>
+</html>
