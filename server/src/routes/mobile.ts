@@ -47,12 +47,21 @@ const DEFAULT_BRANDING = {
   },
 };
 
-function makeSvgIcon(size: number, color = '#1f6b45'): string {
+function makeSvgIcon(size: number, color = '#1f6b45', shape: 'circle' | 'square' = 'circle'): string {
   const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#1f6b45';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="${safeColor}"/>
-  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#6cc796" stroke-opacity="0.35" stroke-width="1.5"/>
-  <path d="M4.5 18h5.3l3.8-9.2 4.6 14 3.4-4.8H27.5" stroke="#ffffff" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
+  const clipId = shape === 'square' ? 'lp-s' : 'lp-c';
+  const clipShape = shape === 'square'
+    ? '<rect width="100" height="100" rx="22"/>'
+    : '<circle cx="50" cy="50" r="50"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" fill="none">
+  <defs><clipPath id="${clipId}">${clipShape}</clipPath></defs>
+  <g clip-path="url(#${clipId})">
+    <rect width="100" height="100" fill="${safeColor}"/>
+    <g transform="translate(50 50) scale(0.9) translate(-57 -54)">
+      <path d="M23 19h12.5v39c0 3 1.4 4.4 4.2 4.4h1.8v11h-4.6C28.2 73.4 23 68 23 58.6V19Z" fill="#ffffff"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M46 35h12v5.3c3.1-3.9 7.5-6.3 12.9-6.3 11 0 18.9 8.6 18.9 20.6S81.9 75.2 70.9 75.2c-5.2 0-9.5-2-12.5-5.4V112H46V35Zm22 10.4c-5.8 0-9.8 4-9.8 9.2s4 9.2 9.8 9.2 9.6-4 9.6-9.2-3.8-9.2-9.6-9.2Z" fill="#ffffff"/>
+    </g>
+  </g>
 </svg>`;
 }
 
@@ -111,18 +120,18 @@ export function createMobilePublicRouter() {
 
   router.get('/icon.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(makeSvgIcon(32));
+    res.send(makeSvgIcon(32, '#1f6b45', 'circle'));
   });
   router.get('/favicon.ico', (_req: Request, res: Response) => {
     res.redirect(302, '/icon.svg');
   });
   router.get('/icon-192.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(makeSvgIcon(192));
+    res.send(makeSvgIcon(192, '#1f6b45', 'square'));
   });
   router.get('/icon-512.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(makeSvgIcon(512));
+    res.send(makeSvgIcon(512, '#1f6b45', 'square'));
   });
 
   router.get('/manifest.webmanifest', async (req: Request, res: Response) => {

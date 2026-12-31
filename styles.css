@@ -271,7 +271,7 @@ body.drawer-lock {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
   border: 0;
   padding: 0;
