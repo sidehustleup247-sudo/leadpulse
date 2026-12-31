@@ -57,7 +57,11 @@ function initAuthForm() {
   const heading = document.getElementById('lp-auth-heading');
   const subheading = document.getElementById('lp-auth-subheading');
   const signupFields = document.getElementById('lp-signup-fields');
-  const hintEl = document.getElementById('lp-password-hint');
+  const forgotBtn = document.getElementById('lp-forgot-btn');
+  const googleBtn = document.getElementById('lp-google-btn');
+  const googleIcon = document.getElementById('lp-google-icon');
+  const googleSpinner = document.getElementById('lp-google-spinner');
+  const googleLabel = document.getElementById('lp-google-label');
   const submitLabel = document.getElementById('lp-submit-label');
   const submitSpinner = document.getElementById('lp-submit-spinner');
   const submitBtn = document.getElementById('lp-submit-btn');
@@ -103,7 +107,8 @@ function initAuthForm() {
       ? 'Launch isolated funnels, waterfall enrichment, and CRM in minutes.'
       : 'Enter your work email or Gmail to open your workspace.';
     signupFields.classList.toggle('hidden', !isSignup);
-    hintEl.classList.toggle('hidden', isSignup);
+    forgotBtn?.classList.toggle('hidden', isSignup);
+    if (googleLabel) googleLabel.textContent = isSignup ? 'Sign up with Google' : 'Continue with Google';
     pwInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
     submitLabel.textContent = isSignup ? 'Create workspace' : 'Log in';
     switchPrompt.textContent = isSignup ? 'Already have a workspace?' : 'New to LeadPulse?';
@@ -219,7 +224,67 @@ function initAuthForm() {
     })
     .catch(() => undefined);
 
+  // Google OAuth button (checks /api/auth/providers for honest status, then launches real PKCE OAuth)
+  googleBtn?.addEventListener('click', async () => {
+    showError('');
+    showMessage('');
+    googleBtn.disabled = true;
+    googleIcon?.classList.add('hidden');
+    googleSpinner?.classList.remove('hidden');
+    try {
+      const res = await fetch('/api/auth/providers', { cache: 'no-store' });
+      const cfg = res.ok ? await res.json().catch(() => null) : null;
+      if (cfg && cfg.google === false) {
+        const uri = cfg.googleRedirectUri || `${window.location.origin}/api/auth/google/callback`;
+        showError(
+          `Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Render (authorized redirect URI: ${uri}), or sign in with your email and password below.`
+        );
+        return;
+      }
+      window.location.assign(`/api/auth/google/start?next=${encodeURIComponent(safeNext)}`);
+    } catch {
+      showError('Could not start Google sign-in. Please use email and password.');
+    } finally {
+      googleBtn.disabled = false;
+      googleIcon?.classList.remove('hidden');
+      googleSpinner?.classList.add('hidden');
+    }
+  });
+
+  // Forgot password button
+  forgotBtn?.addEventListener('click', async () => {
+    emailTouched = true;
+    showError('');
+    showMessage('');
+    if (!validateEmail()) {
+      showError('Enter your email address first so we can send a reset link.');
+      return;
+    }
+    forgotBtn.disabled = true;
+    forgotBtn.textContent = 'Sending...';
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput.value.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) showError(json.error || 'Could not send password reset email.');
+      else showMessage(json.message || 'If an account exists for that email, a password reset link is on the way.');
+    } catch {
+      showError('Network error while sending reset email.');
+    } finally {
+      forgotBtn.disabled = false;
+      forgotBtn.textContent = 'Forgot password?';
+    }
+  });
+
+  // Show any error or message passed back from OAuth callback query string
   renderMode();
+  const initialError = params.get('error');
+  const initialMessage = params.get('message');
+  if (initialError) showError(initialError);
+  if (initialMessage) showMessage(initialMessage);
 }
 
 // ==========================================

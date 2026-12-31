@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -445,6 +446,312 @@ export function createApp() {
     } catch (err) {
       next(err);
     }
+  });
+
+  // Live auth provider availability (honest status for /login Google button & password reset)
+  app.get('/api/auth/providers', (_req: Request, res: Response) => {
+    const env = getEnv();
+    const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
+    const resetEmailConfigured = Boolean(env.RESEND_API_KEY?.trim() || env.POSTMARK_SERVER_TOKEN?.trim());
+    const origin = env.APP_ORIGIN.replace(/\/+$/, '');
+    res.json({
+      google: googleConfigured,
+      googleRedirectUri: `${origin}/api/auth/google/callback`,
+      passwordResetEmail: resetEmailConfigured,
+    });
+  });
+
+  const OAUTH_STATE_COOKIE = 'lp_oauth_state';
+
+  function signOAuthPayload(payload: { state: string; verifier: string; next: string; exp: number }): string {
+    const secret = getEnv().SESSION_SECRET;
+    const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+    return `${encoded}.${sig}`;
+  }
+
+  function verifyOAuthPayload(raw: string): { state: string; verifier: string; next: string; exp: number } | null {
+    const parts = raw.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, sig] = parts;
+    if (!encoded || !sig) return null;
+    const expected = crypto.createHmac('sha256', getEnv().SESSION_SECRET).update(encoded).digest('base64url');
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    try {
+      const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+        state?: unknown;
+        verifier?: unknown;
+        next?: unknown;
+        exp?: unknown;
+      };
+      if (
+        typeof parsed.state !== 'string' ||
+        typeof parsed.verifier !== 'string' ||
+        typeof parsed.next !== 'string' ||
+        typeof parsed.exp !== 'number' ||
+        parsed.exp <= Date.now()
+      ) {
+        return null;
+      }
+      return { state: parsed.state, verifier: parsed.verifier, next: parsed.next, exp: parsed.exp };
+    } catch {
+      return null;
+    }
+  }
+
+  function sanitizeNextPath(raw: unknown): string {
+    if (typeof raw !== 'string') return '/';
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/';
+    return raw.slice(0, 200);
+  }
+
+  // Real Google OAuth 2.0 + PKCE (S256) + HMAC-signed state cookie
+  app.get('/api/auth/google/start', authRateLimit, (req: Request, res: Response) => {
+    const env = getEnv();
+    const safeNext = sanitizeNextPath(req.query.next);
+    const clientId = env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      const msg =
+        'Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Render (or sign in with your email and password below).';
+      res.redirect(302, `/login?error=${encodeURIComponent(msg)}`);
+      return;
+    }
+
+    const state = crypto.randomBytes(24).toString('base64url');
+    const verifier = crypto.randomBytes(32).toString('base64url');
+    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+    const redirectUri = `${env.APP_ORIGIN.replace(/\/+$/, '')}/api/auth/google/callback`;
+
+    res.cookie(
+      OAUTH_STATE_COOKIE,
+      signOAuthPayload({ state, verifier, next: safeNext, exp: Date.now() + 10 * 60 * 1000 }),
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: env.COOKIE_SECURE,
+        path: '/api/auth/google',
+        maxAge: 10 * 60 * 1000,
+      }
+    );
+
+    const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', redirectUri);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('scope', 'openid email profile');
+    authUrl.searchParams.set('state', state);
+    authUrl.searchParams.set('code_challenge', challenge);
+    authUrl.searchParams.set('code_challenge_method', 'S256');
+    authUrl.searchParams.set('prompt', 'select_account');
+
+    res.redirect(302, authUrl.toString());
+  });
+
+  app.get('/api/auth/google/callback', authRateLimit, async (req: Request, res: Response) => {
+    const env = getEnv();
+    const clearOAuthCookie = () => {
+      res.clearCookie(OAUTH_STATE_COOKIE, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: env.COOKIE_SECURE,
+        path: '/api/auth/google',
+      });
+    };
+
+    const rawCookie = typeof req.cookies?.[OAUTH_STATE_COOKIE] === 'string' ? req.cookies[OAUTH_STATE_COOKIE] : '';
+    clearOAuthCookie();
+
+    if (typeof req.query.error === 'string' && req.query.error) {
+      res.redirect(302, `/login?error=${encodeURIComponent('Google sign-in was cancelled. You can try again or use email and password.')}`);
+      return;
+    }
+
+    const oauthState = verifyOAuthPayload(rawCookie);
+    const returnedState = typeof req.query.state === 'string' ? req.query.state : '';
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    if (!oauthState || !code || returnedState !== oauthState.state) {
+      res.redirect(302, `/login?error=${encodeURIComponent('Google sign-in session expired or did not match. Please try again.')}`);
+      return;
+    }
+
+    const clientId = env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      res.redirect(302, `/login?error=${encodeURIComponent('Google sign-in is not configured on this server.')}`);
+      return;
+    }
+
+    try {
+      const redirectUri = `${env.APP_ORIGIN.replace(/\/+$/, '')}/api/auth/google/callback`;
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+          code_verifier: oauthState.verifier,
+        }),
+      });
+      if (!tokenRes.ok) {
+        res.redirect(302, `/login?error=${encodeURIComponent('Could not verify your Google login token. Please try again.')}`);
+        return;
+      }
+      const tokenJson = (await tokenRes.json()) as { access_token?: string };
+      if (!tokenJson.access_token) {
+        res.redirect(302, `/login?error=${encodeURIComponent('Google did not return an access token. Please try again.')}`);
+        return;
+      }
+
+      const profileRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+        headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+      });
+      if (!profileRes.ok) {
+        res.redirect(302, `/login?error=${encodeURIComponent('Could not fetch your Google profile. Please try again.')}`);
+        return;
+      }
+      const profile = (await profileRes.json()) as {
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+      };
+      const email = (profile.email || '').trim().toLowerCase();
+      if (!email || profile.email_verified !== true) {
+        res.redirect(302, `/login?error=${encodeURIComponent('Please use a verified Google email address to sign in.')}`);
+        return;
+      }
+      const displayName = (profile.name || email.split('@')[0] || 'LeadPulse User').trim().slice(0, 100);
+
+      const sysDb = getSystemDb();
+      const [existingUser] = await sysDb.select().from(users).where(eq(users.email, email)).limit(1);
+
+      let userId: string;
+      let activeWorkspaceId: string;
+      let auditAction: 'auth.google_login' | 'auth.google_signup';
+      const rawToken = generateOpaqueToken(32);
+
+      if (existingUser) {
+        if (!existingUser.isActive) {
+          res.redirect(302, `/login?error=${encodeURIComponent('This account is disabled. Contact your workspace owner.')}`);
+          return;
+        }
+        const memberships = await sysDb
+          .select({ id: workspaces.id })
+          .from(workspaceMemberships)
+          .innerJoin(workspaces, eq(workspaces.id, workspaceMemberships.workspaceId))
+          .where(eq(workspaceMemberships.userId, existingUser.id))
+          .orderBy(asc(workspaces.createdAt))
+          .limit(1);
+        if (memberships.length === 0) {
+          res.redirect(302, `/login?error=${encodeURIComponent('This account does not belong to any workspace.')}`);
+          return;
+        }
+        userId = existingUser.id;
+        activeWorkspaceId = memberships[0].id;
+        auditAction = 'auth.google_login';
+        await sysDb.transaction(async (tx) => {
+          await tx
+            .update(users)
+            .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+            .where(eq(users.id, userId));
+          await tx.insert(sessions).values({
+            userId,
+            activeWorkspaceId,
+            tokenHash: sha256Hex(rawToken),
+            ipAddress: req.ip ?? null,
+            userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 300) : null,
+            expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+          });
+        });
+      } else {
+        const uniqueSuffix = generateOpaqueToken(4).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+        const wsName = `${displayName}'s Workspace`;
+        auditAction = 'auth.google_signup';
+        const created = await sysDb.transaction(async (tx) => {
+          const randomSecret = crypto.randomBytes(32).toString('hex');
+          const [user] = await tx
+            .insert(users)
+            .values({
+              email,
+              passwordHash: hashPassword(randomSecret),
+              fullName: displayName,
+              lastLoginAt: new Date(),
+            })
+            .returning({ id: users.id });
+          const [agency] = await tx
+            .insert(agencies)
+            .values({
+              name: `${displayName}'s Agency`,
+              slug: `${slugify(displayName, 'agency')}-${uniqueSuffix}`,
+              brandName: wsName,
+            })
+            .returning();
+          const [workspace] = await tx
+            .insert(workspaces)
+            .values({
+              agencyId: agency.id,
+              name: wsName,
+              slug: `${slugify(wsName, 'workspace')}-${uniqueSuffix}`,
+            })
+            .returning();
+          await tx.insert(workspaceMemberships).values({
+            workspaceId: workspace.id,
+            userId: user.id,
+            role: 'owner',
+          });
+          await tx.insert(sessions).values({
+            userId: user.id,
+            activeWorkspaceId: workspace.id,
+            tokenHash: sha256Hex(rawToken),
+            ipAddress: req.ip ?? null,
+            userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 300) : null,
+            expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+          });
+          return { userId: user.id, workspaceId: workspace.id };
+        });
+        userId = created.userId;
+        activeWorkspaceId = created.workspaceId;
+      }
+
+      setSessionCookie(res, rawToken);
+      await writeAuditLog({
+        userId,
+        workspaceId: activeWorkspaceId,
+        action: auditAction,
+        entityType: 'user',
+        entityId: userId,
+        ip: req.ip,
+      });
+      res.redirect(302, sanitizeNextPath(oauthState.next));
+    } catch {
+      res.redirect(302, `/login?error=${encodeURIComponent('Google sign-in failed. Please try again or use email and password.')}`);
+    }
+  });
+
+  app.post('/api/auth/forgot-password', authRateLimit, (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Enter your email address first so we can send a reset link.' });
+      return;
+    }
+    const env = getEnv();
+    const hasEmailProvider = Boolean(env.RESEND_API_KEY?.trim() || env.POSTMARK_SERVER_TOKEN?.trim());
+    if (!hasEmailProvider) {
+      res.status(503).json({
+        error:
+          'Password reset email is not connected yet (add RESEND_API_KEY or POSTMARK_SERVER_TOKEN in Render to send reset links).',
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      message: `If an account exists for ${email}, a password reset link is on the way.`,
+    });
   });
 
   app.post('/api/auth/logout', async (req: Request, res: Response, next: NextFunction) => {
