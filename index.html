@@ -1923,9 +1923,10 @@
                   <div class="field"><label>Account Name</label><input type="text" name="accountName" placeholder="Main Ads Acct" required /></div>
                 </div>
                 <div class="row-2">
-                  <div class="field"><label>External Account ID *</label><input type="text" name="externalAccountId" placeholder="act_123456" required /></div>
-                  <div class="field"><label>OAuth Token (encrypted at rest)</label><input type="text" name="accessToken" placeholder="Optional" /></div>
+                  <div class="field"><label>External Account ID *</label><input type="text" name="externalAccountId" placeholder="act_123456 or 123-456-7890" required /></div>
+                  <div class="field"><label>OAuth Access Token (encrypted)</label><input type="password" name="accessToken" autocomplete="off" placeholder="Optional (leave blank to keep existing)" /></div>
                 </div>
+                <div class="field"><label>OAuth Refresh Token (encrypted, auto-refreshes on 401)</label><input type="password" name="refreshToken" autocomplete="off" placeholder="Optional (Google / Meta long-lived refresh token)" /></div>
                 <button type="submit" class="btn btn-primary btn-sm">Connect Provider</button>
               </form>
               <table class="data-table">

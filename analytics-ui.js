@@ -130,29 +130,49 @@ function renderAnalyticsView() {
       `Bookings: ${nm.bookingsCount} · Reviews: ${nm.reviewsCount} (${nm.avgReviewRating}★)`;
   }
 
-  // Connectors list
+  // Connectors list (shows real sync status, last synced timestamp & persisted last_error)
   const connBox = document.getElementById('an-connections-tbody');
   if (connBox) {
     connBox.innerHTML = (ov.connections || []).length
       ? ov.connections
-          .map(
-            (c) => `
+          .map((c) => {
+            const st = String(c.status || 'connected').toLowerCase();
+            const pillCls = st === 'error' ? 'pill-red' : st === 'connected' ? 'pill-green' : 'pill-amber';
+            const syncedLabel = c.lastSyncedAt
+              ? `Synced ${new Date(c.lastSyncedAt).toLocaleString()}`
+              : 'Never synced';
+            const errHtml = c.lastError
+              ? `<div role="alert" style="margin-top:4px;font-size:0.74rem;line-height:1.35;color:var(--danger-text);background:var(--danger-soft);border:1px solid var(--danger);border-radius:6px;padding:4px 7px;word-break:break-word;">${esc(c.lastError)}</div>`
+              : '';
+            return `
           <tr>
-            <td><strong>${esc(c.provider)}</strong><div class="muted" style="font-size:0.72rem;">${esc(c.accountName)}</div></td>
-            <td><span class="pill pill-green">${esc(c.status)}</span></td>
+            <td>
+              <strong>${esc(c.provider)}</strong>
+              <div class="muted" style="font-size:0.72rem;">${esc(c.accountName)} · ${esc(c.externalAccountId || '')}</div>
+              <div class="muted" style="font-size:0.71rem;">${esc(syncedLabel)}</div>
+              ${errHtml}
+            </td>
+            <td><span class="pill ${pillCls}">${esc(c.status)}</span></td>
             <td><button type="button" class="btn btn-secondary btn-sm" data-sync-conn="${esc(c.id)}">Sync Now</button></td>
-          </tr>`
-          )
+          </tr>`;
+          })
           .join('')
       : `<tr><td colspan="3" class="muted">No ad connectors linked yet.</td></tr>`;
     connBox.querySelectorAll('[data-sync-conn]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const origText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
         try {
           const r = await aApi(`/api/analytics/connections/${btn.getAttribute('data-sync-conn')}/sync`, { method: 'POST' });
-          anCtx.showToast(`Synced ${r.syncedRows} metric rows!`);
-          await refreshAnalyticsView();
+          const note = r.tokenRefreshed ? ' (token auto-refreshed)' : '';
+          anCtx.showToast(`Synced ${r.syncedRows} metric rows${note}!`, { type: 'success' });
         } catch (err) {
-          anCtx.showToast(err, { type: 'error' });
+          anCtx.showToast(err, { type: 'error', context: 'syncing analytics connector' });
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+          await refreshAnalyticsView();
         }
       });
     });
@@ -243,6 +263,7 @@ export function initAnalyticsModule(ctx) {
           accountName: f.accountName.value.trim(),
           externalAccountId: f.externalAccountId.value.trim(),
           accessToken: f.accessToken.value.trim() || undefined,
+          refreshToken: f.refreshToken?.value.trim() || undefined,
         }),
       });
       f.reset();

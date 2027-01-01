@@ -40,7 +40,11 @@ import {
   computeDeltaPercent,
   type AttributionModel,
 } from '../analytics/attribution.js';
-import { getAnalyticsConnector, type AdConnectorProvider } from '../analytics/connectors.js';
+import {
+  ConnectorError,
+  syncConnectorMetricsWithStore,
+  type AdConnectorProvider,
+} from '../analytics/connectors.js';
 import { generateExecutivePdfReport } from '../analytics/pdf-report.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -505,6 +509,10 @@ export function createAnalyticsAdminRouter(
       const extId = String(req.body?.externalAccountId || '').trim();
       if (!extId) { res.status(400).json({ error: 'externalAccountId is required.' }); return; }
       const encKey = getEnv().ENCRYPTION_MASTER_KEY;
+      const rawAccess = typeof req.body?.accessToken === 'string' ? req.body.accessToken.trim() : '';
+      const rawRefresh = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken.trim() : '';
+      const encAccess = rawAccess ? encryptSecret(rawAccess, encKey) : null;
+      const encRefresh = rawRefresh ? encryptSecret(rawRefresh, encKey) : null;
       const [conn] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
         tx
           .insert(adConnections)
@@ -513,16 +521,19 @@ export function createAnalyticsAdminRouter(
             provider,
             accountName: String(req.body?.accountName || provider).trim(),
             externalAccountId: extId,
-            accessTokenEncrypted: req.body?.accessToken ? encryptSecret(String(req.body.accessToken), encKey) : null,
-            refreshTokenEncrypted: req.body?.refreshToken ? encryptSecret(String(req.body.refreshToken), encKey) : null,
+            accessTokenEncrypted: encAccess,
+            refreshTokenEncrypted: encRefresh,
             status: 'connected',
+            lastError: null,
           })
           .onConflictDoUpdate({
             target: [adConnections.workspaceId, adConnections.provider, adConnections.externalAccountId],
             set: {
               accountName: String(req.body?.accountName || provider).trim(),
-              accessTokenEncrypted: req.body?.accessToken ? encryptSecret(String(req.body.accessToken), encKey) : null,
+              ...(encAccess ? { accessTokenEncrypted: encAccess } : {}),
+              ...(encRefresh ? { refreshTokenEncrypted: encRefresh } : {}),
               status: 'connected',
+              lastError: null,
               updatedAt: new Date(),
             },
           })
@@ -532,6 +543,8 @@ export function createAnalyticsAdminRouter(
             accountName: adConnections.accountName,
             externalAccountId: adConnections.externalAccountId,
             status: adConnections.status,
+            lastSyncedAt: adConnections.lastSyncedAt,
+            lastError: adConnections.lastError,
           })
       );
       res.status(201).json({ connection: conn });
@@ -541,29 +554,71 @@ export function createAnalyticsAdminRouter(
   });
 
   router.post('/analytics/connections/:id/sync', requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response) => {
+    const auth = req.auth!;
+    const connId = parseUuid(req.params.id);
+    if (!connId) { res.status(400).json({ error: 'Invalid ID.' }); return; }
     try {
-      const auth = req.auth!;
-      const connId = parseUuid(req.params.id);
-      if (!connId) { res.status(400).json({ error: 'Invalid ID.' }); return; }
       const [conn] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
         tx.select().from(adConnections).where(and(eq(adConnections.id, connId), eq(adConnections.workspaceId, auth.workspaceId))).limit(1)
       );
       if (!conn) { res.status(404).json({ error: 'Connection not found.' }); return; }
-      const token = conn.accessTokenEncrypted ? decryptSecret(conn.accessTokenEncrypted, getEnv().ENCRYPTION_MASTER_KEY) : '';
-      const endDate = new Date().toISOString().slice(0, 10);
-      const startDate = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-      const rows = await getAnalyticsConnector(conn.provider as AdConnectorProvider).fetchDailyMetrics({
+
+      const appEnv = getEnv();
+      const encKey = appEnv.ENCRYPTION_MASTER_KEY;
+      const token = conn.accessTokenEncrypted ? decryptSecret(conn.accessTokenEncrypted, encKey) : '';
+      const refreshToken = conn.refreshTokenEncrypted ? decryptSecret(conn.refreshTokenEncrypted, encKey) : '';
+
+      const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+      const reqEnd = typeof req.body?.endDate === 'string' && dateRe.test(req.body.endDate) ? req.body.endDate : '';
+      const reqStart = typeof req.body?.startDate === 'string' && dateRe.test(req.body.startDate) ? req.body.startDate : '';
+      const endDate = reqEnd || new Date().toISOString().slice(0, 10);
+      const startDate = reqStart || new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+
+      let tokenRefreshed = false;
+      const fetchedRows: Array<Parameters<Parameters<typeof syncConnectorMetricsWithStore>[0]['upsertMetric']>[0]> = [];
+      const syncResult = await syncConnectorMetricsWithStore({
+        workspaceId: auth.workspaceId,
+        provider: conn.provider as AdConnectorProvider,
         externalAccountId: conn.externalAccountId,
         accessToken: token,
+        refreshToken: refreshToken || undefined,
         startDate,
         endDate,
+        env: {
+          googleAdsDeveloperToken: appEnv.GOOGLE_ADS_DEVELOPER_TOKEN,
+          googleAdsLoginCustomerId: appEnv.GOOGLE_ADS_LOGIN_CUSTOMER_ID,
+          googleAdsApiVersion: appEnv.GOOGLE_ADS_API_VERSION,
+          googleClientId: appEnv.GOOGLE_CLIENT_ID,
+          googleClientSecret: appEnv.GOOGLE_CLIENT_SECRET,
+          metaGraphApiVersion: appEnv.META_GRAPH_API_VERSION,
+          metaAppId: appEnv.META_APP_ID,
+          metaAppSecret: appEnv.META_APP_SECRET,
+          stripeSecretKey: appEnv.STRIPE_SECRET_KEY,
+        },
+        onTokenRefreshed: async (renewed) => {
+          tokenRefreshed = true;
+          await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+            tx
+              .update(adConnections)
+              .set({
+                accessTokenEncrypted: encryptSecret(renewed.accessToken, encKey),
+                ...(renewed.refreshToken ? { refreshTokenEncrypted: encryptSecret(renewed.refreshToken, encKey) } : {}),
+                updatedAt: new Date(),
+              })
+              .where(and(eq(adConnections.id, conn.id), eq(adConnections.workspaceId, auth.workspaceId)))
+          );
+        },
+        upsertMetric: async (r) => {
+          fetchedRows.push(r);
+        },
       });
+
       await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, async (tx) => {
-        for (const r of rows) {
+        for (const r of fetchedRows) {
           await tx
             .insert(dailyMetrics)
             .values({
-              workspaceId: auth.workspaceId,
+              workspaceId: r.workspaceId,
               metricDate: r.metricDate,
               source: r.source,
               campaign: r.campaign || 'all',
@@ -588,11 +643,29 @@ export function createAnalyticsAdminRouter(
               },
             });
         }
-        await tx.update(adConnections).set({ lastSyncedAt: new Date(), lastError: null, status: 'connected' }).where(eq(adConnections.id, conn.id));
+        await tx
+          .update(adConnections)
+          .set({ lastSyncedAt: new Date(), lastError: null, status: 'connected', updatedAt: new Date() })
+          .where(and(eq(adConnections.id, conn.id), eq(adConnections.workspaceId, auth.workspaceId)));
       });
-      res.json({ ok: true, syncedRows: rows.length });
+      res.json({ ok: true, syncedRows: syncResult.syncedRows, tokenRefreshed });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      const msg = (err instanceof Error ? err.message : 'Sync failed.')
+        .replace(/(bearer\s+|access_token=|refresh_token=|sk_live_|sk_test_)[A-Za-z0-9._-]+/gi, '$1[redacted]')
+        .slice(0, 400);
+      await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+        tx
+          .update(adConnections)
+          .set({ status: 'error', lastError: msg, updatedAt: new Date() })
+          .where(and(eq(adConnections.id, connId), eq(adConnections.workspaceId, auth.workspaceId)))
+      ).catch(() => undefined);
+      const statusCode =
+        err instanceof ConnectorError && err.code === 'RATE_LIMITED'
+          ? 429
+          : err instanceof ConnectorError && err.code === 'UNAUTHORIZED'
+          ? 401
+          : 400;
+      res.status(statusCode).json({ error: msg, code: err instanceof ConnectorError ? err.code : 'SYNC_ERROR' });
     }
   });
 
