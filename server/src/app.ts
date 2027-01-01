@@ -53,6 +53,7 @@ import { createWhatsAppAdminRouter, createWhatsAppPublicRouter } from './routes/
 import { createSocialAdminRouter, createSocialPublicRouter } from './routes/social.js';
 import { createAiAgentAdminRouter } from './routes/ai-agent.js';
 import { wireAiAutoReplyListener } from './ai/service.js';
+import { createLeadAdsAdminRouter, createLeadAdsPublicRouter } from './routes/lead-ads.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -122,6 +123,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/courses-ui.js': 'courses-ui.js',
   '/communities-ui.js': 'communities-ui.js',
   '/analytics-ui.js': 'analytics-ui.js',
+  '/lead-ads-ui.js': 'lead-ads-ui.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
@@ -224,6 +226,7 @@ export function createApp() {
   app.use('/api/webhooks/email', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/whatsapp', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/social', express.raw({ type: 'application/json', limit: '2mb' }));
+  app.use('/api/webhooks/meta-leads', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/twilio', express.urlencoded({ extended: false }));
   app.use('/api/webhooks/voice', express.urlencoded({ extended: false }));
 
@@ -1519,6 +1522,9 @@ export function createApp() {
   // Social DM Public Webhook (Instagram DM, Facebook Messenger, Comment-to-DM) & Meta OAuth callback
   app.use('/', createSocialPublicRouter());
 
+  // Step 7 of 14: Instant Meta Lead Ads (X-Hub-Signature-256) & Google Ads Lead Form Webhooks
+  app.use('/', createLeadAdsPublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1576,6 +1582,9 @@ export function createApp() {
   // Step 5 of 14: 24/7 AI Conversation Agent ("AI Employee"), Grounded RAG, Tools & Suggest Mode
   wireAiAutoReplyListener();
   app.use('/api', createAiAgentAdminRouter(apiRateLimit));
+
+  // Step 7 of 14: Instant Lead Ads Sync, Audience Hashing & Basic Ad Manager Controls
+  app.use('/api', createLeadAdsAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

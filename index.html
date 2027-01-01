@@ -2194,7 +2194,7 @@
             </div>
           </div>
 
-          <div class="grid-2">
+          <div class="grid-2" style="margin-bottom:18px;">
             <div class="card">
               <div class="card-title"><span>Agency Multi-Workspace Rollup Scorecard</span></div>
               <div style="overflow-x:auto;">
@@ -2207,6 +2207,93 @@
             <div class="card">
               <div class="card-title"><span>First-Party Tracking Pixel (&lt; 10 KB, GDPR Consent Hook)</span></div>
               <pre id="an-pixel-snippet" style="background:var(--surface-muted);padding:12px;border-radius:8px;font-size:0.74rem;overflow-x:auto;white-space:pre-wrap;"></pre>
+            </div>
+          </div>
+
+          <!-- Step 7 of 14: Instant Lead Ads Sync & Basic Ad Manager Controls -->
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title"><span>Instant Lead Ads Sync &amp; Ad Manager</span></div>
+            <div class="muted" style="font-size:0.76rem;margin-bottom:10px;">
+              Meta Webhook: <code id="la-meta-webhook-url"></code> &nbsp;·&nbsp; Google Webhook: <code id="la-google-webhook-url"></code>
+            </div>
+            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+              <form id="la-account-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Connect Meta / Google Lead Ad Account</div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="provider"><option value="meta_ads">Meta Ads</option><option value="google_ads">Google Ads</option></select>
+                  <input type="text" name="accountName" placeholder="Account Name" required />
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="externalAccountId" placeholder="act_12345 or 123-456-7890" required />
+                  <input type="password" name="accessToken" autocomplete="off" placeholder="OAuth Access Token (encrypted)" />
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="password" name="appSecret" autocomplete="off" placeholder="Meta App Secret (HMAC)" />
+                  <input type="password" name="googleWebhookKey" autocomplete="off" placeholder="Google webhook key (hashed)" />
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">Save Ad Account</button>
+                <div id="la-accounts-list" style="margin-top:8px;"></div>
+              </form>
+
+              <form id="la-mapping-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Map Lead Form &rarr; CRM Pipeline &amp; Workflows</div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="adAccountId" id="la-map-account"><option value="">Select ad account...</option></select>
+                  <select name="provider"><option value="meta_ads">Meta Ads</option><option value="google_ads">Google Ads</option></select>
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="externalFormId" placeholder="External form_id *" required />
+                  <input type="text" name="name" placeholder="Mapping Label" />
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="pipelineId" id="la-map-pipeline"><option value="">Default pipeline</option></select>
+                  <select name="stageId" id="la-map-stage"><option value="">First stage</option></select>
+                </div>
+                <div class="row-inline" style="gap:6px;">
+                  <input type="text" name="tags" placeholder="Tags (comma-sep: meta-lead, hot)" style="flex:1;" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Save Mapping</button>
+                </div>
+                <div id="la-mappings-list" style="margin-top:8px;"></div>
+              </form>
+            </div>
+
+            <div class="question-editor-box" style="margin-bottom:14px;">
+              <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <strong style="font-size:0.86rem;">Campaigns (Draft-First &mdash; Explicit Budget Confirmation Before Publish)</strong>
+              </div>
+              <form id="la-campaign-form" class="row-inline" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                <select name="adAccountId" id="la-camp-account" style="width:170px;"><option value="">Select ad account...</option></select>
+                <select name="provider" style="width:130px;"><option value="meta_ads">Meta Ads</option><option value="google_ads">Google Ads</option></select>
+                <input type="text" name="name" placeholder="Campaign name" required style="flex:1;min-width:150px;" />
+                <select name="objective" style="width:130px;"><option value="leads">Leads</option><option value="conversions">Conversions</option><option value="traffic">Traffic</option></select>
+                <input type="number" name="dailyBudgetDollars" min="1" step="1" value="25" style="width:100px;" placeholder="$/day" />
+                <button type="submit" class="btn btn-primary btn-sm">Create Draft</button>
+              </form>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Campaign</th><th>Status</th><th>Daily Budget</th><th>Spend (30d)</th><th>CPL</th><th>ROAS</th><th>Controls</th></tr></thead>
+                  <tbody id="la-campaigns-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:14px;">
+              <form id="la-audience-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Custom Audience Sync (SHA-256 Hashed, DND Excluded)</div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="adAccountId" id="la-aud-account" required><option value="">Select ad account...</option></select>
+                  <select name="segmentId" id="la-aud-segment" required><option value="">Select Smart List...</option></select>
+                </div>
+                <div class="row-inline" style="gap:6px;">
+                  <input type="text" name="externalAudienceId" placeholder="Meta Audience ID / Google UserList ID *" required style="flex:1;" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Sync Audience</button>
+                </div>
+                <div id="la-audience-result" class="status-banner hidden" style="margin-top:8px;font-size:0.78rem;"></div>
+              </form>
+              <div class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">Recent Instant Ad Leads Log</div>
+                <div id="la-lead-events-list"></div>
+              </div>
             </div>
           </div>
         </div>

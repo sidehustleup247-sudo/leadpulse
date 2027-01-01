@@ -3470,3 +3470,118 @@ export const voiceAiSessions = lpV2.table('voice_ai_sessions', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   endedAt: timestamp('ended_at', { withTimezone: true }),
 });
+
+// ==========================================
+// STEP 7 OF 14: Instant Lead Ads Sync & Basic Ad Manager Controls
+// ==========================================
+
+export const adAccounts = lpV2.table(
+  'ad_accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'meta_ads' | 'google_ads'
+    accountName: text('account_name').default('Ad Account').notNull(),
+    externalAccountId: text('external_account_id').notNull(),
+    accessTokenEncrypted: text('access_token_encrypted'),
+    refreshTokenEncrypted: text('refresh_token_encrypted'),
+    appSecretEncrypted: text('app_secret_encrypted'),
+    verifyToken: text('verify_token').default('').notNull(),
+    googleWebhookKeyHash: text('google_webhook_key_hash'),
+    status: text('status').default('unconfigured').notNull(), // 'connected' | 'unconfigured' | 'error'
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('ad_accounts_ws_prov_ext_uniq').on(t.workspaceId, t.provider, t.externalAccountId)]
+);
+
+export const leadAdMappings = lpV2.table(
+  'lead_ad_mappings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    adAccountId: uuid('ad_account_id').references(() => adAccounts.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    externalFormId: text('external_form_id').notNull(),
+    name: text('name').default('Lead Ad Form Mapping').notNull(),
+    pipelineId: uuid('pipeline_id').references(() => pipelines.id, { onDelete: 'set null' }),
+    stageId: uuid('stage_id').references(() => pipelineStages.id, { onDelete: 'set null' }),
+    tagsJson: jsonb('tags_json').$type<string[]>().default([]).notNull(),
+    fieldMapJson: jsonb('field_map_json').$type<Record<string, string>>().default({}).notNull(),
+    workflowTriggerEvent: text('workflow_trigger_event').default('ad_lead.received').notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('lead_ad_mappings_ws_prov_form_uniq').on(t.workspaceId, t.provider, t.externalFormId)]
+);
+
+export const adCampaigns = lpV2.table('ad_campaigns', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  adAccountId: uuid('ad_account_id').references(() => adAccounts.id, { onDelete: 'set null' }),
+  provider: text('provider').notNull(),
+  externalCampaignId: text('external_campaign_id'),
+  name: text('name').notNull(),
+  objective: text('objective').default('leads').notNull(),
+  status: text('status').default('draft').notNull(), // 'draft' | 'active' | 'paused' | 'archived'
+  dailyBudgetCents: integer('daily_budget_cents').default(2000).notNull(),
+  lifetimeBudgetCents: integer('lifetime_budget_cents'),
+  currency: text('currency').default('USD').notNull(),
+  targetingJson: jsonb('targeting_json').$type<Record<string, unknown>>().default({}).notNull(),
+  metricsSnapshotJson: jsonb('metrics_snapshot_json')
+    .$type<{
+      spendCents: number;
+      impressions: number;
+      clicks: number;
+      leadsCount: number;
+      conversionsCount: number;
+      revenueCents: number;
+      cplCents: number | null;
+      roas: number | null;
+    }>()
+    .default({
+      spendCents: 0,
+      impressions: 0,
+      clicks: 0,
+      leadsCount: 0,
+      conversionsCount: 0,
+      revenueCents: 0,
+      cplCents: null,
+      roas: null,
+    })
+    .notNull(),
+  budgetConfirmedAt: timestamp('budget_confirmed_at', { withTimezone: true }),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const adLeadEvents = lpV2.table(
+  'ad_lead_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    externalLeadId: text('external_lead_id').notNull(),
+    externalFormId: text('external_form_id').default('').notNull(),
+    contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+    opportunityId: uuid('opportunity_id').references(() => opportunities.id, { onDelete: 'set null' }),
+    status: text('status').default('processed').notNull(),
+    errorText: text('error_text'),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('ad_lead_events_ws_prov_lead_uniq').on(t.workspaceId, t.provider, t.externalLeadId)]
+);

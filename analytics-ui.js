@@ -1,3 +1,5 @@
+import { initLeadAdsUi, refreshLeadAdsPanel } from './lead-ads-ui.js';
+
 let anCtx = {
   store: null,
   escapeHtml: (s) => String(s ?? ''),
@@ -238,6 +240,7 @@ export async function refreshAnalyticsView() {
     anState.overview = ov;
     anState.rollup = roll.workspaces || [];
     renderAnalyticsView();
+    void refreshLeadAdsPanel();
   } catch (err) {
     if (seq === anState.refreshSeq) {
       anCtx.showToast(err, { type: 'error', context: 'loading analytics', retry: () => refreshAnalyticsView() });
@@ -315,5 +318,6 @@ export function initAnalyticsModule(ctx) {
     }
   });
 
+  initLeadAdsUi(ctx);
   renderAnalyticsView();
 }

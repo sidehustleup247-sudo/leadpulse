@@ -15,6 +15,7 @@ export const WORKFLOW_TRIGGER_TYPES = [
   'sms.received',
   'whatsapp.received',
   'social.comment_matched',
+  'ad_lead.received',
   'booking.created',
   'booking.rescheduled',
   'booking.cancelled',

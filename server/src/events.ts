@@ -45,6 +45,7 @@ export type DomainEventType =
   | 'ai.escalated'
   | 'ai.paused'
   | 'ai.resumed'
+  | 'ad_lead.received'
   | 'wallet.debited'
   | 'booking.created'
   | 'booking.rescheduled'
