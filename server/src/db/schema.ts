@@ -3628,3 +3628,73 @@ export const paymentWebhookEvents = lpV2.table(
   },
   (t) => [uniqueIndex('payment_webhook_events_ws_prov_eid_uniq').on(t.workspaceId, t.provider, t.eventId)]
 );
+
+// ==========================================
+// STEP 9 OF 14: Social Media Planner & Scheduler
+// ==========================================
+
+export const socialAccounts = lpV2.table(
+  'social_accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    platform: text('platform').notNull(), // 'facebook' | 'instagram' | 'linkedin' | 'x' | 'youtube' | 'tiktok'
+    accountName: text('account_name').notNull(),
+    externalAccountId: text('external_account_id').notNull(),
+    accessTokenEncrypted: text('access_token_encrypted'),
+    refreshTokenEncrypted: text('refresh_token_encrypted'),
+    status: text('status').default('unconfigured').notNull(),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('social_accounts_ws_plat_ext_uniq').on(t.workspaceId, t.platform, t.externalAccountId)]
+);
+
+export const socialQueues = lpV2.table('social_queues', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  category: text('category').default('General').notNull(),
+  daysOfWeekJson: jsonb('days_of_week_json').$type<number[]>().default([1, 3, 5]).notNull(),
+  timesOfDayJson: jsonb('times_of_day_json').$type<string[]>().default(['09:00']).notNull(),
+  timezone: text('timezone').default('UTC').notNull(),
+  targetPlatformsJson: jsonb('target_platforms_json').$type<string[]>().default([]).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const socialPosts = lpV2.table('social_posts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  queueId: uuid('queue_id').references(() => socialQueues.id, { onDelete: 'set null' }),
+  caption: text('caption').default('').notNull(),
+  networkOverridesJson: jsonb('network_overrides_json')
+    .$type<Record<string, { caption?: string; hashtags?: string[] }>>()
+    .default({})
+    .notNull(),
+  targetPlatformsJson: jsonb('target_platforms_json').$type<string[]>().default([]).notNull(),
+  targetAccountIdsJson: jsonb('target_account_ids_json').$type<string[]>().default([]).notNull(),
+  mediaAssetIdsJson: jsonb('media_asset_ids_json').$type<string[]>().default([]).notNull(),
+  status: text('status').default('draft').notNull(), // 'draft' | 'needs_approval' | 'scheduled' | 'publishing' | 'published' | 'failed'
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+  timezone: text('timezone').default('UTC').notNull(),
+  approvalTokenHash: text('approval_token_hash'),
+  approvalBy: text('approval_by'),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  approvalNotes: text('approval_notes').default('').notNull(),
+  externalPostIdsJson: jsonb('external_post_ids_json').$type<Record<string, string>>().default({}).notNull(),
+  errorLog: text('error_log').default('').notNull(),
+  publishIdempotencyKey: text('publish_idempotency_key').notNull().unique(),
+  retryCount: integer('retry_count').default(0).notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

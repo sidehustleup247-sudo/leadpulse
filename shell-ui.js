@@ -63,6 +63,7 @@ export const VIEW_META = {
   builder: { group: 'Funnels & Sites', title: 'Funnel Builder', navTab: 'builder', subnav: 'funnels' },
   live: { group: 'Funnels & Sites', title: 'Live Preview', navTab: 'builder', subnav: 'funnels' },
   sites: { group: 'Funnels & Sites', title: 'Websites & Blog', navTab: 'builder', subnav: 'funnels' },
+  'social-planner': { group: 'Funnels & Sites', title: 'Social Planner', navTab: 'builder', subnav: 'funnels' },
   inbox: { group: 'Inbox', title: 'Messages', navTab: 'inbox', subnav: 'inbox' },
   email: { group: 'Inbox', title: 'Email Marketing', navTab: 'inbox', subnav: 'inbox' },
   calls: { group: 'Inbox', title: 'Calls & Tracking', navTab: 'inbox', subnav: 'inbox' },
@@ -519,6 +520,15 @@ export function initAppShell({ switchTab, escapeHtml }) {
       hint: 'Action',
       keywords: 'ai agent bot employee rag openai gemini anthropic suggest auto reply',
       run: () => switchTab('ai'),
+    },
+    {
+      id: 'act-social-planner',
+      kind: 'action',
+      group: 'Quick Action',
+      label: 'Open Social Planner & Scheduler',
+      hint: 'Action',
+      keywords: 'social media planner calendar scheduler facebook instagram linkedin twitter x youtube tiktok',
+      run: () => switchTab('social-planner'),
     },
     {
       id: 'act-platform',

@@ -207,6 +207,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
           <span>Websites &amp; Blog</span>
         </button>
+        <button type="button" class="group-subnav-btn" data-group-target="social-planner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span>Social Planner</span>
+        </button>
       </nav>
 
       <nav class="group-subnav hidden" id="group-subnav-inbox" aria-label="Inbox &amp; Channels Sections">
@@ -1142,6 +1146,106 @@
                   <button type="submit" class="btn btn-primary btn-sm">Connect Domain</button>
                 </form>
                 <div id="site-domains-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 9 of 14: Social Media Planner & Scheduler -->
+      <section id="view-social-planner" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Social Media Planner &amp; Scheduler</h1>
+            <p>Month/Week/List calendar with drag-to-reschedule, live per-platform previews, client approval links, CSV bulk import, recurring queues &amp; BullMQ delayed publishing.</p>
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm sp-cal-mode active" data-mode="month">Month</button>
+            <button type="button" class="btn btn-secondary btn-sm sp-cal-mode" data-mode="week">Week</button>
+            <button type="button" class="btn btn-secondary btn-sm sp-cal-mode" data-mode="list">List</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sp-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="sp-auth-hint" class="status-banner warn hidden">Sign in to schedule social posts, manage accounts, and send client approval links.</div>
+
+        <div id="sp-workspace-body" class="hidden">
+          <div id="sp-approval-link-out" class="status-banner ok hidden" style="margin-bottom:12px;word-break:break-all;"></div>
+
+          <div class="grid-2" style="gap:14px;margin-bottom:16px;">
+            <form id="sp-post-form" class="card">
+              <strong style="display:block;margin-bottom:8px;">Compose Post</strong>
+              <textarea id="sp-caption-input" name="caption" rows="3" placeholder="Write your main post caption..." required style="margin-bottom:8px;"></textarea>
+              <input type="text" id="sp-x-override" name="xOverride" placeholder="Optional X (280-char) caption override..." style="margin-bottom:8px;" />
+              <div class="row-inline" style="gap:10px;flex-wrap:wrap;font-size:0.78rem;margin-bottom:8px;">
+                <label><input type="checkbox" name="spPlatform" value="instagram" checked /> Instagram</label>
+                <label><input type="checkbox" name="spPlatform" value="facebook" checked /> Facebook</label>
+                <label><input type="checkbox" name="spPlatform" value="linkedin" checked /> LinkedIn</label>
+                <label><input type="checkbox" name="spPlatform" value="x" /> X</label>
+                <label><input type="checkbox" name="spPlatform" value="youtube" /> YouTube</label>
+                <label><input type="checkbox" name="spPlatform" value="tiktok" /> TikTok</label>
+              </div>
+              <div id="sp-media-picker" style="margin-bottom:8px;"></div>
+              <div class="row-inline" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                <input type="date" name="scheduledDate" style="width:auto;" />
+                <input type="time" name="scheduledTime" value="09:00" style="width:auto;" />
+                <input type="text" name="timezone" value="UTC" placeholder="IANA tz" style="width:130px;" />
+              </div>
+              <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-secondary btn-sm" data-sp-status="draft">Save Draft</button>
+                <button type="submit" class="btn btn-secondary btn-sm" data-sp-status="needs_approval">Save for Approval</button>
+                <button type="submit" class="btn btn-primary btn-sm" data-sp-status="scheduled">Schedule Post</button>
+              </div>
+            </form>
+
+            <div class="card">
+              <strong style="display:block;margin-bottom:8px;">Live Per-Platform Previews</strong>
+              <div id="sp-previews" style="display:grid;gap:8px;"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="row-inline" style="justify-content:space-between;margin-bottom:10px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-sp-prev">&larr; Prev</button>
+              <strong id="sp-cal-label">Content Calendar</strong>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-sp-next">Next &rarr;</button>
+            </div>
+            <div id="sp-calendar-mount" style="overflow-x:auto;"></div>
+          </div>
+
+          <div class="grid-2" style="gap:14px;">
+            <div class="card">
+              <strong style="display:block;margin-bottom:8px;">Connected Accounts (Encrypted OAuth Tokens)</strong>
+              <form id="sp-account-form" style="margin-bottom:8px;">
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="platform"><option value="facebook">Facebook Page</option><option value="instagram">Instagram Business</option><option value="linkedin">LinkedIn</option><option value="x">X (Twitter)</option><option value="youtube">YouTube (stub)</option><option value="tiktok">TikTok (stub)</option></select>
+                  <input type="text" name="accountName" placeholder="Account label" required />
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="externalAccountId" placeholder="Page/IG/URN ID" required />
+                  <input type="password" name="accessToken" autocomplete="off" placeholder="OAuth Access Token (encrypted)" />
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">Save Account</button>
+              </form>
+              <div id="sp-accounts-list"></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <form id="sp-csv-form" class="card">
+                <strong style="display:block;margin-bottom:6px;">Bulk CSV Post Import</strong>
+                <textarea name="csvText" rows="3" placeholder="caption,platforms,scheduled_date,scheduled_time,timezone&#10;Hello LinkedIn!,linkedin|x,2027-02-01,09:30,America/New_York" required style="margin-bottom:6px;font-family:monospace;font-size:0.74rem;"></textarea>
+                <button type="submit" class="btn btn-secondary btn-sm">Import CSV Drafts</button>
+              </form>
+              <div class="card">
+                <strong style="display:block;margin-bottom:6px;">Recurring Category Queues</strong>
+                <form id="sp-queue-form" class="row-inline" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                  <input type="text" name="name" placeholder="Tips Queue" required style="flex:1;min-width:110px;" />
+                  <input type="text" name="category" placeholder="Category" style="width:95px;" />
+                  <input type="time" name="time" value="09:00" style="width:95px;" />
+                  <input type="text" name="timezone" value="UTC" style="width:95px;" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Add Queue</button>
+                </form>
+                <div id="sp-queues-list"></div>
               </div>
             </div>
           </div>

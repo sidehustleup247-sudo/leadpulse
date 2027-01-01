@@ -38,6 +38,7 @@ export async function enqueueWorkspaceJob(params: {
   jobType: string;
   idempotencyKey?: string;
   payload: Record<string, unknown>;
+  delayMs?: number;
 }) {
   const dbRow = await withTenantDb(
     { userId: params.actorUserId, workspaceId: params.workspaceId },
@@ -71,7 +72,7 @@ export async function enqueueWorkspaceJob(params: {
       jobType: params.jobType,
       data: params.payload,
     },
-    { jobId: dbRow.id }
+    { jobId: dbRow.id, ...(params.delayMs && params.delayMs > 0 ? { delay: Math.round(params.delayMs) } : {}) }
   );
 
   return { deduplicated: false, job: dbRow };
@@ -122,6 +123,13 @@ export function startJobWorker(): Worker<LeadPulseJobPayload> {
           workspaceId,
           actorUserId,
           transcriptTextOverride: typeof data.transcriptText === 'string' ? data.transcriptText : undefined,
+        });
+      } else if (jobType === 'social.post.publish' && typeof data.postId === 'string') {
+        const { executeSocialPostPublish } = await import('./social-planner/planner-service.js');
+        await executeSocialPostPublish({
+          postId: data.postId,
+          workspaceId,
+          actorUserId,
         });
       } else {
         throw new Error(`Unsupported jobType: ${jobType}`);

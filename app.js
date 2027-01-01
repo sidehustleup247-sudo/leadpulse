@@ -19,6 +19,7 @@ import { initFunnelsUi, refreshFunnelsSuite } from './funnels-ui.js';
 import { initSitesBuilder, refreshSitesView } from './sites-builder.js';
 import { disconnectInboxWs, initInboxModule, refreshInboxView } from './inbox-ui.js';
 import { initAiAgentModule, refreshAiAgentView } from './ai-agent-ui.js';
+import { initSocialPlannerModule, refreshSocialPlannerView } from './social-planner-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
@@ -152,6 +153,8 @@ function switchTab(tabName) {
     renderCrmTable();
   } else if (tabName === 'sites') {
     void refreshSitesView();
+  } else if (tabName === 'social-planner') {
+    void refreshSocialPlannerView();
   } else if (tabName === 'inbox') {
     void refreshInboxView();
   } else if (tabName === 'email') {
@@ -1155,6 +1158,7 @@ async function bootstrap() {
   initSitesBuilder({ store, escapeHtml, showToast });
   initInboxModule({ store, escapeHtml, showToast });
   initAiAgentModule({ store, escapeHtml, showToast });
+  initSocialPlannerModule({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });
