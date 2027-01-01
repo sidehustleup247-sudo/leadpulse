@@ -13,6 +13,7 @@ import {
 } from '../db/schema.js';
 import { SESSION_COOKIE_NAME } from '../middleware/auth.js';
 import { isMessagePublicForVisitor } from './helpers.js';
+import { handleVoiceMediaStreamUpgrade } from '../calls/voice-ai.js';
 
 interface AgentSocketMeta {
   ws: WebSocket;
@@ -377,6 +378,11 @@ export function attachInboxWebSocket(server: Server) {
           });
         })
         .catch(() => rejectUpgrade(socket, '500 Internal Server Error'));
+      return;
+    }
+
+    if (url.pathname === '/ws/voice-stream') {
+      handleVoiceMediaStreamUpgrade(req, socket, head, url, wss);
       return;
     }
 

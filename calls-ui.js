@@ -10,6 +10,7 @@ const callState = {
   numbers: [],
   ivrs: [],
   calls: [],
+  voiceAi: { config: null, agents: [], sessions: [], aiPersonas: [], calendars: [] },
   activePane: 'softphone',
 };
 
@@ -28,6 +29,83 @@ function switchCallPane(pane) {
   callState.activePane = pane;
   document.querySelectorAll('.call-subtab').forEach((b) => b.classList.toggle('active', b.dataset.cpane === pane));
   document.querySelectorAll('.call-subpane').forEach((p) => p.classList.toggle('hidden', p.id !== `call-pane-${pane}`));
+  if (pane === 'voice-ai') renderVoiceAiPane();
+}
+
+function renderVoiceAiPane() {
+  const esc = callCtx.escapeHtml;
+  const va = callState.voiceAi || {};
+  const cfg = va.config || {};
+  const banner = document.getElementById('voice-ai-config-banner');
+  if (banner) {
+    if (cfg.ready) {
+      banner.className = 'status-banner ok';
+      banner.textContent = `Twilio Voice & OpenAI Realtime (${cfg.realtimeModel || 'gpt-4o-realtime-preview'}) ready. Mandatory disclosure plays before every stream.`;
+    } else {
+      banner.className = 'status-banner warn';
+      banner.textContent = cfg.reason || 'Twilio Voice / OpenAI Realtime keys are missing. Calls safely fall back to human transfer or voicemail (never simulated audio).';
+    }
+  }
+
+  const personaSel = document.getElementById('voice-ai-persona-select');
+  if (personaSel) {
+    personaSel.innerHTML =
+      '<option value="">No linked Step 5 AI persona</option>' +
+      (va.aiPersonas || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.provider)})</option>`).join('');
+  }
+  const calSel = document.getElementById('voice-ai-calendar-select');
+  if (calSel) {
+    calSel.innerHTML =
+      '<option value="">All active calendars</option>' +
+      (va.calendars || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  }
+
+  const listEl = document.getElementById('voice-ai-agents-list');
+  if (listEl) {
+    const agents = va.agents || [];
+    listEl.innerHTML = agents.length
+      ? agents
+          .map(
+            (a) => `<div style="padding:7px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <div>
+                <strong>${esc(a.name)}</strong> <span class="pill ${a.isActive ? 'pill-green' : 'pill-slate'}">${a.isActive ? 'Active' : 'Off'}</span>
+                <div class="muted" style="font-size:0.74rem;">${esc(a.pipelineMode)} · voice: ${esc(a.voiceId)} · max ${Number(a.maxCallSeconds || 300)}s · numbers: ${(a.enabledNumbersJson || []).map(esc).join(', ') || 'none'}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-del-voice-agent="${esc(a.id)}">Delete</button>
+            </div>`
+          )
+          .join('')
+      : '<div class="muted">No Voice AI receptionists configured yet.</div>';
+    listEl.querySelectorAll('[data-del-voice-agent]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        try {
+          await cApi(`/api/calls/voice-ai/agents/${btn.dataset.delVoiceAgent}`, { method: 'DELETE' });
+          callCtx.showToast('Voice AI receptionist removed');
+          await refreshCallsModal();
+        } catch (err) {
+          callCtx.showToast(err, { type: 'error' });
+        }
+      })
+    );
+  }
+
+  const tbody = document.getElementById('voice-ai-sessions-tbody');
+  if (tbody) {
+    const sessions = va.sessions || [];
+    tbody.innerHTML = sessions.length
+      ? sessions
+          .map(
+            (s) => `<tr>
+              <td style="font-size:0.76rem;"><strong>${esc(s.fromE164 || 'Unknown')}</strong><div class="muted" style="font-family:monospace;">${esc(s.callSid)}</div></td>
+              <td><span class="pill ${s.status === 'completed' ? 'pill-green' : s.status === 'transferred' ? 'pill-blue' : 'pill-amber'}">${esc(s.status)}</span><div class="muted" style="font-size:0.72rem;">${esc(s.outcome)}</div></td>
+              <td style="max-width:220px;font-size:0.76rem;"><span class="pill pill-slate">${esc(s.sentiment)}</span> ${esc(s.summary || s.transcript || 'No transcript yet')}</td>
+              <td style="font-size:0.75rem;">${s.bookedBookingId ? `Booking: ${esc(s.bookedBookingId.slice(0, 8))}` : ''}${s.transferredTo ? `Transfer: ${esc(s.transferredTo)}` : (!s.bookedBookingId ? '—' : '')}</td>
+              <td style="font-size:0.75rem;font-variant-numeric:tabular-nums;">$${(Number(s.costMicros || 0) / 1_000_000).toFixed(4)}<div class="muted">${Number(s.durationSeconds || 0)}s</div></td>
+            </tr>`
+          )
+          .join('')
+      : '<tr><td colspan="5" class="muted">No Voice AI sessions recorded yet.</td></tr>';
+  }
 }
 
 function renderCallsModal() {
@@ -178,13 +256,18 @@ export async function refreshCallsModal() {
   authNote?.classList.add('hidden');
   content?.classList.remove('hidden');
   try {
-    const data = await cApi('/api/calls/overview');
+    const [data, vaData] = await Promise.all([
+      cApi('/api/calls/overview'),
+      cApi('/api/calls/voice-ai').catch(() => ({ config: null, agents: [], sessions: [], aiPersonas: [], calendars: [] })),
+    ]);
     callState.softphoneConfigured = Boolean(data.softphoneConfigured);
     callState.pools = data.pools || [];
     callState.numbers = data.numbers || [];
     callState.ivrs = data.ivrs || [];
     callState.calls = data.calls || [];
+    callState.voiceAi = vaData;
     renderCallsModal();
+    renderVoiceAiPane();
   } catch (err) {
     callCtx.showToast(err, { type: 'error' });
   }
@@ -336,6 +419,59 @@ export function initCallsUi(ctx) {
     try {
       const data = await cApi('/api/calls/softphone/token');
       callCtx.showToast(`WebRTC token minted for ${data.identity}!`);
+    } catch (err) {
+      callCtx.showToast(err, { type: 'error' });
+    }
+  });
+
+  document.getElementById('voice-ai-agent-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const nums = String(f.enabledNumbers.value || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    try {
+      await cApi('/api/calls/voice-ai/agents', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: f.name.value.trim(),
+          pipelineMode: f.pipelineMode.value,
+          aiAgentId: f.aiAgentId.value || null,
+          defaultCalendarId: f.defaultCalendarId.value || null,
+          voiceId: f.voiceId.value,
+          maxCallSeconds: Number(f.maxCallSeconds.value || 300),
+          greeting: f.greeting.value.trim(),
+          recordingDisclosureText: f.recordingDisclosureText.value.trim(),
+          fallbackTransferNumber: f.fallbackTransferNumber.value.trim(),
+          enabledNumbers: nums,
+          smsFollowupEnabled: f.smsFollowupEnabled.checked,
+          isActive: f.isActive.checked,
+        }),
+      });
+      callCtx.showToast('Voice AI receptionist saved!');
+      await refreshCallsModal();
+    } catch (err) {
+      callCtx.showToast(err, { type: 'error' });
+    }
+  });
+
+  document.getElementById('btn-voice-ai-preview-twiml')?.addEventListener('click', async () => {
+    const f = document.getElementById('voice-ai-agent-form');
+    const pre = document.getElementById('voice-ai-twiml-preview');
+    if (!f || !pre) return;
+    try {
+      const data = await cApi('/api/calls/voice-ai/preview-twiml', {
+        method: 'POST',
+        body: JSON.stringify({
+          recordingDisclosureText: f.recordingDisclosureText.value.trim(),
+          fallbackTransferNumber: f.fallbackTransferNumber.value.trim(),
+          maxCallSeconds: Number(f.maxCallSeconds.value || 300),
+        }),
+      });
+      pre.textContent = data.xml || '';
+      pre.classList.remove('hidden');
+      callCtx.showToast(`Preview mode: ${data.mode}`);
     } catch (err) {
       callCtx.showToast(err, { type: 'error' });
     }

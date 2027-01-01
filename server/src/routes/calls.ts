@@ -8,6 +8,8 @@ import { generateOpaqueToken } from '../crypto.js';
 import { getSystemDb, withTenantDb } from '../db/index.js';
 import {
   activities,
+  aiAgents,
+  calendars,
   callRecordings,
   calls,
   callTranscripts,
@@ -15,6 +17,8 @@ import {
   ivrFlows,
   numberPools,
   phoneNumbers,
+  voiceAiAgents,
+  voiceAiSessions,
   workflows,
   workflowVersions,
 } from '../db/schema.js';
@@ -43,6 +47,11 @@ import {
   type IvrMenuOption,
   type RingGroupMember,
 } from '../calls/voice-adapter.js';
+import {
+  buildVoiceAiInboundTwiml,
+  getVoiceAiConfigStatus,
+  signVoiceStreamToken,
+} from '../calls/voice-ai.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -267,6 +276,64 @@ export function createCallsPublicRouter() {
       }
 
       const pool = correlated.pool;
+      // Optional 24/7 Voice AI Receptionist: route matching numbers BEFORE standard IVR/forward!
+      const toE164Norm = normalizePhoneE164(toRaw) || toRaw.trim();
+      const wsVoiceAgents = await getSystemDb()
+        .select()
+        .from(voiceAiAgents)
+        .where(and(eq(voiceAiAgents.workspaceId, correlated.call.workspaceId), eq(voiceAiAgents.isActive, true)))
+        .orderBy(desc(voiceAiAgents.updatedAt));
+      const matchedVoiceAgent = wsVoiceAgents.find((va) =>
+        Array.isArray(va.enabledNumbersJson) &&
+        va.enabledNumbersJson.some((n) => (normalizePhoneE164(String(n)) || String(n).trim()) === toE164Norm)
+      );
+      if (matchedVoiceAgent) {
+        const cfgStatus = getVoiceAiConfigStatus(process.env);
+        const webhookBase = getWebhookBase(req);
+        const wsBase = webhookBase.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
+        const [sessionRow] = await getSystemDb()
+          .insert(voiceAiSessions)
+          .values({
+            workspaceId: correlated.call.workspaceId,
+            voiceAgentId: matchedVoiceAgent.id,
+            callId: correlated.call.id,
+            contactId: correlated.contact?.id ?? null,
+            callSid,
+            fromE164: correlated.call.fromE164,
+            toE164: correlated.call.toE164,
+            status: cfgStatus.ready ? 'active' : 'unconfigured',
+            outcome: cfgStatus.ready ? 'in_progress' : 'unconfigured',
+            disclosurePlayed: true,
+          })
+          .onConflictDoUpdate({
+            target: voiceAiSessions.callSid,
+            set: { disclosurePlayed: true },
+          })
+          .returning();
+
+        const signedTok = signVoiceStreamToken(sessionRow.id, callSid, getEnv().SESSION_SECRET);
+        const streamUrl = `${wsBase}/ws/voice-stream?session=${encodeURIComponent(sessionRow.id)}&token=${encodeURIComponent(signedTok)}`;
+        const voiceTwiml = buildVoiceAiInboundTwiml({
+          webhookBaseUrl: webhookBase,
+          streamUrl,
+          sessionId: sessionRow.id,
+          callSid,
+          voiceAgentId: matchedVoiceAgent.id,
+          recordingDisclosureText: matchedVoiceAgent.recordingDisclosureText,
+          fallbackTransferNumber: matchedVoiceAgent.fallbackTransferNumber || pool?.forwardToNumber || '',
+          maxCallSeconds: matchedVoiceAgent.maxCallSeconds,
+          recordingEnabled: pool ? pool.recordingEnabled : true,
+          configured: cfgStatus.ready,
+        });
+        await getSystemDb()
+          .update(calls)
+          .set({ disclosurePlayed: true, updatedAt: new Date() })
+          .where(eq(calls.id, correlated.call.id));
+        res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+        res.send(voiceTwiml.xml);
+        return;
+      }
+
       let ivr: { id: string; greetingText: string; menuOptions: IvrMenuOption[]; timeoutSeconds: number } | null = null;
       if (pool?.ivrFlowId) {
         const [flow] = await getSystemDb()
@@ -913,6 +980,143 @@ export function createCallsAdminRouter(apiRateLimit: RequestHandler) {
     } catch (err) {
       next(err);
     }
+  });
+
+  // ==========================================
+  // STEP 6 OF 14: Optional 24/7 Voice AI Receptionist Admin Endpoints
+  // ==========================================
+  const voiceAiAgentSchema = z.object({
+    aiAgentId: z.string().uuid().nullable().optional(),
+    name: z.string().trim().min(1).max(120).default('AI Phone Receptionist'),
+    pipelineMode: z.enum(['openai_realtime', 'modular_stt_llm_tts']).default('openai_realtime'),
+    voiceId: z.string().trim().min(1).max(60).default('alloy'),
+    greeting: z.string().trim().min(1).max(500).default('Hi! Thanks for calling. How can I help you today?'),
+    recordingDisclosureText: z
+      .string()
+      .trim()
+      .min(10, 'Recording disclosure must clearly inform the caller.')
+      .max(500)
+      .default('This call is answered by an AI assistant and may be recorded for quality and training purposes.'),
+    fallbackTransferNumber: z.string().trim().max(40).default(''),
+    maxCallSeconds: z.coerce.number().int().min(30).max(1800).default(300),
+    enabledNumbers: z.array(z.string().trim().min(4).max(40)).max(25).default([]),
+    defaultCalendarId: z.string().uuid().nullable().optional(),
+    smsFollowupEnabled: z.boolean().default(true),
+    isActive: z.boolean().default(true),
+  });
+
+  router.get('/calls/voice-ai', async (req: Request, res: Response, next) => {
+    try {
+      const auth = req.auth!;
+      const data = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, async (tx) => {
+        const [agents, sessions, personaRows, calRows] = await Promise.all([
+          tx.select().from(voiceAiAgents).where(eq(voiceAiAgents.workspaceId, auth.workspaceId)).orderBy(desc(voiceAiAgents.updatedAt)),
+          tx.select().from(voiceAiSessions).where(eq(voiceAiSessions.workspaceId, auth.workspaceId)).orderBy(desc(voiceAiSessions.createdAt)).limit(40),
+          tx.select({ id: aiAgents.id, name: aiAgents.name, provider: aiAgents.provider }).from(aiAgents).where(eq(aiAgents.workspaceId, auth.workspaceId)),
+          tx.select({ id: calendars.id, name: calendars.name }).from(calendars).where(and(eq(calendars.workspaceId, auth.workspaceId), isNull(calendars.deletedAt))),
+        ]);
+        return { agents, sessions, aiPersonas: personaRows, calendars: calRows };
+      });
+      res.json({ config: getVoiceAiConfigStatus(process.env), ...data });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/calls/voice-ai/agents', requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next) => {
+    try {
+      const parsed = voiceAiAgentSchema.safeParse(req.body);
+      if (!parsed.success) return void res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid Voice AI agent config.' });
+      const d = parsed.data;
+      const auth = req.auth!;
+      const normNums = d.enabledNumbers.map((n) => normalizePhoneE164(n) || n.trim()).filter(Boolean);
+      const normTransfer = d.fallbackTransferNumber ? normalizePhoneE164(d.fallbackTransferNumber) || d.fallbackTransferNumber : '';
+      const [created] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+        tx.insert(voiceAiAgents).values({
+          workspaceId: auth.workspaceId,
+          aiAgentId: d.aiAgentId ?? null,
+          name: d.name,
+          pipelineMode: d.pipelineMode,
+          voiceId: d.voiceId,
+          greeting: d.greeting,
+          recordingDisclosureText: d.recordingDisclosureText,
+          fallbackTransferNumber: normTransfer,
+          maxCallSeconds: d.maxCallSeconds,
+          enabledNumbersJson: normNums,
+          defaultCalendarId: d.defaultCalendarId ?? null,
+          smsFollowupEnabled: d.smsFollowupEnabled,
+          isActive: d.isActive,
+        }).returning()
+      );
+      res.status(201).json({ agent: created });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/calls/voice-ai/agents/:id', requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next) => {
+    try {
+      const id = parseUuid(req.params.id);
+      if (!id) return void res.status(400).json({ error: 'Invalid Voice AI agent ID.' });
+      const parsed = voiceAiAgentSchema.partial().safeParse(req.body);
+      if (!parsed.success) return void res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid update.' });
+      const d = parsed.data;
+      const auth = req.auth!;
+      const updates: Record<string, unknown> = { updatedAt: new Date() };
+      if (d.aiAgentId !== undefined) updates.aiAgentId = d.aiAgentId;
+      if (d.name !== undefined) updates.name = d.name;
+      if (d.pipelineMode !== undefined) updates.pipelineMode = d.pipelineMode;
+      if (d.voiceId !== undefined) updates.voiceId = d.voiceId;
+      if (d.greeting !== undefined) updates.greeting = d.greeting;
+      if (d.recordingDisclosureText !== undefined) updates.recordingDisclosureText = d.recordingDisclosureText;
+      if (d.fallbackTransferNumber !== undefined) updates.fallbackTransferNumber = d.fallbackTransferNumber ? normalizePhoneE164(d.fallbackTransferNumber) || d.fallbackTransferNumber : '';
+      if (d.maxCallSeconds !== undefined) updates.maxCallSeconds = d.maxCallSeconds;
+      if (d.enabledNumbers !== undefined) updates.enabledNumbersJson = d.enabledNumbers.map((n) => normalizePhoneE164(n) || n.trim()).filter(Boolean);
+      if (d.defaultCalendarId !== undefined) updates.defaultCalendarId = d.defaultCalendarId;
+      if (d.smsFollowupEnabled !== undefined) updates.smsFollowupEnabled = d.smsFollowupEnabled;
+      if (d.isActive !== undefined) updates.isActive = d.isActive;
+
+      const [updated] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+        tx.update(voiceAiAgents).set(updates).where(and(eq(voiceAiAgents.id, id), eq(voiceAiAgents.workspaceId, auth.workspaceId))).returning()
+      );
+      if (!updated) return void res.status(404).json({ error: 'Voice AI agent not found.' });
+      res.json({ agent: updated });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/calls/voice-ai/agents/:id', requireRole('owner', 'admin', 'manager'), async (req: Request, res: Response, next) => {
+    try {
+      const id = parseUuid(req.params.id);
+      if (!id) return void res.status(400).json({ error: 'Invalid Voice AI agent ID.' });
+      const auth = req.auth!;
+      await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+        tx.delete(voiceAiAgents).where(and(eq(voiceAiAgents.id, id), eq(voiceAiAgents.workspaceId, auth.workspaceId)))
+      );
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/calls/voice-ai/preview-twiml', async (req: Request, res: Response) => {
+    const cfg = getVoiceAiConfigStatus(process.env);
+    const base = getWebhookBase(req);
+    const wsBase = base.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
+    const out = buildVoiceAiInboundTwiml({
+      webhookBaseUrl: base,
+      streamUrl: `${wsBase}/ws/voice-stream?session=preview&token=preview`,
+      sessionId: 'preview',
+      callSid: 'CA_PREVIEW',
+      voiceAgentId: 'preview',
+      recordingDisclosureText: String(req.body?.recordingDisclosureText || 'This call is answered by an AI assistant and may be recorded for quality and training purposes.'),
+      fallbackTransferNumber: String(req.body?.fallbackTransferNumber || ''),
+      maxCallSeconds: Number(req.body?.maxCallSeconds || 300),
+      recordingEnabled: true,
+      configured: cfg.ready,
+    });
+    res.json({ ...out, config: cfg });
   });
 
   return router;

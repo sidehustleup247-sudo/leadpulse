@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leadpulse-pwa-v16';
+const CACHE_NAME = 'leadpulse-pwa-v17';
 const SHELL_ASSETS = ['/', '/theme-init.js', '/ui-feedback.js', '/styles.css', '/app.js', '/finder.js', '/finder-map.js', '/shell-ui.js', '/pwa-mobile.js', '/ai-agent-ui.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

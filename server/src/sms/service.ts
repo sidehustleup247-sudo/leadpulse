@@ -69,7 +69,7 @@ export async function debitWorkspaceWalletAtomic(params: {
   actorUserId: string;
   workspaceId: string;
   amountMicros: number;
-  unit: 'sms_segment' | 'mms_message' | 'ai_tokens';
+  unit: 'sms_segment' | 'mms_message' | 'ai_tokens' | 'voice_ai_minute';
   unitsCount: number;
   referenceId?: string;
   idempotencyKey?: string;

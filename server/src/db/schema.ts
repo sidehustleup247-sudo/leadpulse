@@ -3416,3 +3416,57 @@ export const aiRuns = lpV2.table('ai_runs', {
   errorText: text('error_text'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 6 OF 14: Optional 24/7 Voice AI Receptionist
+// ==========================================
+
+export const voiceAiAgents = lpV2.table('voice_ai_agents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  aiAgentId: uuid('ai_agent_id').references(() => aiAgents.id, { onDelete: 'set null' }),
+  name: text('name').default('AI Phone Receptionist').notNull(),
+  pipelineMode: text('pipeline_mode').default('openai_realtime').notNull(), // 'openai_realtime' | 'modular_stt_llm_tts'
+  voiceId: text('voice_id').default('alloy').notNull(),
+  greeting: text('greeting').default('Hi! Thanks for calling. How can I help you today?').notNull(),
+  recordingDisclosureText: text('recording_disclosure_text')
+    .default('This call is answered by an AI assistant and may be recorded for quality and training purposes.')
+    .notNull(),
+  fallbackTransferNumber: text('fallback_transfer_number').default('').notNull(),
+  maxCallSeconds: integer('max_call_seconds').default(300).notNull(),
+  enabledNumbersJson: jsonb('enabled_numbers_json').$type<string[]>().default([]).notNull(),
+  defaultCalendarId: uuid('default_calendar_id').references(() => calendars.id, { onDelete: 'set null' }),
+  smsFollowupEnabled: boolean('sms_followup_enabled').default(true).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const voiceAiSessions = lpV2.table('voice_ai_sessions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  voiceAgentId: uuid('voice_agent_id').references(() => voiceAiAgents.id, { onDelete: 'set null' }),
+  callId: uuid('call_id').references(() => calls.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  callSid: text('call_sid').notNull().unique(),
+  fromE164: text('from_e164').default('').notNull(),
+  toE164: text('to_e164').default('').notNull(),
+  status: text('status').default('active').notNull(), // 'active' | 'completed' | 'transferred' | 'max_duration' | 'failed' | 'unconfigured'
+  disclosurePlayed: boolean('disclosure_played').default(false).notNull(),
+  transcript: text('transcript').default('').notNull(),
+  summary: text('summary').default('').notNull(),
+  sentiment: text('sentiment').default('unknown').notNull(),
+  outcome: text('outcome').default('in_progress').notNull(),
+  bookedBookingId: uuid('booked_booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+  transferredTo: text('transferred_to'),
+  durationSeconds: integer('duration_seconds').default(0).notNull(),
+  costMicros: integer('cost_micros').default(0).notNull(),
+  toolCallsJson: jsonb('tool_calls_json').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  recordingUrl: text('recording_url'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+});

@@ -2233,6 +2233,7 @@
               <button type="button" class="nav-tab call-subtab" data-cpane="pools">Pools &amp; DNI</button>
               <button type="button" class="nav-tab call-subtab" data-cpane="ivr">IVR Menus</button>
               <button type="button" class="nav-tab call-subtab" data-cpane="logs">Call Log &amp; AI</button>
+              <button type="button" class="nav-tab call-subtab" data-cpane="voice-ai">Voice AI Receptionist</button>
             </div>
           </div>
 
@@ -2331,6 +2332,72 @@
                   </tr>
                 </thead>
                 <tbody id="call-logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="call-pane-voice-ai" class="call-subpane hidden">
+            <div id="voice-ai-config-banner" class="status-banner warn" style="margin-bottom:12px;">
+              Checking Twilio Voice &amp; OpenAI Realtime configuration...
+            </div>
+            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+              <form id="voice-ai-agent-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:8px;">Configure 24/7 Voice AI Receptionist</div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="name" value="AI Phone Receptionist" placeholder="Receptionist Name" required />
+                  <select name="pipelineMode">
+                    <option value="openai_realtime">OpenAI Realtime (Low Latency)</option>
+                    <option value="modular_stt_llm_tts">Modular (Deepgram STT + AI + TTS)</option>
+                  </select>
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="aiAgentId" id="voice-ai-persona-select"><option value="">No linked Step 5 AI persona</option></select>
+                  <select name="defaultCalendarId" id="voice-ai-calendar-select"><option value="">All active calendars</option></select>
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <select name="voiceId">
+                    <option value="alloy">Voice: Alloy</option>
+                    <option value="echo">Voice: Echo</option>
+                    <option value="shimmer">Voice: Shimmer</option>
+                    <option value="ash">Voice: Ash</option>
+                    <option value="sage">Voice: Sage</option>
+                  </select>
+                  <input type="number" name="maxCallSeconds" min="30" max="1800" value="300" placeholder="Max seconds (300)" />
+                </div>
+                <input type="text" name="greeting" value="Hi! Thanks for calling. How can I help you today?" placeholder="Opening greeting" style="margin-bottom:6px;" required />
+                <textarea name="recordingDisclosureText" rows="2" style="margin-bottom:6px;" required>This call is answered by an AI assistant and may be recorded for quality and training purposes.</textarea>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="fallbackTransferNumber" placeholder="Human warm-transfer E.164 (+1...)" />
+                  <input type="text" name="enabledNumbers" placeholder="Assigned numbers (comma-sep E.164)" />
+                </div>
+                <div class="row-inline" style="gap:12px;font-size:0.78rem;margin-bottom:8px;">
+                  <label><input type="checkbox" name="smsFollowupEnabled" checked /> Allow follow-up SMS link</label>
+                  <label><input type="checkbox" name="isActive" checked /> Active on assigned numbers</label>
+                </div>
+                <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Receptionist</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-voice-ai-preview-twiml">Preview TwiML XML</button>
+                </div>
+              </form>
+              <div class="question-editor-box">
+                <div class="muted" style="font-weight:700;margin-bottom:6px;">TwiML Safety Preview &amp; Active Agents</div>
+                <div id="voice-ai-agents-list" class="muted" style="font-size:0.8rem;margin-bottom:8px;">No Voice AI receptionists configured yet.</div>
+                <pre id="voice-ai-twiml-preview" class="hidden" style="background:var(--code-bg);color:var(--code-text);padding:10px;border-radius:8px;font-size:0.72rem;overflow-x:auto;white-space:pre-wrap;margin:0;"></pre>
+              </div>
+            </div>
+            <div style="overflow-x:auto;">
+              <div class="muted" style="font-weight:700;font-size:0.8rem;margin-bottom:6px;">Recent Voice AI Call Sessions</div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Call SID / Caller</th>
+                    <th>Status / Outcome</th>
+                    <th>Sentiment &amp; Summary</th>
+                    <th>Booking / Transfer</th>
+                    <th>Cost &amp; Duration</th>
+                  </tr>
+                </thead>
+                <tbody id="voice-ai-sessions-tbody"></tbody>
               </table>
             </div>
           </div>
