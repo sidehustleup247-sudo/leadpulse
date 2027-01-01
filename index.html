@@ -226,6 +226,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           <span>Reviews</span>
         </button>
+        <button type="button" class="group-subnav-btn" data-group-target="ai">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+          <span>AI Agent</span>
+        </button>
       </nav>
 
       <nav class="group-subnav hidden" id="group-subnav-learn" aria-label="Courses &amp; Community Sections">
@@ -1160,6 +1164,7 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
               <span>Calls &amp; Softphone</span>
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-ai">AI Agent</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-social">Social DMs</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-whatsapp">WhatsApp</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-sms">SMS, A2P &amp; Wallet</button>
@@ -1211,6 +1216,7 @@
                 <div id="inbox-hdr-meta" class="row-inline" style="gap:6px;margin-top:3px;"></div>
               </div>
               <div class="row-inline" style="gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-ai-toggle" title="Pause or resume AI auto-replies on this conversation">Pause AI</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-assign-me">Assign Me</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-star">☆ Star</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-snooze">Snooze 1h</button>
@@ -1252,12 +1258,19 @@
                 </div>
                 <div id="inbox-wa-template-preview" class="muted" style="font-size:0.74rem;margin-top:5px;"></div>
               </div>
+              <div id="inbox-ai-draft-banner" class="status-banner hidden" style="margin-bottom:8px;padding:8px 10px;font-size:0.78rem;"></div>
               <form id="inbox-composer-form">
                 <textarea id="inbox-composer-input" rows="2" placeholder="Write a reply... type / for snippets or @name in Internal Notes"></textarea>
                 <div id="inbox-sms-calc" class="sms-calc-bar hidden"></div>
-                <div class="row-inline" style="justify-content:space-between;margin-top:6px;">
+                <div class="row-inline" style="justify-content:space-between;margin-top:6px;gap:6px;flex-wrap:wrap;">
                   <span id="inbox-att-list" class="muted" style="font-size:0.74rem;"></span>
-                  <button type="submit" class="btn btn-primary btn-sm" id="btn-inbox-send">Send Reply</button>
+                  <div class="row-inline" style="gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-ai-draft">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                      <span>Draft with AI</span>
+                    </button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-inbox-send">Send Reply</button>
+                  </div>
                 </div>
               </form>
             </div>
@@ -1528,6 +1541,208 @@
         </div>
       </section>
 
+      <!-- VIEW 9B: 24/7 AI CONVERSATION AGENT (Step 5 of 14) -->
+      <section id="view-ai" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>AI Conversation Agent</h1>
+            <p>24/7 grounded RAG assistant across Web Chat, SMS, Email, WhatsApp, and IG/FB DMs with safe calendar booking, escalation guardrails, BYOK keys, and full cost audit.</p>
+          </div>
+          <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
+            <span id="ai-provider-badges"></span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="ai-auth-hint" class="status-banner warn hidden">
+          Sign in to configure your AI Conversation Agent, knowledge base, BYOK keys, and audit logs.
+        </div>
+
+        <div id="ai-workspace-body" class="hidden">
+          <div class="stats-row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px;">
+            <div class="stat-card"><span class="stat-label">Runs Today</span><strong class="stat-value" id="ai-stat-runs">0</strong></div>
+            <div class="stat-card"><span class="stat-label">Tokens Today</span><strong class="stat-value" id="ai-stat-tokens">0</strong></div>
+            <div class="stat-card"><span class="stat-label">Spend Today</span><strong class="stat-value" id="ai-stat-cost">$0.0000</strong></div>
+            <div class="stat-card"><span class="stat-label">Escalated</span><strong class="stat-value" id="ai-stat-escalated">0</strong></div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <h2 style="margin:0 0 10px;font-size:1rem;">Agent Configuration &amp; Guardrails</h2>
+            <div id="ai-provider-key-note" class="status-banner warn" style="margin-bottom:12px;">Select a provider to check server key / BYOK status.</div>
+            <form id="ai-agent-form">
+              <div class="row-2" style="margin-bottom:10px;">
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Agent Name</label>
+                  <input type="text" name="name" value="LeadPulse AI Assistant" required />
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Reply Mode</label>
+                  <select name="autoReplyMode">
+                    <option value="off">Off</option>
+                    <option value="suggest" selected>Suggest (Draft with AI in Inbox)</option>
+                    <option value="auto">Auto-Reply 24/7 (with Escalation Guardrails)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row-2" style="margin-bottom:10px;">
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Provider</label>
+                  <select name="provider" id="ai-agent-provider">
+                    <option value="openai">OpenAI</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="anthropic">Anthropic Claude</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Model</label>
+                  <select name="model" id="ai-agent-model"></select>
+                </div>
+              </div>
+              <div class="row-2" style="margin-bottom:10px;">
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Tone</label>
+                  <select name="tone">
+                    <option value="friendly">Friendly</option>
+                    <option value="professional">Professional</option>
+                    <option value="concise">Concise</option>
+                    <option value="consultative">Consultative</option>
+                    <option value="enthusiastic">Enthusiastic</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Default Booking Calendar</label>
+                  <select name="defaultCalendarId" id="ai-agent-calendar"><option value="">All active workspace calendars</option></select>
+                </div>
+              </div>
+              <div class="row-2" style="margin-bottom:10px;">
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Max Turns per Thread (anti-loop cap)</label>
+                  <input type="number" name="maxTurnsPerThread" min="1" max="50" value="6" />
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Confidence Escalation Threshold (%)</label>
+                  <input type="number" name="confidenceThreshold" min="0" max="100" value="65" />
+                </div>
+              </div>
+              <div class="row-2" style="margin-bottom:10px;">
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Daily Spend Cap (USD)</label>
+                  <input type="number" name="dailyCostCapDollars" min="0.01" step="0.01" value="5.00" />
+                </div>
+                <div>
+                  <label class="muted" style="font-size:0.78rem;">Max Daily Runs</label>
+                  <input type="number" name="maxDailyRuns" min="1" max="10000" value="500" />
+                </div>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label class="muted" style="font-size:0.78rem;">Workspace System Instructions</label>
+                <textarea name="systemInstructions" rows="3" placeholder="Explain your services, booking process, tone, and boundaries. The strict hallucination and escalation guardrails are always enforced automatically."></textarea>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label class="muted" style="font-size:0.78rem;">Escalation Handoff Message</label>
+                <input type="text" name="escalationMessage" value="I am looping in a team member to help you right away." />
+              </div>
+              <div style="margin-bottom:10px;">
+                <div class="muted" style="font-size:0.78rem;margin-bottom:4px;">Enabled Auto-Reply Channels</div>
+                <div class="row-inline" style="gap:12px;flex-wrap:wrap;font-size:0.82rem;">
+                  <label><input type="checkbox" name="enabledChannel" value="web_chat" checked /> Web Chat</label>
+                  <label><input type="checkbox" name="enabledChannel" value="sms" checked /> SMS</label>
+                  <label><input type="checkbox" name="enabledChannel" value="email" checked /> Email</label>
+                  <label><input type="checkbox" name="enabledChannel" value="whatsapp" checked /> WhatsApp</label>
+                  <label><input type="checkbox" name="enabledChannel" value="instagram_dm" checked /> Instagram DM</label>
+                  <label><input type="checkbox" name="enabledChannel" value="facebook_messenger" checked /> Messenger</label>
+                </div>
+              </div>
+              <div class="question-editor-box" style="margin-bottom:10px;">
+                <div class="row-inline" style="gap:12px;flex-wrap:wrap;font-size:0.82rem;margin-bottom:6px;">
+                  <label><input type="checkbox" name="bhEnabled" /> Restrict auto-replies to business hours</label>
+                  <input type="text" name="bhTimezone" value="UTC" placeholder="IANA timezone" style="width:150px;" />
+                  <input type="time" name="bhOpen" value="09:00" style="width:120px;" />
+                  <input type="time" name="bhClose" value="17:00" style="width:120px;" />
+                </div>
+                <div class="row-inline" style="gap:14px;flex-wrap:wrap;font-size:0.82rem;">
+                  <label><input type="checkbox" name="allowCalendarTools" checked /> Allow Calendar tools (<code>get_available_slots</code>, <code>create_booking</code>)</label>
+                  <label><input type="checkbox" name="allowCrmTools" checked /> Allow CRM tools (<code>update_contact_fields</code>, <code>tag_lead</code>)</label>
+                  <label><input type="checkbox" name="isActive" checked /> Agent Active</label>
+                </div>
+              </div>
+              <div class="question-editor-box" style="margin-bottom:12px;">
+                <div class="row-inline" style="justify-content:space-between;margin-bottom:4px;">
+                  <strong style="font-size:0.84rem;">Encrypted BYOK API Key (optional)</strong>
+                  <span class="pill pill-slate" id="ai-byok-badge">No BYOK key stored</span>
+                </div>
+                <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
+                  <input type="password" name="apiKey" autocomplete="off" placeholder="Paste OpenAI / Gemini / Anthropic key (AES-256-GCM encrypted; never sent back)" style="flex:1;min-width:240px;" />
+                  <label style="font-size:0.78rem;"><input type="checkbox" name="clearByokKey" /> Clear saved key</label>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Save AI Agent Settings</button>
+            </form>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <h2 style="margin:0 0 10px;font-size:1rem;">Grounded Knowledge Base (RAG)</h2>
+            <div class="row-2" style="gap:14px;margin-bottom:12px;">
+              <form id="ai-kb-text-form" class="question-editor-box">
+                <div class="muted" style="font-weight:700;font-size:0.8rem;margin-bottom:6px;">Add FAQ / Policy Text</div>
+                <div class="row-inline" style="gap:6px;margin-bottom:6px;">
+                  <select name="sourceType" style="width:110px;"><option value="faq">FAQ</option><option value="text">Document</option></select>
+                  <input type="text" name="title" placeholder="Title (e.g. Pricing & Hours)" required style="flex:1;" />
+                </div>
+                <textarea name="content" rows="3" placeholder="Paste verified facts only. The AI will cite and ground replies in these chunks." required style="margin-bottom:6px;"></textarea>
+                <button type="submit" class="btn btn-secondary btn-sm">Index Text</button>
+              </form>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <form id="ai-kb-url-form" class="question-editor-box">
+                  <div class="muted" style="font-weight:700;font-size:0.8rem;margin-bottom:6px;">Import Public HTTPS Page</div>
+                  <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                    <input type="url" name="url" placeholder="https://yourbusiness.com/faq" required style="flex:1;min-width:160px;" />
+                    <input type="text" name="title" placeholder="Title (optional)" style="width:130px;" />
+                    <button type="submit" class="btn btn-secondary btn-sm">Import URL</button>
+                  </div>
+                </form>
+                <form id="ai-kb-pdf-form" class="question-editor-box">
+                  <div class="muted" style="font-weight:700;font-size:0.8rem;margin-bottom:6px;">Upload PDF Document (&le; 5 MB)</div>
+                  <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                    <input type="file" name="pdfFile" accept="application/pdf" required style="flex:1;font-size:0.78rem;" />
+                    <input type="text" name="title" placeholder="Title (optional)" style="width:130px;" />
+                    <button type="submit" class="btn btn-secondary btn-sm">Index PDF</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <div class="question-editor-box" style="margin-bottom:10px;">
+              <form id="ai-kb-search-form" class="row-inline" style="gap:6px;">
+                <input type="text" name="query" placeholder="Test RAG retrieval (e.g. What are your hours?)" style="flex:1;" />
+                <button type="submit" class="btn btn-secondary btn-sm">Test Search</button>
+              </form>
+              <div id="ai-kb-search-results"></div>
+            </div>
+            <div id="ai-kb-sources-list"></div>
+          </div>
+
+          <div class="card">
+            <h2 style="margin:0 0 10px;font-size:1rem;">AI Runs Audit Log</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Mode</th>
+                    <th>Provider / Model</th>
+                    <th>Tokens</th>
+                    <th>Cost</th>
+                    <th>Confidence</th>
+                    <th>Status &amp; Tools</th>
+                  </tr>
+                </thead>
+                <tbody id="ai-runs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW 9: VISUAL WORKFLOW AUTOMATION ENGINE (STEP 10) -->
       <section id="view-workflows" class="view-pane hidden">
         <div class="page-header">
@@ -1537,6 +1752,7 @@
           </div>
           <div class="row-inline">
             <span class="pill pill-amber" id="wf-status-pill">None</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-open-ai">AI Agent</button>
             <button type="button" class="btn btn-danger btn-sm" id="btn-wf-kill-switch">Emergency Pause All</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-wf-refresh">Refresh</button>
           </div>

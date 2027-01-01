@@ -174,6 +174,10 @@ export function initInboxModule(providedDeps) {
   document.getElementById('btn-inbox-snooze')?.addEventListener('click', () => void handleSnooze());
   document.getElementById('btn-inbox-close')?.addEventListener('click', () => void handleToggleClose());
   document.getElementById('btn-inbox-assign-me')?.addEventListener('click', () => void handleAssignMe());
+  document.getElementById('btn-inbox-ai-toggle')?.addEventListener('click', () => void handleToggleAiPause());
+  document.getElementById('btn-inbox-ai-draft')?.addEventListener('click', () => void handleDraftWithAi());
+  document.getElementById('btn-inbox-open-ai')?.addEventListener('click', () => window.__lpSwitchTab?.('ai'));
+  document.getElementById('btn-wf-open-ai')?.addEventListener('click', () => window.__lpSwitchTab?.('ai'));
 
   document.getElementById('btn-inbox-open-widget')?.addEventListener('click', () => {
     document.getElementById('inbox-widget-modal')?.classList.remove('hidden');
@@ -411,7 +415,16 @@ function renderActiveThread() {
   comp?.classList.remove('hidden');
 
   document.getElementById('inbox-hdr-name').textContent = d.contact?.fullName || d.conversation.subject || 'Visitor';
-  document.getElementById('inbox-hdr-meta').innerHTML = `${channelBadgeHtml(d.conversation.channel)} <span class="pill pill-blue">${esc(d.conversation.status)}</span> ${formatSla(d.conversation.sla)}`;
+  const aiPausedBadge = d.conversation.aiPaused ? `<span class="pill pill-amber">AI Paused</span>` : '';
+  document.getElementById('inbox-hdr-meta').innerHTML = `${channelBadgeHtml(d.conversation.channel)} <span class="pill pill-blue">${esc(d.conversation.status)}</span> ${formatSla(d.conversation.sla)} ${aiPausedBadge}`;
+  const aiToggleBtn = document.getElementById('btn-inbox-ai-toggle');
+  if (aiToggleBtn) {
+    aiToggleBtn.textContent = d.conversation.aiPaused ? 'Resume AI' : 'Pause AI';
+    aiToggleBtn.title = d.conversation.aiPaused
+      ? `AI paused${d.conversation.aiPausedReason ? `: ${d.conversation.aiPausedReason}` : ''}. Click to resume.`
+      : `AI active (${Number(d.conversation.aiTurnsCount || 0)} turns used). Click to pause for human takeover.`;
+  }
+  document.getElementById('inbox-ai-draft-banner')?.classList.add('hidden');
   document.getElementById('btn-inbox-star').textContent = d.conversation.isStarred ? '★ Starred' : '☆ Star';
   document.getElementById('btn-inbox-close').textContent = d.conversation.status === 'closed' ? 'Reopen' : 'Close';
 
@@ -579,6 +592,13 @@ async function handleSendMessage(e) {
         state.activeDetail.messages.push(res.message);
         renderTimeline();
       }
+      if (!isInternal && state.activeDetail?.conversation) {
+        state.activeDetail.conversation.aiPaused = true;
+        state.activeDetail.conversation.aiPausedReason = 'Human agent replied';
+        const aiToggleBtn = document.getElementById('btn-inbox-ai-toggle');
+        if (aiToggleBtn) aiToggleBtn.textContent = 'Resume AI';
+      }
+      document.getElementById('inbox-ai-draft-banner')?.classList.add('hidden');
       void loadConversations();
     } catch (err) {
       deps.showToast(err, { type: 'error', context: 'sending message', retry: run });
@@ -603,6 +623,62 @@ async function handleAttachFile(e) {
     deps.showToast(err, { type: 'error' });
   }
   e.target.value = '';
+}
+
+async function handleToggleAiPause() {
+  if (!state.activeDetail || !state.activeId) return;
+  const nextPaused = !state.activeDetail.conversation.aiPaused;
+  try {
+    const res = await api(`/api/ai/conversations/${state.activeId}/pause`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        paused: nextPaused,
+        resetTurns: !nextPaused,
+        reason: nextPaused ? 'Human agent paused AI on this thread' : '',
+      }),
+    });
+    state.activeDetail.conversation = { ...state.activeDetail.conversation, ...res.conversation };
+    renderActiveThread();
+    deps.showToast(nextPaused ? 'AI paused on this thread — you have full control.' : 'AI resumed on this thread.');
+  } catch (err) {
+    deps.showToast(err, { type: 'error', context: 'toggling AI takeover' });
+  }
+}
+
+async function handleDraftWithAi() {
+  if (!state.activeId) return;
+  const btn = document.getElementById('btn-inbox-ai-draft');
+  const ta = document.getElementById('inbox-composer-input');
+  const banner = document.getElementById('inbox-ai-draft-banner');
+  const run = async () => {
+    try {
+      const res = await api(`/api/ai/conversations/${state.activeId}/draft`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      if (ta && res.draft) {
+        ta.value = res.draft;
+        ta.focus();
+        updateSmsSegmentBar();
+      }
+      if (banner) {
+        const srcs = (res.retrievedChunks || []).map((c) => esc(c.title || 'KB')).join(', ');
+        const tools = (res.toolCalls || []).map((t) => esc(t.name)).join(', ');
+        if (res.escalated) {
+          banner.className = 'status-banner warn';
+          banner.innerHTML = `<strong>Escalation recommended:</strong> ${esc(res.escalationReason || 'Human review required.')} Review before sending or take over directly.`;
+        } else {
+          banner.className = 'status-banner ok';
+          banner.innerHTML = `<strong>AI draft ready</strong> · Confidence ${Number(res.confidence || 0)}% · ${(Number(res.inputTokens || 0) + Number(res.outputTokens || 0)).toLocaleString()} tok${srcs ? ` · Sources: ${srcs}` : ''}${tools ? ` · Tools: ${tools}` : ''}`;
+        }
+        banner.classList.remove('hidden');
+      }
+      deps.showToast('AI draft inserted for your review (not sent).');
+    } catch (err) {
+      deps.showToast(err, { type: 'error', context: 'drafting AI reply' });
+    }
+  };
+  await (window.__lpFeedback && btn ? window.__lpFeedback.withButtonLoading(btn, 'Drafting...', run) : run());
 }
 
 async function handleToggleStar() {

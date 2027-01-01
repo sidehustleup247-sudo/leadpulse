@@ -1176,6 +1176,10 @@ export const conversations = lpV2.table('conversations', {
   firstResponseAt: timestamp('first_response_at', { withTimezone: true }),
   slaDueAt: timestamp('sla_due_at', { withTimezone: true }),
   snoozedUntil: timestamp('snoozed_until', { withTimezone: true }),
+  aiPaused: boolean('ai_paused').default(false).notNull(),
+  aiPausedReason: text('ai_paused_reason'),
+  aiPausedAt: timestamp('ai_paused_at', { withTimezone: true }),
+  aiTurnsCount: integer('ai_turns_count').default(0).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -3315,3 +3319,100 @@ export const socialCommentEvents = lpV2.table(
   },
   (t) => [uniqueIndex('social_comment_events_ws_prov_cid_uniq').on(t.workspaceId, t.provider, t.externalCommentId)]
 );
+
+// ==========================================
+// STEP 5 OF 14: 24/7 AI Conversation Agent ("AI Employee")
+// ==========================================
+
+export const aiAgents = lpV2.table('ai_agents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').default('LeadPulse AI Assistant').notNull(),
+  systemInstructions: text('system_instructions').default('').notNull(),
+  tone: text('tone').default('friendly').notNull(), // 'friendly' | 'professional' | 'concise' | 'consultative' | 'enthusiastic'
+  provider: text('provider').default('openai').notNull(), // 'openai' | 'gemini' | 'anthropic'
+  model: text('model').default('gpt-4o-mini').notNull(),
+  apiKeyEncrypted: text('api_key_encrypted'),
+  enabledChannelsJson: jsonb('enabled_channels_json')
+    .$type<string[]>()
+    .default(['web_chat', 'sms', 'email', 'whatsapp', 'instagram_dm', 'facebook_messenger'])
+    .notNull(),
+  businessHoursJson: jsonb('business_hours_json')
+    .$type<{ enabled: boolean; timezone: string; openTime: string; closeTime: string; days: number[] }>()
+    .default({ enabled: false, timezone: 'UTC', openTime: '09:00', closeTime: '17:00', days: [1, 2, 3, 4, 5] })
+    .notNull(),
+  autoReplyMode: text('auto_reply_mode').default('suggest').notNull(), // 'off' | 'suggest' | 'auto'
+  maxTurnsPerThread: integer('max_turns_per_thread').default(6).notNull(),
+  confidenceThreshold: integer('confidence_threshold').default(65).notNull(),
+  allowCalendarTools: boolean('allow_calendar_tools').default(true).notNull(),
+  allowCrmTools: boolean('allow_crm_tools').default(true).notNull(),
+  defaultCalendarId: uuid('default_calendar_id').references(() => calendars.id, { onDelete: 'set null' }),
+  dailyCostCapMicros: integer('daily_cost_cap_micros').default(5_000_000).notNull(),
+  maxDailyRuns: integer('max_daily_runs').default(500).notNull(),
+  escalationMessage: text('escalation_message').default('I am looping in a team member to help you right away.').notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const aiKnowledgeSources = lpV2.table('ai_knowledge_sources', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').references(() => aiAgents.id, { onDelete: 'cascade' }),
+  sourceType: text('source_type').notNull(), // 'faq' | 'text' | 'pdf' | 'url'
+  title: text('title').notNull(),
+  sourceUrl: text('source_url').default('').notNull(),
+  rawContent: text('raw_content').default('').notNull(),
+  status: text('status').default('ready').notNull(), // 'ready' | 'error'
+  chunkCount: integer('chunk_count').default(0).notNull(),
+  lastError: text('last_error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const aiKnowledgeChunks = lpV2.table('ai_knowledge_chunks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  sourceId: uuid('source_id')
+    .notNull()
+    .references(() => aiKnowledgeSources.id, { onDelete: 'cascade' }),
+  chunkIndex: integer('chunk_index').default(0).notNull(),
+  content: text('content').notNull(),
+  tokenEstimate: integer('token_estimate').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const aiRuns = lpV2.table('ai_runs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id').references(() => aiAgents.id, { onDelete: 'set null' }),
+  conversationId: uuid('conversation_id').references(() => conversations.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  channel: text('channel').default('web_chat').notNull(),
+  mode: text('mode').notNull(), // 'suggest' | 'auto' | 'tool'
+  provider: text('provider').notNull(),
+  model: text('model').notNull(),
+  billingSource: text('billing_source').default('env').notNull(), // 'env' | 'byok'
+  inputTokens: integer('input_tokens').default(0).notNull(),
+  outputTokens: integer('output_tokens').default(0).notNull(),
+  totalTokens: integer('total_tokens').default(0).notNull(),
+  costMicros: integer('cost_micros').default(0).notNull(),
+  confidence: integer('confidence').default(0).notNull(),
+  escalated: boolean('escalated').default(false).notNull(),
+  escalationReason: text('escalation_reason'),
+  toolCallsJson: jsonb('tool_calls_json').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  retrievedChunkIdsJson: jsonb('retrieved_chunk_ids_json').$type<string[]>().default([]).notNull(),
+  promptPreview: text('prompt_preview').default('').notNull(),
+  responseText: text('response_text').default('').notNull(),
+  status: text('status').default('completed').notNull(), // 'completed' | 'escalated' | 'blocked_cap' | 'paused' | 'error'
+  errorText: text('error_text'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

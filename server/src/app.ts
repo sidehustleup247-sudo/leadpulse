@@ -51,6 +51,8 @@ import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.
 import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
 import { createWhatsAppAdminRouter, createWhatsAppPublicRouter } from './routes/whatsapp.js';
 import { createSocialAdminRouter, createSocialPublicRouter } from './routes/social.js';
+import { createAiAgentAdminRouter } from './routes/ai-agent.js';
+import { wireAiAutoReplyListener } from './ai/service.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -105,6 +107,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/site-public.js': 'site-public.js',
   '/sites-builder.js': 'sites-builder.js',
   '/inbox-ui.js': 'inbox-ui.js',
+  '/ai-agent-ui.js': 'ai-agent-ui.js',
   '/chat-widget.js': 'chat-widget.js',
   '/email-ui.js': 'email-ui.js',
   '/sms-ui.js': 'sms-ui.js',
@@ -1569,6 +1572,10 @@ export function createApp() {
 
   // Admin Social DM connections (IG/FB/TikTok/LinkedIn), Meta OAuth start & Comment-to-DM keyword rules
   app.use('/api', createSocialAdminRouter(apiRateLimit));
+
+  // Step 5 of 14: 24/7 AI Conversation Agent ("AI Employee"), Grounded RAG, Tools & Suggest Mode
+  wireAiAutoReplyListener();
+  app.use('/api', createAiAgentAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

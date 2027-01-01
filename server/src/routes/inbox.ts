@@ -804,7 +804,14 @@ export function createInboxAdminRouter(
             conversationId: id,
             body: d.body,
           });
-          return void res.status(201).json({ message: waOut.messageRow, providerMsgId: waOut.providerMsgId });
+          await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+            tx
+              .update(conversations)
+              .set({ aiPaused: true, aiPausedReason: 'Human agent replied', aiPausedAt: now, updatedAt: now })
+              .where(and(eq(conversations.id, id), eq(conversations.workspaceId, auth.workspaceId)))
+          );
+          broadcastToWorkspaceAgents(auth.workspaceId, { type: 'conversation.updated', conversationId: id });
+          return void res.status(201).json({ message: waOut.messageRow, providerMsgId: waOut.providerMsgId, aiPaused: true });
         } catch (err) {
           const status =
             err instanceof WhatsAppWindowClosedError
@@ -830,7 +837,14 @@ export function createInboxAdminRouter(
             conversationId: id,
             body: d.body,
           });
-          return void res.status(201).json({ message: dmOut.messageRow, providerMsgId: dmOut.providerMsgId });
+          await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, (tx) =>
+            tx
+              .update(conversations)
+              .set({ aiPaused: true, aiPausedReason: 'Human agent replied', aiPausedAt: now, updatedAt: now })
+              .where(and(eq(conversations.id, id), eq(conversations.workspaceId, auth.workspaceId)))
+          );
+          broadcastToWorkspaceAgents(auth.workspaceId, { type: 'conversation.updated', conversationId: id });
+          return void res.status(201).json({ message: dmOut.messageRow, providerMsgId: dmOut.providerMsgId, aiPaused: true });
         } catch (err) {
           const status =
             err instanceof SocialWindowClosedError
@@ -905,7 +919,14 @@ export function createInboxAdminRouter(
           .update(conversations)
           .set({
             unreadCount: 0,
-            ...(isInternal ? {} : { lastMessagePreview: d.body.slice(0, 140), lastMessageAt: now, firstResponseAt: conv.firstResponseAt || now }),
+            ...(isInternal ? {} : {
+              lastMessagePreview: d.body.slice(0, 140),
+              lastMessageAt: now,
+              firstResponseAt: conv.firstResponseAt || now,
+              aiPaused: true,
+              aiPausedReason: 'Human agent replied',
+              aiPausedAt: now,
+            }),
             updatedAt: now,
           })
           .where(eq(conversations.id, conv.id));

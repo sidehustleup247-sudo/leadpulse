@@ -67,6 +67,7 @@ export const VIEW_META = {
   email: { group: 'Inbox', title: 'Email Marketing', navTab: 'inbox', subnav: 'inbox' },
   calls: { group: 'Inbox', title: 'Calls & Tracking', navTab: 'inbox', subnav: 'inbox' },
   reviews: { group: 'Inbox', title: 'Reviews & Reputation', navTab: 'inbox', subnav: 'inbox' },
+  ai: { group: 'Inbox', title: 'AI Agent', navTab: 'inbox', subnav: 'inbox' },
   calendars: { group: 'Workspace', title: 'Calendar', navTab: 'calendars', subnav: null },
   workflows: { group: 'Workspace', title: 'Automations', navTab: 'workflows', subnav: null },
   analytics: { group: 'More Tools', title: 'Analytics & Reports', navTab: 'analytics', subnav: null },
@@ -509,6 +510,15 @@ export function initAppShell({ switchTab, escapeHtml }) {
       hint: 'Action',
       keywords: 'reviews reputation gbp qr ratings',
       run: () => switchTab('reviews'),
+    },
+    {
+      id: 'act-ai-agent',
+      kind: 'action',
+      group: 'Quick Action',
+      label: 'Open AI Conversation Agent',
+      hint: 'Action',
+      keywords: 'ai agent bot employee rag openai gemini anthropic suggest auto reply',
+      run: () => switchTab('ai'),
     },
     {
       id: 'act-platform',

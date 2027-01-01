@@ -44,6 +44,8 @@ const envSchema = z.object({
   TWILIO_TWIML_APP_SID: z.string().optional().default(''),
   TELNYX_API_KEY: z.string().optional().default(''),
   OPENAI_API_KEY: z.string().optional().default(''),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  ANTHROPIC_API_KEY: z.string().optional().default(''),
   GOOGLE_ADS_DEVELOPER_TOKEN: z.string().optional().default(''),
   GOOGLE_ADS_CUSTOMER_ID: z.string().optional().default(''),
   GOOGLE_ADS_LOGIN_CUSTOMER_ID: z.string().optional().default(''),
