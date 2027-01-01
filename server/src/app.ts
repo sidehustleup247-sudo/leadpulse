@@ -265,7 +265,7 @@ export function createApp() {
   });
   const apiRateLimit = createRedisRateLimiter({
     keyPrefix: 'api',
-    limit: 120,
+    limit: 240,
     windowSeconds: 60,
   });
 

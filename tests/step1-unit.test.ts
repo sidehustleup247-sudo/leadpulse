@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from '../server/src/crypto.js';
 import { isPublicHttpsUrl, legacyStateSchema, signupSchema, slugify } from '../server/src/validation.js';
+import { createRedisRateLimiter } from '../server/src/redis.js';
 
 const TEST_KEY = crypto.randomBytes(32).toString('hex');
 
@@ -78,4 +79,60 @@ test('slugify and Zod schemas validate signup and legacy /api/state payloads', (
     }).success,
     true
   );
+});
+
+test('createRedisRateLimiter counts stacked /api router passes only once per request', async () => {
+  let redisHits = 0;
+  let count = 0;
+  const fakeRedis = {
+    async incr() {
+      redisHits += 1;
+      count += 1;
+      return count;
+    },
+    async expire() {
+      return 1;
+    },
+  };
+  const mw = createRedisRateLimiter({
+    keyPrefix: 'api',
+    limit: 1,
+    windowSeconds: 60,
+    redisClientFn: () => fakeRedis,
+  });
+
+  const makeRes = () => {
+    const headers: Record<string, string> = {};
+    let statusCode = 200;
+    let body: unknown = null;
+    return {
+      headers,
+      get statusCode() { return statusCode; },
+      get body() { return body; },
+      setHeader(k: string, v: string) { headers[k] = v; },
+      status(code: number) { statusCode = code; return this; },
+      json(payload: unknown) { body = payload; return this; },
+    };
+  };
+
+  // Simulate 1 HTTP request passing through 28 Express routers mounted at /api
+  const req1 = { ip: '203.0.113.10' } as never;
+  const res1 = makeRes();
+  let nextCalls = 0;
+  for (let i = 0; i < 28; i++) {
+    await mw(req1, res1 as never, () => { nextCalls += 1; });
+  }
+  assert.equal(redisHits, 1);
+  assert.equal(nextCalls, 28);
+  assert.equal(res1.statusCode, 200);
+
+  // Second distinct HTTP request exceeds limit=1 and returns 429 with Retry-After
+  const req2 = { ip: '203.0.113.10' } as never;
+  const res2 = makeRes();
+  let req2Next = false;
+  await mw(req2, res2 as never, () => { req2Next = true; });
+  assert.equal(redisHits, 2);
+  assert.equal(req2Next, false);
+  assert.equal(res2.statusCode, 429);
+  assert.ok(Number(res2.headers['Retry-After']) >= 1);
 });

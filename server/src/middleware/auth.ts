@@ -27,6 +27,10 @@ declare global {
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (req.auth) {
+    next();
+    return;
+  }
   try {
     // 1. Check programmatic X-API-Key header first (hashed lookup only)
     const rawApiKey = typeof req.headers['x-api-key'] === 'string' ? req.headers['x-api-key'].trim() : '';
