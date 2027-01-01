@@ -134,6 +134,16 @@ export function createMobilePublicRouter() {
     res.send(makeSvgIcon(512, '#B45023', 'square'));
   });
 
+  router.get('/api/mobile/vapid-public-key', (_req: Request, res: Response) => {
+    const publicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
+    if (!publicKey) {
+      res.json({ configured: false, publicKey: null });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ configured: true, publicKey });
+  });
+
   router.get('/manifest.webmanifest', async (req: Request, res: Response) => {
     const wsId = await resolveOptionalWorkspaceId(req);
     let b = DEFAULT_BRANDING;
@@ -311,6 +321,7 @@ export function createMobileAdminRouter(
                 userId: auth.userId,
                 deviceId: dev.id,
                 provider: d.pushProvider,
+                ...(d.subscriptionJson ? { subscriptionJson: d.subscriptionJson } : {}),
                 isActive: true,
                 updatedAt: new Date(),
               },

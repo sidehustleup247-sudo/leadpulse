@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leadpulse-pwa-v12';
+const CACHE_NAME = 'leadpulse-pwa-v13';
 const SHELL_ASSETS = ['/', '/theme-init.js', '/ui-feedback.js', '/styles.css', '/app.js', '/finder.js', '/finder-map.js', '/shell-ui.js', '/pwa-mobile.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -57,28 +57,57 @@ self.addEventListener('fetch', (event) => {
 
 // Web Push notification receiver with deep-link routing
 self.addEventListener('push', (event) => {
-  let data = { title: 'LeadPulse', body: 'New activity', webDeepLink: '/' };
+  let data = {
+    title: 'LeadPulse',
+    body: 'New activity',
+    webDeepLink: '/',
+    icon: '/icon-192.svg',
+    badge: '/icon-192.svg',
+    tag: 'leadpulse-alert',
+    eventType: 'activity',
+    entityId: '',
+  };
   try {
-    if (event.data) data = Object.assign(data, event.data.json());
-  } catch {}
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') data = Object.assign(data, parsed);
+    }
+  } catch {
+    try {
+      const txt = event.data && event.data.text();
+      if (txt) data.body = txt;
+    } catch {}
+  }
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: '/icon-192.svg',
-      badge: '/icon-192.svg',
-      data: { url: data.webDeepLink || '/' },
+    self.registration.showNotification(data.title || 'LeadPulse', {
+      body: data.body || 'New activity',
+      icon: data.icon || '/icon-192.svg',
+      badge: data.badge || '/icon-192.svg',
+      tag: data.tag || data.eventType || 'leadpulse-alert',
+      data: {
+        url: data.webDeepLink || '/',
+        eventType: data.eventType || 'activity',
+        entityId: data.entityId || '',
+      },
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const rawUrl = (event.notification.data && event.notification.data.url) || '/';
+  let targetUrl = '/';
+  try {
+    const resolved = new URL(rawUrl, self.location.origin);
+    targetUrl = resolved.origin === self.location.origin ? resolved.href : self.location.origin + '/';
+  } catch {
+    targetUrl = self.location.origin + '/';
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ('focus' in client) {
-          client.navigate(targetUrl).catch(() => undefined);
+          if ('navigate' in client) client.navigate(targetUrl).catch(() => undefined);
           return client.focus();
         }
       }

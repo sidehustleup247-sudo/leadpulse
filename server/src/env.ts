@@ -76,6 +76,19 @@ const envSchema = z.object({
   BUNNY_STREAM_API_KEY: z.string().optional().default(''),
   BUNNY_STREAM_TOKEN_KEY: z.string().optional().default(''),
   BUNNY_STREAM_CDN_HOST: z.string().optional().default(''),
+  FCM_SERVICE_ACCOUNT_JSON: z.string().optional().default(''),
+  APNS_KEY_ID: z.string().optional().default(''),
+  APNS_TEAM_ID: z.string().optional().default(''),
+  APNS_AUTH_KEY: z.string().optional().default(''),
+  APNS_BUNDLE_ID: z.string().optional().default(''),
+  APNS_USE_SANDBOX: z
+    .string()
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  VAPID_PUBLIC_KEY: z.string().optional().default(''),
+  VAPID_PRIVATE_KEY: z.string().optional().default(''),
+  VAPID_SUBJECT: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
