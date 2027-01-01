@@ -50,6 +50,7 @@ import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.
 import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.js';
 import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
 import { createWhatsAppAdminRouter, createWhatsAppPublicRouter } from './routes/whatsapp.js';
+import { createSocialAdminRouter, createSocialPublicRouter } from './routes/social.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -219,6 +220,7 @@ export function createApp() {
   app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/email', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/whatsapp', express.raw({ type: 'application/json', limit: '2mb' }));
+  app.use('/api/webhooks/social', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/twilio', express.urlencoded({ extended: false }));
   app.use('/api/webhooks/voice', express.urlencoded({ extended: false }));
 
@@ -1511,6 +1513,9 @@ export function createApp() {
   // Meta WhatsApp Business Cloud API Public Webhook (GET verify challenge + POST X-Hub-Signature-256 HMAC)
   app.use('/', createWhatsAppPublicRouter());
 
+  // Social DM Public Webhook (Instagram DM, Facebook Messenger, Comment-to-DM) & Meta OAuth callback
+  app.use('/', createSocialPublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1561,6 +1566,9 @@ export function createApp() {
 
   // Admin Meta WhatsApp Cloud API accounts, synced templates, consent logs & template sends
   app.use('/api', createWhatsAppAdminRouter(apiRateLimit));
+
+  // Admin Social DM connections (IG/FB/TikTok/LinkedIn), Meta OAuth start & Comment-to-DM keyword rules
+  app.use('/api', createSocialAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

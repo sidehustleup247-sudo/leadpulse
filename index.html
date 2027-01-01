@@ -1160,6 +1160,7 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
               <span>Calls &amp; Softphone</span>
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-social">Social DMs</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-whatsapp">WhatsApp</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-sms">SMS, A2P &amp; Wallet</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-snippets">/ Snippets</button>
@@ -1187,6 +1188,10 @@
               <option value="">All channels</option>
               <option value="web_chat">Web Chat</option>
               <option value="whatsapp">WhatsApp</option>
+              <option value="instagram_dm">Instagram DM</option>
+              <option value="facebook_messenger">Facebook Messenger</option>
+              <option value="tiktok_dm">TikTok DM</option>
+              <option value="linkedin_dm">LinkedIn DM</option>
               <option value="sms">SMS</option>
               <option value="email">Email</option>
               <option value="call">Call</option>
@@ -1223,6 +1228,10 @@
                   <select id="inbox-reply-channel" style="width:auto;padding:3px 6px;font-size:0.74rem;margin-left:4px;">
                     <option value="web_chat">Web Chat</option>
                     <option value="whatsapp">WhatsApp</option>
+                    <option value="instagram_dm">Instagram DM</option>
+                    <option value="facebook_messenger">Facebook Messenger</option>
+                    <option value="tiktok_dm">TikTok DM</option>
+                    <option value="linkedin_dm">LinkedIn DM</option>
                     <option value="sms">SMS</option>
                     <option value="mms">MMS</option>
                     <option value="email">Email</option>
@@ -2636,6 +2645,87 @@
         <textarea name="body" rows="2" placeholder="Supports {{first_name}}, {{full_name}}, {{email}}, {{workspace.name}}" required></textarea>
         <button type="submit" class="btn btn-primary btn-sm" style="margin-top:6px;">Save Snippet</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Step 4 Social DM Channels (Instagram DM, Facebook Messenger, Comment-to-DM, TikTok & LinkedIn) -->
+  <div id="inbox-social-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide" style="max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">Social DM Channels &amp; Comment-to-DM Automation</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-social-modal">✕</button>
+      </div>
+      <div class="muted" style="font-size:0.76rem;margin:8px 0 12px;">
+        Meta Webhook URL: <code id="social-webhook-url">/api/webhooks/social</code> · Verifies <code>X-Hub-Signature-256</code> HMAC and enforces Meta's 24-hour messaging window.
+      </div>
+
+      <div id="social-providers-grid" class="grid-2" style="gap:8px;margin-bottom:12px;"></div>
+
+      <div class="question-editor-box" style="margin-bottom:12px;">
+        <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+          <span class="muted" style="font-weight:700;">Connect Social Account (Encrypted Tokens)</span>
+          <a href="/api/social/oauth/meta/start" class="btn btn-primary btn-sm" id="btn-social-meta-oauth">Connect Meta (IG + FB)</a>
+        </div>
+        <form id="social-conn-form">
+          <div class="row-2" style="margin-bottom:6px;">
+            <select name="provider">
+              <option value="instagram">Instagram DM</option>
+              <option value="facebook">Facebook Messenger</option>
+              <option value="tiktok">TikTok DM (Partner API)</option>
+              <option value="linkedin">LinkedIn Messaging (Partner API)</option>
+            </select>
+            <input type="text" name="accountName" placeholder="Account / Page Name (e.g. @acme)" required />
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" name="externalPageId" placeholder="Meta Page ID / Account ID *" required />
+            <input type="text" name="igBusinessId" placeholder="IG Business ID (for Instagram)" />
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="password" name="accessToken" autocomplete="off" placeholder="Page Access Token (encrypted)" />
+            <input type="password" name="appSecret" autocomplete="off" placeholder="Meta App Secret (optional override)" />
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <input type="text" name="verifyToken" placeholder="Webhook verify token (auto-generated if blank)" style="flex:1;" />
+            <button type="submit" class="btn btn-secondary btn-sm">Save Connection</button>
+          </div>
+        </form>
+        <div id="social-connections-list" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="question-editor-box" style="margin-bottom:12px;">
+        <div class="muted" style="font-weight:700;margin-bottom:6px;">Comment-to-DM Keyword Automation Rules</div>
+        <form id="social-rule-form" style="margin-bottom:8px;">
+          <div class="row-2" style="margin-bottom:6px;">
+            <select name="connectionId" id="social-rule-conn-select" required></select>
+            <select name="provider">
+              <option value="instagram">Instagram Comments</option>
+              <option value="facebook">Facebook Post Comments</option>
+            </select>
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" name="keyword" placeholder="Keyword (e.g. GUIDE)" required />
+            <select name="matchMode">
+              <option value="contains">Contains keyword</option>
+              <option value="exact">Exact match</option>
+              <option value="starts_with">Starts with</option>
+            </select>
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" name="postId" placeholder="Specific Post/Media ID (blank = any post)" />
+            <input type="number" name="rateLimitPerHour" value="30" min="1" max="500" placeholder="Max DMs / hr" />
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <input type="text" name="dmReplyText" placeholder="Auto DM reply text (passed to Workflows on social.comment_matched)" style="flex:1;" />
+            <button type="submit" class="btn btn-primary btn-sm">+ Add Rule</button>
+          </div>
+        </form>
+        <div id="social-rules-list" class="muted" style="font-size:0.78rem;">No comment automation rules yet.</div>
+      </div>
+
+      <div class="question-editor-box">
+        <div class="muted" style="font-weight:700;margin-bottom:6px;">Recent Deduplicated Comment Events</div>
+        <div id="social-events-list" class="muted" style="font-size:0.78rem;">No comment events yet.</div>
+      </div>
     </div>
   </div>
 

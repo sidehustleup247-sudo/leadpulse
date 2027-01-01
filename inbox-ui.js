@@ -14,6 +14,10 @@ const state = {
   waAccounts: [],
   waTemplates: [],
   waConsentLogs: [],
+  socialProviders: [],
+  socialConnections: [],
+  socialRules: [],
+  socialEvents: [],
   workspaceName: 'LeadPulse',
   pendingAttachments: [],
   ws: null,
@@ -53,6 +57,53 @@ function interpolate(body, contact) {
     'workspace.name': state.workspaceName || 'LeadPulse',
   };
   return String(body || '').replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_m, k) => vars[k] ?? '');
+}
+
+const CHANNEL_LABELS = {
+  web_chat: 'Web Chat',
+  whatsapp: 'WhatsApp',
+  instagram_dm: 'Instagram DM',
+  facebook_messenger: 'Messenger',
+  tiktok_dm: 'TikTok DM',
+  linkedin_dm: 'LinkedIn DM',
+  sms: 'SMS',
+  mms: 'MMS',
+  email: 'Email',
+  call: 'Call',
+  review: 'Review',
+  internal_note: 'Note',
+};
+
+function channelIconSvg(channel) {
+  const s = 'width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  switch (channel) {
+    case 'instagram_dm':
+      return `<svg ${s}><rect width="20" height="20" x="2" y="2" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`;
+    case 'facebook_messenger':
+      return `<svg ${s}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="m8 13 3-3 2 2 3-3"/></svg>`;
+    case 'tiktok_dm':
+      return `<svg ${s}><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`;
+    case 'linkedin_dm':
+      return `<svg ${s}><rect width="20" height="20" x="2" y="2" rx="3"/><path d="M8 11v5"/><path d="M8 8h.01"/><path d="M12 16v-5"/><path d="M16 16v-3a2 2 0 0 0-4 0"/></svg>`;
+    case 'whatsapp':
+      return `<svg ${s}><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1"/></svg>`;
+    case 'sms':
+    case 'mms':
+      return `<svg ${s}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+    case 'email':
+      return `<svg ${s}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`;
+    case 'call':
+      return `<svg ${s}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+    case 'review':
+      return `<svg ${s}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+    default:
+      return `<svg ${s}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+  }
+}
+
+function channelBadgeHtml(channel) {
+  const lbl = CHANNEL_LABELS[channel] || channel;
+  return `<span class="pill pill-slate" style="display:inline-flex;align-items:center;gap:4px;">${channelIconSvg(channel)}<span>${esc(lbl)}</span></span>`;
 }
 
 function formatSla(sla) {
@@ -155,6 +206,18 @@ export function initInboxModule(providedDeps) {
   document.getElementById('inbox-wa-template-select')?.addEventListener('change', () => updateWaTemplatePreview());
   document.getElementById('inbox-wa-template-vars')?.addEventListener('input', () => updateWaTemplatePreview());
   document.getElementById('btn-inbox-wa-send-template')?.addEventListener('click', () => void handleSendWaTemplate());
+
+  document.getElementById('btn-inbox-open-social')?.addEventListener('click', () => {
+    const wh = document.getElementById('social-webhook-url');
+    if (wh) wh.textContent = `${window.location.origin}/api/webhooks/social`;
+    document.getElementById('inbox-social-modal')?.classList.remove('hidden');
+    void loadSocialMeta();
+  });
+  document.getElementById('btn-close-social-modal')?.addEventListener('click', () => {
+    document.getElementById('inbox-social-modal')?.classList.add('hidden');
+  });
+  document.getElementById('social-conn-form')?.addEventListener('submit', (e) => void handleSaveSocialConn(e));
+  document.getElementById('social-rule-form')?.addEventListener('submit', (e) => void handleSaveSocialRule(e));
 }
 
 export function disconnectInboxWs() {
@@ -284,7 +347,7 @@ function renderThreadList() {
           </div>
           <div class="muted" style="font-size:0.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.lastMessagePreview || c.subject || 'No messages yet')}</div>
           <div class="row-inline" style="justify-content:space-between;margin-top:4px;gap:4px;">
-            <span class="pill pill-slate">${esc(c.channel)}</span>
+            ${channelBadgeHtml(c.channel)}
             ${formatSla(c.sla)}
           </div>
         </div>`
@@ -348,12 +411,12 @@ function renderActiveThread() {
   comp?.classList.remove('hidden');
 
   document.getElementById('inbox-hdr-name').textContent = d.contact?.fullName || d.conversation.subject || 'Visitor';
-  document.getElementById('inbox-hdr-meta').innerHTML = `<span class="pill pill-slate">${esc(d.conversation.channel)}</span> <span class="pill pill-blue">${esc(d.conversation.status)}</span> ${formatSla(d.conversation.sla)}`;
+  document.getElementById('inbox-hdr-meta').innerHTML = `${channelBadgeHtml(d.conversation.channel)} <span class="pill pill-blue">${esc(d.conversation.status)}</span> ${formatSla(d.conversation.sla)}`;
   document.getElementById('btn-inbox-star').textContent = d.conversation.isStarred ? '★ Starred' : '☆ Star';
   document.getElementById('btn-inbox-close').textContent = d.conversation.status === 'closed' ? 'Reopen' : 'Close';
 
   const chSel = document.getElementById('inbox-reply-channel');
-  if (chSel && ['web_chat', 'whatsapp', 'sms', 'mms', 'email'].includes(d.conversation.channel)) {
+  if (chSel && ['web_chat', 'whatsapp', 'instagram_dm', 'facebook_messenger', 'tiktok_dm', 'linkedin_dm', 'sms', 'mms', 'email'].includes(d.conversation.channel)) {
     chSel.value = d.conversation.channel;
   }
 
@@ -378,14 +441,18 @@ function renderTimeline() {
       const waLoc = meta.waType === 'location' && meta.latitude != null && meta.longitude != null
         ? `<div style="margin-top:4px;font-size:0.74rem;"><a href="https://maps.google.com/?q=${encodeURIComponent(`${meta.latitude},${meta.longitude}`)}" target="_blank" rel="noopener noreferrer">Open Map Pin ↗</a></div>`
         : '';
-      const statusTick = m.channel === 'whatsapp' && m.direction === 'outbound'
-        ? ` · ${m.status === 'read' ? '✓✓ Read' : m.status === 'delivered' ? '✓✓' : m.status === 'failed' ? 'Failed' : '✓'}`
+      const storyPill = meta.isStoryReply
+        ? `<div style="margin-bottom:3px;"><span class="pill pill-amber" style="font-size:0.68rem;">Story Reply</span></div>`
+        : '';
+      const statusTick = (m.channel === 'whatsapp' || m.channel === 'instagram_dm' || m.channel === 'facebook_messenger') && m.direction === 'outbound'
+        ? ` · ${m.status === 'read' ? 'Read' : m.status === 'delivered' ? 'Delivered' : m.status === 'failed' ? 'Failed' : 'Sent'}`
         : '';
       return `<div class="inbox-bubble ${cls}">
         ${cls === 'internal' ? '<div style="font-size:0.68rem;font-weight:700;color:#854d0e;margin-bottom:2px;">🔒 INTERNAL TEAM NOTE (Hidden from visitor)</div>' : ''}
+        ${storyPill}
         <div style="white-space:pre-wrap;">${esc(m.body)}</div>
         ${waLoc}${atts}${ment}
-        <div class="inbox-bubble-time">${new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${esc(m.channel)}${statusTick}</div>
+        <div class="inbox-bubble-time" style="display:flex;align-items:center;gap:4px;">${channelIconSvg(m.channel)}<span>${new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${esc(CHANNEL_LABELS[m.channel] || m.channel)}${statusTick}</span></div>
       </div>`;
     })
     .join('');
@@ -645,7 +712,37 @@ function renderWhatsAppComposerState() {
   const sendBtn = document.getElementById('btn-inbox-send');
   const ch = document.getElementById('inbox-reply-channel')?.value || state.activeDetail?.conversation?.channel;
   const isWa = state.composerMode !== 'internal_note' && ch === 'whatsapp' && Boolean(state.activeDetail);
+  const isMetaDm = state.composerMode !== 'internal_note' && (ch === 'instagram_dm' || ch === 'facebook_messenger') && Boolean(state.activeDetail);
+  const isPartnerPending = state.composerMode !== 'internal_note' && (ch === 'tiktok_dm' || ch === 'linkedin_dm') && Boolean(state.activeDetail);
   if (!banner || !tplBar) return;
+  if (isPartnerPending) {
+    const name = ch === 'tiktok_dm' ? 'TikTok DMs' : 'LinkedIn Messaging';
+    banner.className = 'status-banner warn';
+    banner.textContent = `${name}: Pending Partner API Approval — configure developer keys in Social DMs before sending.`;
+    banner.classList.remove('hidden');
+    tplBar.classList.add('hidden');
+    if (sendBtn) sendBtn.disabled = true;
+    return;
+  }
+  if (isMetaDm) {
+    const metaWin = state.activeDetail?.conversation?.metaWindow || state.activeDetail?.conversation?.whatsappWindow || { open: false, remainingMs: 0 };
+    const chLabel = ch === 'instagram_dm' ? 'Instagram DM' : 'Facebook Messenger';
+    tplBar.classList.add('hidden');
+    if (metaWin.open) {
+      const hrs = Math.floor(metaWin.remainingMs / 3_600_000);
+      const mins = Math.floor((metaWin.remainingMs % 3_600_000) / 60_000);
+      banner.className = 'status-banner ok';
+      banner.textContent = `${chLabel} 24h messaging window open · ${hrs}h ${mins}m left.`;
+      banner.classList.remove('hidden');
+      if (sendBtn) sendBtn.disabled = false;
+    } else {
+      banner.className = 'status-banner warn';
+      banner.textContent = `Outside Meta's 24-hour messaging window for ${chLabel}. Wait for a new message or trigger a comment-to-DM reply.`;
+      banner.classList.remove('hidden');
+      if (sendBtn) sendBtn.disabled = true;
+    }
+    return;
+  }
   if (!isWa) {
     banner.classList.add('hidden');
     tplBar.classList.add('hidden');
@@ -846,5 +943,158 @@ async function handleSaveWaAccount(e) {
     await loadWhatsAppMeta();
   } catch (err) {
     deps.showToast(err, { type: 'error', context: 'saving WhatsApp account' });
+  }
+}
+
+// ==========================================
+// SOCIAL DM CHANNELS (IG / FB / Comment-to-DM / TikTok / LinkedIn)
+// ==========================================
+async function loadSocialMeta() {
+  try {
+    const [pRes, cRes, rRes, eRes] = await Promise.all([
+      api('/api/social/providers'),
+      api('/api/social/connections'),
+      api('/api/social/comment-rules'),
+      api('/api/social/comment-events'),
+    ]);
+    state.socialProviders = pRes.providers || [];
+    state.socialConnections = cRes.connections || [];
+    state.socialRules = rRes.rules || [];
+    state.socialEvents = eRes.events || [];
+    const oauthBtn = document.getElementById('btn-social-meta-oauth');
+    if (oauthBtn) oauthBtn.classList.toggle('hidden', !pRes.metaOauthConfigured);
+    renderSocialModal();
+  } catch (err) {
+    deps.showToast(err, { type: 'error', context: 'loading Social DM settings' });
+  }
+}
+
+function renderSocialModal() {
+  const provGrid = document.getElementById('social-providers-grid');
+  const connBox = document.getElementById('social-connections-list');
+  const ruleSel = document.getElementById('social-rule-conn-select');
+  const ruleBox = document.getElementById('social-rules-list');
+  const evtBox = document.getElementById('social-events-list');
+
+  if (provGrid) {
+    provGrid.innerHTML = state.socialProviders
+      .map(
+        (p) => `<div class="question-editor-box" style="padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${channelIconSvg(p.channel)}
+            <div>
+              <strong style="font-size:0.84rem;">${esc(CHANNEL_LABELS[p.channel] || p.provider)}</strong>
+              ${p.reason ? `<div class="muted" style="font-size:0.71rem;">${esc(p.reason)}</div>` : ''}
+            </div>
+          </div>
+          <span class="pill ${p.available ? 'pill-green' : 'pill-amber'}">${p.available ? 'Ready' : 'Pending Partner API Approval'}</span>
+        </div>`
+      )
+      .join('');
+  }
+
+  if (connBox) {
+    connBox.innerHTML = state.socialConnections.length
+      ? state.socialConnections
+          .map(
+            (c) => `<div class="task-item">
+              <div>
+                <strong>${esc(c.accountName)}</strong> <span class="pill ${c.status === 'connected' ? 'pill-green' : c.status === 'pending_approval' ? 'pill-amber' : 'pill-red'}">${esc(c.status)}</span>
+                <div class="muted" style="font-size:0.72rem;">${esc(c.provider)} · Page ID: <code>${esc(c.externalPageId)}</code>${c.igBusinessId ? ` · IG: <code>${esc(c.igBusinessId)}</code>` : ''}</div>
+              </div>
+              <span class="muted" style="font-size:0.72rem;">Token: ${c.hasAccessToken ? 'Encrypted' : 'None'}</span>
+            </div>`
+          )
+          .join('')
+      : '<div class="muted" style="font-size:0.78rem;">No social accounts connected yet.</div>';
+  }
+
+  if (ruleSel) {
+    const metaConns = state.socialConnections.filter((c) => c.provider === 'instagram' || c.provider === 'facebook');
+    ruleSel.innerHTML = metaConns.length
+      ? metaConns.map((c) => `<option value="${esc(c.id)}">${esc(c.accountName)} (${esc(c.provider)})</option>`).join('')
+      : '<option value="">Connect IG/FB account first</option>';
+  }
+
+  if (ruleBox) {
+    ruleBox.innerHTML = state.socialRules.length
+      ? state.socialRules
+          .map(
+            (r) => `<div class="task-item">
+              <div><strong>${esc(r.keyword)}</strong> <span class="muted">(${esc(r.matchMode)} · ${esc(r.provider)} · ${r.rateLimitPerHour}/hr)</span><div class="muted" style="font-size:0.72rem;">${esc(r.dmReplyText || 'Triggers Workflow social.comment_matched')}</div></div>
+              <button type="button" class="btn btn-secondary btn-sm btn-del-social-rule" data-id="${esc(r.id)}">Delete</button>
+            </div>`
+          )
+          .join('')
+      : '<div class="muted" style="font-size:0.78rem;">No comment automation rules yet.</div>';
+
+    ruleBox.querySelectorAll('.btn-del-social-rule').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        await api(`/api/social/comment-rules/${btn.dataset.id}`, { method: 'DELETE' });
+        await loadSocialMeta();
+      })
+    );
+  }
+
+  if (evtBox) {
+    evtBox.innerHTML = state.socialEvents.length
+      ? state.socialEvents
+          .slice(0, 15)
+          .map(
+            (ev) => `<div class="task-item">
+              <span><strong>${esc(ev.authorName || ev.authorId || 'User')}</strong>: "${esc(ev.commentText)}"</span>
+              <span class="pill ${ev.status === 'matched' || ev.status === 'dm_sent' ? 'pill-green' : ev.status === 'rate_limited' ? 'pill-amber' : 'pill-slate'}">${esc(ev.status)}</span>
+            </div>`
+          )
+          .join('')
+      : '<div class="muted" style="font-size:0.78rem;">No comment events yet.</div>';
+  }
+}
+
+async function handleSaveSocialConn(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/api/social/connections', {
+      method: 'POST',
+      body: JSON.stringify({
+        provider: String(fd.get('provider') || 'instagram'),
+        accountName: String(fd.get('accountName') || '').trim(),
+        externalPageId: String(fd.get('externalPageId') || '').trim(),
+        igBusinessId: String(fd.get('igBusinessId') || '').trim(),
+        accessToken: String(fd.get('accessToken') || '').trim() || undefined,
+        appSecret: String(fd.get('appSecret') || '').trim() || undefined,
+        verifyToken: String(fd.get('verifyToken') || '').trim() || undefined,
+      }),
+    });
+    e.target.reset();
+    deps.showToast('Social DM connection saved.', { type: 'success' });
+    await loadSocialMeta();
+  } catch (err) {
+    deps.showToast(err, { type: 'error', context: 'saving social DM connection' });
+  }
+}
+
+async function handleSaveSocialRule(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/api/social/comment-rules', {
+      method: 'POST',
+      body: JSON.stringify({
+        connectionId: String(fd.get('connectionId') || ''),
+        provider: String(fd.get('provider') || 'instagram'),
+        keyword: String(fd.get('keyword') || '').trim(),
+        matchMode: String(fd.get('matchMode') || 'contains'),
+        postId: String(fd.get('postId') || '').trim(),
+        rateLimitPerHour: Number(fd.get('rateLimitPerHour') || 30),
+        dmReplyText: String(fd.get('dmReplyText') || '').trim(),
+      }),
+    });
+    e.target.reset();
+    deps.showToast('Comment-to-DM rule added!', { type: 'success' });
+    await loadSocialMeta();
+  } catch (err) {
+    deps.showToast(err, { type: 'error', context: 'adding comment rule' });
   }
 }

@@ -40,6 +40,7 @@ export type DomainEventType =
   | 'sms.received'
   | 'sms.dnd_updated'
   | 'whatsapp.received'
+  | 'social.comment_matched'
   | 'wallet.debited'
   | 'booking.created'
   | 'booking.rescheduled'

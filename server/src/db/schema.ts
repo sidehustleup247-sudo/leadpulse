@@ -1124,6 +1124,10 @@ export const msgChannelEnum = lpV2.enum('msg_channel', [
   'sms',
   'mms',
   'whatsapp',
+  'instagram_dm',
+  'facebook_messenger',
+  'tiktok_dm',
+  'linkedin_dm',
   'call',
   'review',
   'internal_note',
@@ -3235,3 +3239,79 @@ export const whatsappConsentLogs = lpV2.table('whatsapp_consent_logs', {
   metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 4 OF 14: Social DM Channels (Instagram DM, Facebook Messenger, TikTok & LinkedIn)
+// ==========================================
+
+export const socialDmConnections = lpV2.table(
+  'social_dm_connections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'instagram' | 'facebook' | 'tiktok' | 'linkedin'
+    accountName: text('account_name').default('').notNull(),
+    externalPageId: text('external_page_id').notNull(),
+    igBusinessId: text('ig_business_id').default('').notNull(),
+    accessTokenEncrypted: text('access_token_encrypted'),
+    refreshTokenEncrypted: text('refresh_token_encrypted'),
+    appSecretEncrypted: text('app_secret_encrypted'),
+    verifyToken: text('verify_token').default('').notNull(),
+    status: text('status').default('unconfigured').notNull(),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('social_dm_conn_ws_prov_page_uniq').on(t.workspaceId, t.provider, t.externalPageId)]
+);
+
+export const socialCommentRules = lpV2.table('social_comment_rules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  connectionId: uuid('connection_id')
+    .notNull()
+    .references(() => socialDmConnections.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(), // 'instagram' | 'facebook'
+  name: text('name').default('Comment Keyword Rule').notNull(),
+  postId: text('post_id').default('').notNull(),
+  keyword: text('keyword').notNull(),
+  matchMode: text('match_mode').default('contains').notNull(),
+  dmReplyText: text('dm_reply_text').default('').notNull(),
+  publicReplyText: text('public_reply_text').default('').notNull(),
+  rateLimitPerHour: integer('rate_limit_per_hour').default(30).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const socialCommentEvents = lpV2.table(
+  'social_comment_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => socialDmConnections.id, { onDelete: 'cascade' }),
+    ruleId: uuid('rule_id').references(() => socialCommentRules.id, { onDelete: 'set null' }),
+    provider: text('provider').notNull(), // 'instagram' | 'facebook'
+    externalCommentId: text('external_comment_id').notNull(),
+    postId: text('post_id').default('').notNull(),
+    authorId: text('author_id').default('').notNull(),
+    authorName: text('author_name').default('').notNull(),
+    commentText: text('comment_text').default('').notNull(),
+    matchedKeyword: text('matched_keyword').default('').notNull(),
+    status: text('status').default('matched').notNull(),
+    errorText: text('error_text'),
+    metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('social_comment_events_ws_prov_cid_uniq').on(t.workspaceId, t.provider, t.externalCommentId)]
+);

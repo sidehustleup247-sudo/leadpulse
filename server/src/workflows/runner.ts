@@ -23,6 +23,7 @@ import { broadcastToWorkspaceAgents } from '../inbox/ws-hub.js';
 import { getJobQueue } from '../queue.js';
 import { sendCompliantSms } from '../sms/service.js';
 import { sendCompliantWhatsAppMessage } from '../whatsapp/service.js';
+import { sendCompliantSocialDm, type SocialProvider } from '../social/service.js';
 import {
   buildStepIdempotencyKey,
   conditionAstSchema,
@@ -361,6 +362,34 @@ async function executeSingleNode(params: {
       return {
         status: 'succeeded',
         output: { channel: 'whatsapp', templateName, providerMsgId: res.providerMsgId },
+        nextNodeId: defaultNext,
+      };
+    }
+
+    case 'send_social_dm': {
+      const evtCtx = (enrollment.contextJson || {}) as Record<string, unknown>;
+      const provider = String(cfg.provider || evtCtx.provider || 'instagram') as SocialProvider;
+      const rawText = String(cfg.body || cfg.dmReplyText || evtCtx.dmReplyText || '').trim();
+      if (!rawText) return { status: 'skipped', output: { reason: 'missing DM reply text' }, nextNodeId: defaultNext };
+      const text = interpolateWorkflowText(rawText, ctx);
+      const replyToCommentId = typeof cfg.replyToCommentId === 'string' && cfg.replyToCommentId
+        ? cfg.replyToCommentId
+        : typeof evtCtx.externalCommentId === 'string'
+        ? evtCtx.externalCommentId
+        : undefined;
+      const res = await sendCompliantSocialDm({
+        actorUserId,
+        workspaceId: wsId,
+        provider,
+        connectionId: typeof cfg.connectionId === 'string' ? cfg.connectionId : typeof evtCtx.connectionId === 'string' ? evtCtx.connectionId : null,
+        contactId,
+        recipientId: typeof evtCtx.authorId === 'string' ? evtCtx.authorId : undefined,
+        replyToCommentId,
+        body: text,
+      });
+      return {
+        status: 'succeeded',
+        output: { provider, replyToCommentId: replyToCommentId || null, providerMsgId: res.providerMsgId },
         nextNodeId: defaultNext,
       };
     }

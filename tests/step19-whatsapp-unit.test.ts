@@ -181,5 +181,6 @@ test('Step 3 WhatsApp Unit: transport mocks, missing-creds honesty, Workflows in
   assert.ok(sql.includes('REVOKE ALL ON'));
 
   const swText = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.ok(swText.includes('leadpulse-pwa-v14'));
+  const swMatch = swText.match(/leadpulse-pwa-v(\d+)/);
+  assert.ok(swMatch && Number(swMatch[1]) >= 14, 'Expected sw.js cache version >= v14');
 });

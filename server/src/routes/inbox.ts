@@ -40,6 +40,15 @@ import {
   WhatsAppOptOutError,
   WhatsAppWindowClosedError,
 } from '../whatsapp/service.js';
+import {
+  isMeta24hWindowOpen,
+  isMetaSocialChannel,
+  msgChannelToProvider,
+  sendCompliantSocialDm,
+  SocialNotConfiguredError,
+  SocialPendingApprovalError,
+  SocialWindowClosedError,
+} from '../social/service.js';
 import { InsufficientWalletBalanceError, sendCompliantSms } from '../sms/service.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -89,7 +98,7 @@ const publicMessageSchema = z.object({
 
 const adminMessageSchema = z.object({
   body: z.string().trim().min(1).max(4000),
-  channel: z.enum(['web_chat', 'email', 'sms', 'mms', 'whatsapp', 'call', 'review', 'internal_note']).optional(),
+  channel: z.enum(['web_chat', 'email', 'sms', 'mms', 'whatsapp', 'instagram_dm', 'facebook_messenger', 'tiktok_dm', 'linkedin_dm', 'call', 'review', 'internal_note']).optional(),
   isInternal: z.boolean().optional().default(false),
   attachments: z
     .array(
@@ -633,7 +642,7 @@ export function createInboxAdminRouter(
         else if (filter === 'assigned') conds.push(eq(conversations.assignedToUserId, auth.userId));
         else if (filter === 'starred') conds.push(eq(conversations.isStarred, true));
         else if (filter === 'snoozed') conds.push(eq(conversations.status, 'snoozed'));
-        if (channel && ['web_chat', 'email', 'sms', 'mms', 'whatsapp', 'call', 'review'].includes(channel)) {
+        if (channel && ['web_chat', 'email', 'sms', 'mms', 'whatsapp', 'instagram_dm', 'facebook_messenger', 'tiktok_dm', 'linkedin_dm', 'call', 'review'].includes(channel)) {
           conds.push(eq(conversations.channel, channel as any));
         }
         if (q) {
@@ -713,6 +722,7 @@ export function createInboxAdminRouter(
             ...conv,
             sla: computeSlaState({ slaDueAt: conv.slaDueAt, firstResponseAt: conv.firstResponseAt }),
             whatsappWindow: isWhatsApp24hWindowOpen(conv.lastInboundAt),
+            ...(isMetaSocialChannel(conv.channel) ? { metaWindow: isMeta24hWindowOpen(conv.lastInboundAt) } : {}),
           },
           messages: msgRows,
           contact,
@@ -805,6 +815,34 @@ export function createInboxAdminRouter(
           return void res.status(status).json({
             error: err instanceof Error ? err.message : 'WhatsApp send blocked.',
             code: err instanceof WhatsAppWindowClosedError ? err.code : err instanceof WhatsAppOptOutError ? err.code : err instanceof WhatsAppNotConfiguredError ? err.code : 'WA_ERROR',
+          });
+        }
+      }
+
+      // If sending outbound Social DM (Instagram / Facebook / TikTok / LinkedIn), enforce 24h window & partner approval honesty!
+      const socialProvider = !isInternal && requestedChannel ? msgChannelToProvider(requestedChannel) : null;
+      if (socialProvider) {
+        try {
+          const dmOut = await sendCompliantSocialDm({
+            actorUserId: auth.userId,
+            workspaceId: auth.workspaceId,
+            provider: socialProvider,
+            conversationId: id,
+            body: d.body,
+          });
+          return void res.status(201).json({ message: dmOut.messageRow, providerMsgId: dmOut.providerMsgId });
+        } catch (err) {
+          const status =
+            err instanceof SocialWindowClosedError
+              ? 409
+              : err instanceof SocialPendingApprovalError
+              ? 503
+              : err instanceof SocialNotConfiguredError
+              ? 400
+              : 400;
+          return void res.status(status).json({
+            error: err instanceof Error ? err.message : 'Social DM send blocked.',
+            code: err instanceof SocialWindowClosedError || err instanceof SocialPendingApprovalError || err instanceof SocialNotConfiguredError ? err.code : 'SOCIAL_DM_ERROR',
           });
         }
       }
