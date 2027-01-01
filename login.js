@@ -8,7 +8,7 @@ function applyTheme(mode) {
   document.documentElement.setAttribute('data-theme-mode', safe);
   document.documentElement.classList.toggle('dark', safe === 'dark');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', safe === 'dark' ? '#1B1613' : '#9A4320');
+  if (meta) meta.setAttribute('content', safe === 'dark' ? '#121110' : '#B45023');
   try {
     localStorage.setItem(THEME_STORAGE_KEY, safe);
     localStorage.setItem('leadpulse-theme', safe);

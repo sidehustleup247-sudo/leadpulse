@@ -140,8 +140,8 @@ function syncRadiusOverlay(map) {
     else map.addSource(RADIUS_SOURCE_ID, { type: 'geojson', data });
 
     const isDark = isDarkActive();
-    const fillColor = isDark ? '#DF8A5B' : '#9A4320';
-    const lineColor = isDark ? '#F0AD86' : '#9A4320';
+    const fillColor = isDark ? '#DF8A5B' : '#B45023';
+    const lineColor = isDark ? '#F0AD86' : '#B45023';
 
     if (!map.getLayer(RADIUS_FILL_ID)) {
       map.addLayer({ id: RADIUS_FILL_ID, type: 'fill', source: RADIUS_SOURCE_ID, paint: { 'fill-color': fillColor, 'fill-opacity': 0.08 } });

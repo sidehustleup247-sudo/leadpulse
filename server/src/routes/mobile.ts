@@ -33,9 +33,9 @@ const DEFAULT_BRANDING = {
   logoUrl: '',
   icon192Url: '/icon-192.svg',
   icon512Url: '/icon-512.svg',
-  primaryColor: '#9A4320',
+  primaryColor: '#B45023',
   accentColor: '#DF8A5B',
-  bgColor: '#F6F2EB',
+  bgColor: '#F4F3F0',
   enabledTabs: ['inbox', 'pipelines', 'contacts', 'calendar', 'dashboard'],
   terminology: {
     lead: 'Lead',
@@ -47,8 +47,8 @@ const DEFAULT_BRANDING = {
   },
 };
 
-function makeSvgIcon(size: number, color = '#9A4320', shape: 'circle' | 'square' = 'circle'): string {
-  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#9A4320';
+function makeSvgIcon(size: number, color = '#B45023', shape: 'circle' | 'square' = 'circle'): string {
+  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#B45023';
   const clipId = shape === 'square' ? 'lp-s' : 'lp-c';
   const clipShape = shape === 'square'
     ? '<rect width="100" height="100" rx="22"/>'
@@ -120,18 +120,18 @@ export function createMobilePublicRouter() {
 
   router.get('/icon.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(makeSvgIcon(32, '#9A4320', 'circle'));
+    res.send(makeSvgIcon(32, '#B45023', 'circle'));
   });
   router.get('/favicon.ico', (_req: Request, res: Response) => {
     res.redirect(302, '/icon.svg');
   });
   router.get('/icon-192.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(makeSvgIcon(192, '#9A4320', 'square'));
+    res.send(makeSvgIcon(192, '#B45023', 'square'));
   });
   router.get('/icon-512.svg', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'image/svg+xml');
-    res.send(makeSvgIcon(512, '#9A4320', 'square'));
+    res.send(makeSvgIcon(512, '#B45023', 'square'));
   });
 
   router.get('/manifest.webmanifest', async (req: Request, res: Response) => {
