@@ -215,6 +215,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Affiliates</span>
         </button>
+        <button type="button" class="group-subnav-btn" data-group-target="store">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Store</span>
+        </button>
       </nav>
 
       <nav class="group-subnav hidden" id="group-subnav-inbox" aria-label="Inbox &amp; Channels Sections">
@@ -1151,6 +1155,149 @@
                 </form>
                 <div id="site-domains-list"></div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 11 of 14: Multi-Product E-Commerce Storefront -->
+      <section id="view-store" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>E-Commerce Storefront</h1>
+            <p>Physical &amp; digital catalog, variants, atomic stock locks, shipping zones/rates, multi-gateway checkout, packing slips, fulfillments, refunds &amp; abandoned-cart triggers.</p>
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <a id="store-public-link" class="btn btn-secondary btn-sm hidden" href="#" target="_blank">Open Storefront</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-store-scan-abandoned">Scan Abandoned Carts</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-store-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="store-auth-hint" class="status-banner warn hidden">Sign in to manage products, variants, shipping zones, orders, and fulfillments.</div>
+
+        <div id="store-workspace-body" class="hidden">
+          <div class="row-inline" style="gap:6px;margin-bottom:14px;">
+            <button type="button" class="btn btn-secondary btn-sm store-subtab active" data-subtab="catalog">Products &amp; Collections</button>
+            <button type="button" class="btn btn-secondary btn-sm store-subtab" data-subtab="orders">Orders &amp; Fulfillment</button>
+            <button type="button" class="btn btn-secondary btn-sm store-subtab" data-subtab="shipping">Shipping Zones</button>
+            <button type="button" class="btn btn-secondary btn-sm store-subtab" data-subtab="carts">Carts &amp; Abandoned</button>
+          </div>
+
+          <div id="store-pane-catalog" class="store-subpane">
+            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+              <form id="store-item-form" class="card">
+                <strong style="display:block;margin-bottom:8px;">Add Product</strong>
+                <input type="text" name="title" placeholder="Product title" required style="margin-bottom:6px;" />
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="text" name="sku" placeholder="SKU (optional)" />
+                  <select name="itemType"><option value="physical">Physical</option><option value="digital">Digital</option></select>
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="number" name="priceDollars" step="0.01" min="0" value="49.00" placeholder="Price" required />
+                  <select name="currency"><option value="USD">USD</option><option value="INR">INR</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select>
+                </div>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="number" name="stockQty" min="0" value="10" placeholder="Stock qty" />
+                  <input type="number" name="weightGrams" min="0" value="250" placeholder="Weight (g)" />
+                </div>
+                <select name="collectionId" id="store-item-collection-select" style="margin-bottom:6px;"><option value="">No Collection</option></select>
+                <input type="url" name="imageUrl" placeholder="Image https:// URL (optional)" style="margin-bottom:6px;" />
+                <textarea name="description" rows="2" placeholder="Description" style="margin-bottom:6px;"></textarea>
+                <div class="row-inline" style="gap:10px;font-size:0.78rem;margin-bottom:8px;">
+                  <label><input type="checkbox" name="taxable" checked /> Taxable</label>
+                  <label><input type="checkbox" name="requiresShipping" checked /> Requires shipping</label>
+                  <label><input type="checkbox" name="trackInventory" checked /> Track stock</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Add Product</button>
+              </form>
+
+              <div style="display:grid;gap:14px;">
+                <form id="store-collection-form" class="card">
+                  <strong style="display:block;margin-bottom:8px;">Collections</strong>
+                  <div class="row-inline" style="gap:6px;margin-bottom:8px;">
+                    <input type="text" name="name" placeholder="Collection name" required style="flex:1;" />
+                    <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+                  </div>
+                  <div id="store-collections-list"></div>
+                </form>
+
+                <form id="store-variant-form" class="card">
+                  <strong style="display:block;margin-bottom:8px;">Add Product Variant</strong>
+                  <select name="storeItemId" id="store-variant-item-select" style="margin-bottom:6px;"><option value="">Create a product first</option></select>
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <input type="text" name="title" placeholder="Variant (e.g. Black / L)" required />
+                    <input type="text" name="sku" placeholder="Variant SKU" />
+                  </div>
+                  <div class="row-2" style="margin-bottom:8px;">
+                    <input type="number" name="priceDollars" step="0.01" min="0" placeholder="Price override ($)" />
+                    <input type="number" name="stockQty" min="0" value="5" placeholder="Stock qty" />
+                  </div>
+                  <button type="submit" class="btn btn-secondary btn-sm">Add Variant</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card" style="overflow-x:auto;">
+              <strong style="display:block;margin-bottom:8px;">Product Catalog</strong>
+              <table class="data-table">
+                <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Weight</th></tr></thead>
+                <tbody id="store-items-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="store-pane-orders" class="store-subpane hidden">
+            <div class="card" style="overflow-x:auto;">
+              <strong style="display:block;margin-bottom:8px;">Store Orders &amp; Fulfillments</strong>
+              <table class="data-table">
+                <thead><tr><th>Order</th><th>Total</th><th>Status</th><th>Fulfillment</th><th>Actions</th></tr></thead>
+                <tbody id="store-orders-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="store-pane-shipping" class="store-subpane hidden">
+            <div class="grid-2" style="gap:14px;">
+              <div style="display:grid;gap:14px;">
+                <form id="store-zone-form" class="card">
+                  <strong style="display:block;margin-bottom:8px;">Create Shipping Zone</strong>
+                  <input type="text" name="name" placeholder="Zone name (e.g. North America)" required style="margin-bottom:6px;" />
+                  <input type="text" name="countries" value="US,CA" placeholder="Country codes (e.g. US,CA or *)" style="margin-bottom:6px;" />
+                  <label style="display:block;font-size:0.78rem;margin-bottom:8px;"><input type="checkbox" name="isDefault" checked /> Default fallback zone</label>
+                  <button type="submit" class="btn btn-primary btn-sm">Create Zone</button>
+                </form>
+
+                <form id="store-rate-form" class="card">
+                  <strong style="display:block;margin-bottom:8px;">Add Shipping Rate</strong>
+                  <select name="zoneId" id="store-rate-zone-select" style="margin-bottom:6px;"><option value="">Create a zone first</option></select>
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <input type="text" name="name" placeholder="Rate name (e.g. Standard)" required />
+                    <select name="rateType"><option value="flat">Flat Rate</option><option value="free_over">Free Over Threshold</option><option value="weight_based">Weight Based</option></select>
+                  </div>
+                  <div class="row-2" style="margin-bottom:6px;">
+                    <input type="number" name="flatDollars" step="0.01" min="0" value="8.00" placeholder="Base / Flat ($)" />
+                    <input type="number" name="freeOverDollars" step="0.01" min="0" placeholder="Free over ($)" />
+                  </div>
+                  <input type="number" name="perKgDollars" step="0.01" min="0" value="0" placeholder="Per-kg rate for weight_based ($)" style="margin-bottom:8px;" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Add Rate</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <strong style="display:block;margin-bottom:8px;">Configured Zones &amp; Rates</strong>
+                <div id="store-zones-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="store-pane-carts" class="store-subpane hidden">
+            <div class="card" style="overflow-x:auto;">
+              <strong style="display:block;margin-bottom:8px;">Open &amp; Abandoned Carts</strong>
+              <table class="data-table">
+                <thead><tr><th>Customer</th><th>Status</th><th>Coupon</th><th>Last Activity</th></tr></thead>
+                <tbody id="store-carts-tbody"></tbody>
+              </table>
             </div>
           </div>
         </div>

@@ -42,6 +42,7 @@ import {
   renderNodeHtml,
   sanitizeUrl,
 } from '../sites/renderer.js';
+import { handleStorefrontSiteRoute } from './storefront.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -218,6 +219,20 @@ async function handleRenderSitePath(params: {
   if (cleanPath === '/site-public.js') {
     sendPublicAsset(res, 'site-public.js', 'application/javascript; charset=utf-8', csp);
     return;
+  }
+
+  // Step 11 of 14: Isolated multi-product E-Commerce Storefront (/store, /store/product/*, /store/order/*)
+  if (cleanPath === '/storefront-public.js' || cleanPath === '/store' || cleanPath.startsWith('/store/')) {
+    const handled = await handleStorefrontSiteRoute({
+      req: params.req,
+      res,
+      siteId,
+      subPath: cleanPath,
+      assetPrefix,
+      csp,
+      isolationNotice: params.isolationNotice,
+    });
+    if (handled) return;
   }
 
   const [site] = await sysDb

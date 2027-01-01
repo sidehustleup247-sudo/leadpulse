@@ -58,6 +58,8 @@ import { createPaymentsAdminRouter, createPaymentsPublicRouter } from './routes/
 import { createSocialPlannerAdminRouter, createSocialPlannerPublicRouter } from './routes/social-planner.js';
 import { createAffiliatesAdminRouter, createAffiliatesPublicRouter } from './routes/affiliates.js';
 import { wireAffiliatePaymentListener } from './affiliates/service.js';
+import { createStorefrontAdminRouter, createStorefrontPublicRouter } from './routes/storefront.js';
+import { wireStorefrontOrderListener } from './storefront/service.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -131,6 +133,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/social-planner-ui.js': 'social-planner-ui.js',
   '/affiliates-ui.js': 'affiliates-ui.js',
   '/affiliates-portal.js': 'affiliates-portal.js',
+  '/storefront-ui.js': 'storefront-ui.js',
+  '/storefront-public.js': 'storefront-public.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
@@ -1543,6 +1547,9 @@ export function createApp() {
   // Step 10 of 14: Affiliate Click Tracker & Branded Partner Portal (/affiliates)
   app.use('/', createAffiliatesPublicRouter());
 
+  // Step 11 of 14: Isolated Multi-Product E-Commerce Storefront (/store/:slug, /api/public/store/*)
+  app.use('/', createStorefrontPublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1613,6 +1620,10 @@ export function createApp() {
   // Step 10 of 14: Native Affiliate & Referral Manager
   wireAffiliatePaymentListener();
   app.use('/api', createAffiliatesAdminRouter(apiRateLimit));
+
+  // Step 11 of 14: Multi-Product E-Commerce Storefront
+  wireStorefrontOrderListener();
+  app.use('/api', createStorefrontAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

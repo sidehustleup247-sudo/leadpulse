@@ -21,6 +21,7 @@ import { disconnectInboxWs, initInboxModule, refreshInboxView } from './inbox-ui
 import { initAiAgentModule, refreshAiAgentView } from './ai-agent-ui.js';
 import { initSocialPlannerModule, refreshSocialPlannerView } from './social-planner-ui.js';
 import { initAffiliatesModule, refreshAffiliatesView } from './affiliates-ui.js';
+import { initStorefrontModule, refreshStorefrontView } from './storefront-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
@@ -158,6 +159,8 @@ function switchTab(tabName) {
     void refreshSocialPlannerView();
   } else if (tabName === 'affiliates') {
     void refreshAffiliatesView();
+  } else if (tabName === 'store') {
+    void refreshStorefrontView();
   } else if (tabName === 'inbox') {
     void refreshInboxView();
   } else if (tabName === 'email') {
@@ -1163,6 +1166,7 @@ async function bootstrap() {
   initAiAgentModule({ store, escapeHtml, showToast });
   initSocialPlannerModule({ store, escapeHtml, showToast });
   initAffiliatesModule({ store, escapeHtml, showToast });
+  initStorefrontModule({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });

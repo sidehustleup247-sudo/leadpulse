@@ -3826,3 +3826,179 @@ export const affiliateCommissions = lpV2.table(
   },
   (t) => [uniqueIndex('affiliate_commissions_ws_ord_aff_tier_uniq').on(t.workspaceId, t.orderId, t.affiliateId, t.tier)]
 );
+
+// ==========================================
+// STEP 11 OF 14: Multi-Product E-Commerce Storefront
+// ==========================================
+
+export const storeCollections = lpV2.table(
+  'store_collections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    description: text('description').default('').notNull(),
+    imageUrl: text('image_url').default('').notNull(),
+    position: integer('position').default(0).notNull(),
+    status: text('status').default('active').notNull(), // 'draft' | 'active'
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('store_collections_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const storeItems = lpV2.table(
+  'store_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    productId: uuid('product_id').references(() => products.id, { onDelete: 'set null' }),
+    collectionId: uuid('collection_id').references(() => storeCollections.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    slug: text('slug').notNull(),
+    sku: text('sku').default('').notNull(),
+    description: text('description').default('').notNull(),
+    imagesJson: jsonb('images_json').$type<string[]>().default([]).notNull(),
+    itemType: text('item_type').default('physical').notNull(), // 'physical' | 'digital'
+    priceCents: integer('price_cents').notNull(),
+    compareAtPriceCents: integer('compare_at_price_cents'),
+    currency: text('currency').default('USD').notNull(),
+    weightGrams: integer('weight_grams').default(0).notNull(),
+    taxable: boolean('taxable').default(true).notNull(),
+    requiresShipping: boolean('requires_shipping').default(true).notNull(),
+    stockQty: integer('stock_qty').default(0).notNull(),
+    trackInventory: boolean('track_inventory').default(true).notNull(),
+    digitalDownloadUrl: text('digital_download_url').default('').notNull(),
+    status: text('status').default('active').notNull(), // 'draft' | 'active' | 'archived'
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('store_items_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const storeVariants = lpV2.table('store_variants', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  storeItemId: uuid('store_item_id')
+    .notNull()
+    .references(() => storeItems.id, { onDelete: 'cascade' }),
+  sku: text('sku').default('').notNull(),
+  title: text('title').notNull(),
+  optionsJson: jsonb('options_json').$type<Record<string, string>>().default({}).notNull(),
+  priceOverrideCents: integer('price_override_cents'),
+  stockQty: integer('stock_qty').default(0).notNull(),
+  trackInventory: boolean('track_inventory').default(true).notNull(),
+  weightGramsOverride: integer('weight_grams_override'),
+  position: integer('position').default(0).notNull(),
+  active: boolean('active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const carts = lpV2.table('carts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  siteId: uuid('site_id').references(() => sites.id, { onDelete: 'set null' }),
+  cartToken: text('cart_token').notNull().unique(),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  customerEmail: text('customer_email').default('').notNull(),
+  customerName: text('customer_name').default('').notNull(),
+  shippingAddressJson: jsonb('shipping_address_json').$type<Record<string, string>>().default({}).notNull(),
+  couponCode: text('coupon_code').default('').notNull(),
+  currency: text('currency').default('USD').notNull(),
+  status: text('status').default('open').notNull(), // 'open' | 'converted' | 'abandoned' | 'expired'
+  abandonedAt: timestamp('abandoned_at', { withTimezone: true }),
+  lastActivityAt: timestamp('last_activity_at', { withTimezone: true }).defaultNow().notNull(),
+  convertedOrderId: uuid('converted_order_id').references(() => orders.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const cartItems = lpV2.table('cart_items', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  cartId: uuid('cart_id')
+    .notNull()
+    .references(() => carts.id, { onDelete: 'cascade' }),
+  storeItemId: uuid('store_item_id')
+    .notNull()
+    .references(() => storeItems.id, { onDelete: 'cascade' }),
+  variantId: uuid('variant_id').references(() => storeVariants.id, { onDelete: 'set null' }),
+  quantity: integer('quantity').default(1).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const shippingZones = lpV2.table('shipping_zones', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  countriesJson: jsonb('countries_json').$type<string[]>().default(['*']).notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
+  active: boolean('active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const shippingRates = lpV2.table('shipping_rates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  zoneId: uuid('zone_id')
+    .notNull()
+    .references(() => shippingZones.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  rateType: text('rate_type').default('flat').notNull(), // 'flat' | 'free_over' | 'weight_based'
+  flatAmountCents: integer('flat_amount_cents').default(0).notNull(),
+  freeOverCents: integer('free_over_cents'),
+  weightBracketsJson: jsonb('weight_brackets_json')
+    .$type<Array<{ maxGrams: number; amountCents: number }>>()
+    .default([])
+    .notNull(),
+  perKgAmountCents: integer('per_kg_amount_cents').default(0).notNull(),
+  active: boolean('active').default(true).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const fulfillments = lpV2.table('fulfillments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id')
+    .notNull()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  orderNumber: text('order_number').default('').notNull(),
+  carrier: text('carrier').default('').notNull(),
+  trackingNumber: text('tracking_number').default('').notNull(),
+  trackingUrl: text('tracking_url').default('').notNull(),
+  itemsJson: jsonb('items_json')
+    .$type<Array<{ storeItemId?: string; variantId?: string | null; description: string; quantity: number }>>()
+    .default([])
+    .notNull(),
+  status: text('status').default('pending').notNull(), // 'pending' | 'packed' | 'shipped' | 'delivered' | 'cancelled'
+  notes: text('notes').default('').notNull(),
+  shippedAt: timestamp('shipped_at', { withTimezone: true }),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+  notifiedAt: timestamp('notified_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
