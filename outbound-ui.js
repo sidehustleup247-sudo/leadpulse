@@ -97,7 +97,12 @@ function renderDialer() {
   if (!card) return;
   const active = obState.activeSession;
   if (!active || !active.activeItem) {
-    card.innerHTML = '<div class="muted" style="font-size:0.82rem;">Select or create a queue with pending numbers to start dialing.</div>';
+    card.innerHTML = window.__lpEmptyState
+      ? window.__lpEmptyState({
+          title: 'No active call queue selected',
+          body: 'Create a queue with prospects or manual numbers to start dialing one lead at a time.',
+        })
+      : '<div class="muted" style="font-size:0.82rem;">Select or create a queue with pending numbers to start dialing.</div>';
     return;
   }
   const it = active.activeItem;
@@ -204,7 +209,14 @@ function renderMailboxes() {
           </tr>`;
         })
         .join('')
-    : '<tr><td colspan="6" class="muted">No sending mailboxes configured yet.</td></tr>';
+    : `<tr><td colspan="6" style="padding:12px;">${
+        window.__lpEmptyState
+          ? window.__lpEmptyState({
+              title: 'No sending mailboxes yet',
+              body: 'Add a mailbox or subdomain above to rotate daily caps and protect deliverability.',
+            })
+          : 'No sending mailboxes configured yet.'
+      }</td></tr>`;
 
   tbody.querySelectorAll('[data-mb-dns]').forEach((btn) =>
     btn.addEventListener('click', async () => {
@@ -291,7 +303,14 @@ function renderEnrichment() {
             </tr>`;
           })
           .join('')
-      : '<tr><td colspan="4" class="muted">No enrichment runs yet.</td></tr>';
+      : `<tr><td colspan="4" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No enrichment runs yet',
+                body: 'Run enrichment on any prospect or contact ID to verify email records without overwriting edits.',
+              })
+            : 'No enrichment runs yet.'
+        }</td></tr>`;
   }
 }
 

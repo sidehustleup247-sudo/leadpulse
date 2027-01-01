@@ -428,6 +428,18 @@ async function handleCreateContact(e) {
     try {
       const res = await api('/api/contacts', { method: 'POST', body: JSON.stringify(payload) });
       document.getElementById('new-contact-modal').classList.add('hidden');
+      if (window.__lpPeak && !localStorage.getItem('lp_peak_first_lead')) {
+        try { localStorage.setItem('lp_peak_first_lead', '1'); } catch {}
+        window.__lpPeak({
+          title: 'First lead saved to CRM',
+          summary: `${fullName} is now stored in your workspace with a full activity timeline ready for notes, calls, and deals.`,
+          steps: [
+            'Open their profile to log a note, task, or deal.',
+            'Send a quick follow-up from the Inbox.',
+          ],
+          primaryLabel: 'Great, continue',
+        });
+      }
       deps.showToast(`Contact saved (Score: ${res.contact.leadScore})`, { type: 'success' });
       await loadMetadata();
       await loadContacts();
@@ -992,7 +1004,7 @@ function renderKanbanBoard() {
         document.getElementById('loss-reason-modal')?.classList.remove('hidden');
         return;
       }
-      await moveOpportunity(oppId, targetStageId);
+      await moveOpportunity(oppId, targetStageId, targetName.includes('won') ? 'won' : undefined);
     });
   });
 }
@@ -1003,7 +1015,18 @@ async function moveOpportunity(oppId, stageId, status, lossReason) {
       method: 'PATCH',
       body: JSON.stringify({ stageId, ...(status ? { status } : {}), ...(lossReason ? { lossReason } : {}) }),
     });
-    deps.showToast('Deal stage updated');
+    deps.showToast(status === 'won' ? 'Deal marked Won!' : 'Deal stage updated', { type: 'success' });
+    if (status === 'won' && window.__lpPeak) {
+      window.__lpPeak({
+        title: 'Deal Won!',
+        summary: 'Nice work — your pipeline total and activity timeline have been updated.',
+        steps: [
+          'Send a proposal or invoice from Docs & Invoices if needed.',
+          'Kick off onboarding automatically with an Automation workflow.',
+        ],
+        primaryLabel: 'Back to Pipeline',
+      });
+    }
     await loadOpportunities();
   } catch (err) {
     deps.showToast(err, { type: 'error' });

@@ -233,7 +233,12 @@ function renderKnowledgeSources() {
   const box = document.getElementById('ai-kb-sources-list');
   if (!box) return;
   if (!aiState.sources.length) {
-    box.innerHTML = '<div class="muted" style="font-size:0.82rem;">No knowledge sources indexed yet. Add FAQs, policies, PDFs, or HTTPS pages so replies stay strictly grounded.</div>';
+    box.innerHTML = window.__lpEmptyState
+      ? window.__lpEmptyState({
+          title: 'No knowledge indexed yet',
+          body: 'Add FAQs, policies, PDFs, or HTTPS pages so AI replies stay strictly grounded in your business.',
+        })
+      : '<div class="muted" style="font-size:0.82rem;">No knowledge sources indexed yet.</div>';
     return;
   }
   box.innerHTML = aiState.sources
@@ -378,7 +383,14 @@ function renderRunsLog() {
   const tbody = document.getElementById('ai-runs-tbody');
   if (!tbody) return;
   if (!aiState.runs.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">No AI runs recorded yet. Try "Draft with AI" inside any Inbox conversation.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="7" style="padding:12px;">${
+      window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No AI replies logged yet',
+            body: 'Open any Inbox conversation and click "Draft with AI" to test your assistant.',
+          })
+        : 'No AI runs recorded yet.'
+    }</td></tr>`;
     return;
   }
   tbody.innerHTML = aiState.runs

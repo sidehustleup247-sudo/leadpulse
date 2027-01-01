@@ -57,7 +57,12 @@ export async function refreshEnterprisePanel() {
       const audits = seo.audits || [];
       seoEl.innerHTML = audits.length
         ? audits.slice(0, 3).map((a) => `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:0.76rem;"><strong>${esc(a.domain)}</strong> · ${esc(a.status)} · ${a.issuesCount} issue(s) · robots:${a.robotsOk ? 'OK' : '-'} sitemap:${a.sitemapOk ? 'OK' : '-'}</div>`).join('')
-        : '<div class="muted" style="font-size:0.76rem;">No audits run yet.</div>';
+        : (window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No SEO checks run yet',
+                body: 'Enter one of your verified domains above to check titles, meta tags, headings, and links.',
+              })
+            : '<div class="muted" style="font-size:0.76rem;">No audits run yet.</div>');
     }
 
     if (loc.dir === 'rtl') document.documentElement.setAttribute('dir', 'rtl');

@@ -223,12 +223,14 @@
       confirmBox.classList.remove('hidden');
       var b = data.booking;
       confirmBox.innerHTML =
-        '<div style="width:48px;height:48px;border-radius:999px;background:#047857;color:#fff;display:grid;place-items:center;margin:0 auto 12px;font-size:1.3rem;" aria-hidden="true">✓</div>' +
-        '<h2>Booking Confirmed!</h2>' +
+        '<div class="lp-complete-check" style="background:#E6F1EC;color:#2D6A4F;" aria-hidden="true">' +
+        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+        '</div>' +
+        '<h2>Booking Confirmed</h2>' +
         '<p><strong>' +
         esc(calData.name) +
         '</strong></p>' +
-        '<p>' +
+        '<p style="font-variant-numeric:tabular-nums;">' +
         esc(selectedSlot.visitorDate) +
         ' at ' +
         esc(selectedSlot.visitorLocalTime) +
@@ -247,9 +249,20 @@
             esc(b.depositPaymentIntentId) +
             '</code></p>'
           : '') +
-        '<p style="margin-top:12px;"><a href="' +
+        '<ol class="lp-next-steps">' +
+        '<li><span class="lp-next-step-num" aria-hidden="true">1</span><span><strong>Calendar invite sent</strong> — check your inbox for the confirmation and meeting details.</span></li>' +
+        '<li><span class="lp-next-step-num" aria-hidden="true">2</span><span><strong>Friendly reminder</strong> — we will remind you before the session starts so you never miss it.</span></li>' +
+        '<li><span class="lp-next-step-num" aria-hidden="true">3</span><span><strong>Need to adjust?</strong> — use the link below anytime to reschedule or cancel in one click.</span></li>' +
+        '</ol>' +
+        '<p class="lp-trust-note" style="justify-content:center;">Your contact details stay private and are only used for this booking.</p>' +
+        '<div class="lp-confirm-actions">' +
+        '<a class="lp-btn lp-btn-primary" href="' +
         esc(data.manageUrl) +
-        '">Reschedule or Cancel Booking</a></p>';
+        '">Reschedule or Cancel</a>' +
+        '<button type="button" class="lp-btn lp-btn-secondary" id="btn-print-booking">Print Confirmation</button>' +
+        '</div>';
+      var printBtn = document.getElementById('btn-print-booking');
+      if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
       notifyHeight();
     } catch {
       showErr('Network error while booking.');

@@ -379,6 +379,55 @@ body.is-embed .lp-public-wrap {
   animation: lp-check-pop var(--dur-slow) var(--ease-spring);
 }
 
+.lp-next-steps {
+  text-align: left;
+  list-style: none;
+  margin: 16px 0 12px;
+  padding: 14px 16px;
+  background: var(--lp-muted);
+  border: 1px solid var(--lp-border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 0.85rem;
+}
+
+.lp-next-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--lp-text);
+}
+
+.lp-next-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.lp-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+@media print {
+  .lp-confirm-actions,
+  .lp-btn { display: none !important; }
+}
+
 .lp-progress-bar {
   transition: width var(--dur-slow) var(--ease-out);
 }

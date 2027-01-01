@@ -117,7 +117,12 @@ function renderAccounts() {
           </div>`
         )
         .join('')
-    : '<div class="muted" style="font-size:0.78rem;">No social accounts connected yet.</div>';
+    : (window.__lpEmptyState
+        ? window.__lpEmptyState({
+            title: 'No social accounts connected',
+            body: 'Add a Facebook, Instagram, LinkedIn, or X account above to schedule and publish posts.',
+          })
+        : '<div class="muted" style="font-size:0.78rem;">No social accounts connected yet.</div>');
   box.querySelectorAll('[data-del-sp-acct]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       try {
@@ -224,7 +229,12 @@ function renderCalendar() {
     if (label) label.textContent = `All Posts (${spState.posts.length})`;
     container.innerHTML = spState.posts.length
       ? spState.posts.map((p) => `<div>${postPillHtml(p)}<div class="muted" style="font-size:0.68rem;padding-left:4px;">${p.scheduledAt ? new Date(p.scheduledAt).toLocaleString() : 'Unscheduled'} (${esc(p.timezone)})</div></div>`).join('')
-      : '<div class="muted" style="padding:20px;text-align:center;">No social posts yet. Create one above or import a CSV.</div>';
+      : (window.__lpEmptyState
+          ? window.__lpEmptyState({
+              title: 'No social posts scheduled yet',
+              body: 'Compose your first post above or import a CSV to fill your content calendar.',
+            })
+          : '<div class="muted" style="padding:20px;text-align:center;">No social posts yet. Create one above or import a CSV.</div>');
   } else {
     const days = [];
     if (spState.viewMode === 'week') {

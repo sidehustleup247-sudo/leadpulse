@@ -718,15 +718,16 @@ body.drawer-lock {
 }
 
 .cmdk-kbd {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: var(--text-xs);
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-subtle);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 2px 5px;
-  line-height: 1;
+  padding: 2px 6px;
+  line-height: 1.1;
 }
 
 /* Command Palette Modal */
@@ -1009,6 +1010,17 @@ body.drawer-lock {
   flex-wrap: wrap;
 }
 
+.page-header > div:first-child {
+  flex: 1;
+  min-width: 220px;
+}
+
+.page-header > .btn,
+.page-header > .lp-inline-gap,
+.page-header > .row-inline {
+  flex-shrink: 0;
+}
+
 .page-header h1 {
   margin: 0 0 6px;
   font-size: 1.55rem;
@@ -1124,6 +1136,8 @@ input[type="url"],
 input[type="password"],
 input[type="number"],
 input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
 select,
 textarea {
   width: 100%;
@@ -1144,6 +1158,8 @@ input[type="url"],
 input[type="password"],
 input[type="number"],
 input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
 select {
   min-height: 36px;
   padding-top: 7px;
@@ -3591,9 +3607,9 @@ input[type="date"] {
   gap: 2px;
 }
 
-/* Sleek 1-Row Sidebar Footer (non-wrapping Switch workspace ▾ + Theme + Settings) */
+/* Sleek 1-Row Sidebar Footer (comfortable bottom cushion + non-wrapping Switch workspace ▾) */
 .sidebar-footer {
-  padding: 10px 12px;
+  padding: 12px 12px 16px;
   border-top: 1px solid var(--border);
   background: var(--surface-sidebar);
 }
@@ -3996,12 +4012,14 @@ input[type="date"] {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .home-panel {
-  padding: 20px 22px;
+  padding: 22px 24px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .home-panel-head {
@@ -4112,6 +4130,13 @@ input[type="date"] {
   color: var(--text-subtle);
   font-size: 0.95rem;
   flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.home-action-card:hover .home-action-arrow,
+.home-action-card:focus-visible .home-action-arrow {
+  transform: translateX(3px);
+  color: var(--text);
 }
 
 .home-glance-grid {
@@ -4165,8 +4190,26 @@ input[type="date"] {
   border: 1px dashed var(--border-strong);
   background: var(--surface-sidebar);
   border-radius: 11px;
-  padding: 16px;
+  padding: 18px 16px;
   min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Home quiet rhythm footer note */
+.home-quiet-footer {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--text-subtle);
+  flex-wrap: wrap;
 }
 
 .home-activity-empty {
@@ -4435,6 +4478,182 @@ input[type="date"] {
   }
   .group-subnav {
     width: 100%;
+  }
+}
+
+/* ==========================================
+   PREMIUM PSYCHOLOGY PASS: Unified Utility Classes, Live Pulse & Peak Completion
+   ========================================== */
+.lp-grid-2-gap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.lp-grid-2-gap-flush { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lp-section-stack { display: grid; gap: 14px; }
+.lp-table-card { overflow-x: auto; }
+.lp-panel-title { display: block; font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 8px; letter-spacing: -0.015em; }
+.lp-field-mb { margin-bottom: 6px; }
+.lp-field-mb-lg { margin-bottom: 8px; }
+.lp-inline-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lp-inline-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lp-check-row { display: flex; align-items: center; gap: 12px; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; flex-wrap: wrap; }
+.lp-subtabs-row { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.lp-note-text { font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; }
+.lp-note-block { font-size: 0.78rem; color: var(--text-muted); display: block; margin-top: 2px; line-height: 1.4; }
+.lp-tabular { font-variant-numeric: tabular-nums; }
+.lp-code-meta { font-size: 0.74rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.lp-btn-nowrap { white-space: nowrap; }
+.lp-enterprise-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: stretch; }
+.lp-enterprise-grid > .card { display: flex; flex-direction: column; }
+
+.view-pane input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.view-pane select {
+  min-height: 36px;
+}
+
+@media (max-width: 960px) {
+  .lp-grid-2-gap,
+  .lp-grid-2-gap-flush,
+  .lp-enterprise-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Live KPI Stat Micro-Pulse */
+@keyframes lp-stat-pulse {
+  0% { background-color: var(--success-soft); transform: scale(1.03); }
+  100% { background-color: transparent; transform: scale(1); }
+}
+
+.stat-pulse {
+  animation: lp-stat-pulse 640ms var(--ease-out);
+  border-radius: 6px;
+}
+
+/* Memorable Peak Completion Modal (Emerald SVG Checkmark Ring — zero cheesy confetti!) */
+.lp-peak-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: var(--backdrop);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  animation: lp-fade-in var(--dur-fast) var(--ease-out);
+}
+
+.lp-peak-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 26px 24px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  animation: lp-modal-pop var(--dur-med) var(--ease-out);
+}
+
+.lp-peak-ring {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  display: grid;
+  place-items: center;
+  animation: lp-check-ring-pop 380ms var(--ease-spring);
+}
+
+@keyframes lp-check-ring-pop {
+  0% { transform: scale(0.72); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.lp-peak-ring svg path,
+.lp-peak-ring svg polyline {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: lp-check-draw 380ms 120ms var(--ease-out) forwards;
+}
+
+@keyframes lp-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.lp-peak-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.lp-peak-summary {
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.lp-peak-steps {
+  text-align: left;
+  background: var(--surface-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.lp-peak-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.lp-peak-step-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.lp-peak-trust {
+  font-size: 0.75rem;
+  color: var(--text-subtle);
+  margin: 0 0 14px;
+}
+
+.lp-peak-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-pulse,
+  .lp-peak-backdrop,
+  .lp-peak-card,
+  .lp-peak-ring,
+  .lp-peak-ring svg path,
+  .lp-peak-ring svg polyline,
+  .home-action-arrow,
+  .home-action-card {
+    animation: none !important;
+    transition: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 

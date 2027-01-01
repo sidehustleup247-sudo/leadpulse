@@ -48,7 +48,12 @@ function renderAffiliatesView() {
             <div class="muted" style="font-size:0.74rem;">Portal: <a href="${esc(url)}" target="_blank">${esc(url)}</a></div>
           </div>`;
         }).join('')
-      : '<div class="muted" style="font-size:0.8rem;">No affiliate programs yet.</div>';
+      : (window.__lpEmptyState
+          ? window.__lpEmptyState({
+              title: 'No affiliate programs yet',
+              body: 'Create a program to get a shareable partner portal link and automatic commission tracking.',
+            })
+          : '<div class="muted" style="font-size:0.8rem;">No affiliate programs yet.</div>');
   }
 
   const aBody = document.getElementById('aff-partners-tbody');
@@ -64,7 +69,14 @@ function renderAffiliatesView() {
             ${a.status !== 'suspended' ? `<button type="button" class="btn btn-secondary btn-sm" data-aff-st="suspended" data-aff-id="${esc(a.id)}">Suspend</button>` : ''}
           </td>
         </tr>`).join('')
-      : '<tr><td colspan="5" class="muted">No partner signups yet.</td></tr>';
+      : `<tr><td colspan="5" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No partner signups yet',
+                body: 'Share your partner portal link to invite affiliates to promote your offers.',
+              })
+            : 'No partner signups yet.'
+        }</td></tr>`;
     aBody.querySelectorAll('[data-aff-st]').forEach((btn) =>
       btn.addEventListener('click', async () => {
         try {
@@ -89,7 +101,14 @@ function renderAffiliatesView() {
             ${['pending', 'approved'].includes(c.status) ? `<button type="button" class="btn btn-secondary btn-sm" data-comm-st="clawed_back" data-comm-id="${esc(c.id)}">Claw Back</button>` : ''}
           </td>
         </tr>`).join('')
-      : '<tr><td colspan="5" class="muted">No commissions recorded yet.</td></tr>';
+      : `<tr><td colspan="5" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No commissions recorded yet',
+                body: 'Commissions appear automatically when referred customers complete a payment.',
+              })
+            : 'No commissions recorded yet.'
+        }</td></tr>`;
     cBody.querySelectorAll('[data-comm-st]').forEach((btn) =>
       btn.addEventListener('click', async () => {
         try {

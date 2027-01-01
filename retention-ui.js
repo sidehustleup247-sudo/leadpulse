@@ -31,7 +31,10 @@ export function initRetentionModule(providedDeps) {
 }
 
 export async function refreshWebinarsView() {
-  if (!deps.store?.session) return;
+  if (!deps.store?.session) {
+    renderWebinars();
+    return;
+  }
   try {
     const data = await api('/api/webinars');
     retState.webinars = data.webinars || [];
@@ -58,7 +61,14 @@ function renderWebinars() {
             <a class="btn btn-secondary btn-sm" href="/w/${encodeURIComponent(w.slug)}/replay" target="_blank">Replay</a>
           </td>
         </tr>`).join('')
-      : '<tr><td colspan="3" class="muted">No webinars yet.</td></tr>';
+      : `<tr><td colspan="3" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No webinars created yet',
+                body: 'Create a live or evergreen webinar above to get a registration page, reminders, and replay link.',
+              })
+            : 'No webinars yet.'
+        }</td></tr>`;
   }
 }
 
@@ -107,7 +117,10 @@ async function handleAddOffer(e) {
 }
 
 export async function refreshHelpdeskView() {
-  if (!deps.store?.session) return;
+  if (!deps.store?.session) {
+    renderTickets();
+    return;
+  }
   try {
     const data = await api('/api/tickets');
     retState.tickets = data.tickets || [];
@@ -132,7 +145,14 @@ function renderTickets() {
           </td>
         </tr>`;
       }).join('')
-    : '<tr><td colspan="5" class="muted">No support tickets yet.</td></tr>';
+    : `<tr><td colspan="5" style="padding:12px;">${
+        window.__lpEmptyState
+          ? window.__lpEmptyState({
+              title: 'No support tickets yet',
+              body: 'Create a ticket or convert an Inbox conversation to track response targets and ratings.',
+            })
+          : 'No support tickets yet.'
+      }</td></tr>`;
   tbody.querySelectorAll('[data-tkt-res]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       try {
@@ -168,7 +188,10 @@ async function handleConvertConversation(e) {
 }
 
 export async function refreshKbView() {
-  if (!deps.store?.session) return;
+  if (!deps.store?.session) {
+    renderKb();
+    return;
+  }
   try {
     const data = await api('/api/kb/overview');
     retState.collections = data.collections || [];
@@ -191,7 +214,14 @@ function renderKb() {
           <td style="font-variant-numeric:tabular-nums;">Yes: ${a.helpfulYes || 0} / No: ${a.helpfulNo || 0}</td>
           <td><a class="btn btn-secondary btn-sm" href="/help/article/${encodeURIComponent(a.slug)}" target="_blank">View</a></td>
         </tr>`).join('')
-      : '<tr><td colspan="4" class="muted">No help center articles yet.</td></tr>';
+      : `<tr><td colspan="4" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No help articles yet',
+                body: 'Publish your first guide above to power your public /help portal and AI assistant answers.',
+              })
+            : 'No help center articles yet.'
+        }</td></tr>`;
   }
 }
 

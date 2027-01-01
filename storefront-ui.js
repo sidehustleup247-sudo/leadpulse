@@ -138,7 +138,14 @@ function renderStorefront() {
             <td>${i.weightGrams}g</td>
           </tr>`;
         }).join('')
-      : '<tr><td colspan="5" class="muted">No products created yet.</td></tr>';
+      : `<tr><td colspan="5" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No products in your store yet',
+                body: 'Add your first physical or digital product above to publish your storefront catalog.',
+              })
+            : 'No products created yet.'
+        }</td></tr>`;
   }
 
   // Orders table
@@ -161,7 +168,14 @@ function renderStorefront() {
             </td>
           </tr>`;
         }).join('')
-      : '<tr><td colspan="5" class="muted">No storefront orders yet.</td></tr>';
+      : `<tr><td colspan="5" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No storefront orders yet',
+                body: 'Customer orders, packing slips, and tracking numbers will appear here as sales come in.',
+              })
+            : 'No storefront orders yet.'
+        }</td></tr>`;
     ordBody.querySelectorAll('[data-fulfill-id]').forEach((btn) =>
       btn.addEventListener('click', () => void handleFulfillOrder(btn.dataset.fulfillId))
     );
@@ -181,7 +195,12 @@ function renderStorefront() {
             <div class="muted" style="font-size:0.74rem;margin-top:3px;">${rs.length ? rs.map((r) => `${esc(r.name)}: ${esc(r.rateType)} ${esc(fmtMoney(r.flatAmountCents))}${r.freeOverCents != null ? ` (free >= ${esc(fmtMoney(r.freeOverCents))})` : ''}`).join(' · ') : 'No rates added yet.'}</div>
           </div>`;
         }).join('')
-      : '<div class="muted" style="font-size:0.8rem;">No shipping zones configured yet.</div>';
+      : (window.__lpEmptyState
+          ? window.__lpEmptyState({
+              title: 'No shipping zones configured',
+              body: 'Create a shipping zone and add flat, free-over, or weight-based rates.',
+            })
+          : '<div class="muted" style="font-size:0.8rem;">No shipping zones configured yet.</div>');
   }
 
   // Carts & Abandoned

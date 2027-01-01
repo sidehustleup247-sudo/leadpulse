@@ -142,8 +142,12 @@
       if (data.certificate) {
         certBox.classList.remove('hidden');
         certBox.innerHTML =
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--success,#2D6A4F);background:var(--success-soft,#E6F1EC);color:var(--success-text,#1F4E3A);border-radius:10px;flex-wrap:wrap;">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>' +
+          '<strong style="margin-right:auto;">Course completed — certificate ready</strong>' +
           '<a class="btn btn-primary btn-sm" href="/api/portal/certificates/' + esc(data.certificate.id) + '/pdf" target="_blank">Download Certificate PDF</a> ' +
-          '<a class="btn btn-secondary btn-sm" href="/certificates/verify/' + esc(data.certificate.verificationCode) + '" target="_blank">Verify</a>';
+          '<a class="btn btn-secondary btn-sm" href="/certificates/verify/' + esc(data.certificate.verificationCode) + '" target="_blank">Verify</a>' +
+          '</div>';
       } else {
         certBox.classList.add('hidden');
       }

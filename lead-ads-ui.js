@@ -91,7 +91,12 @@ function renderLeadAdsPanel() {
             </div>`
           )
           .join('')
-      : '<div class="muted" style="font-size:0.78rem;">No Meta/Google Lead Ad accounts connected yet.</div>';
+      : (window.__lpEmptyState
+          ? window.__lpEmptyState({
+              title: 'No ad accounts connected',
+              body: 'Connect Meta or Google Lead Ads above to sync new leads into your CRM within seconds.',
+            })
+          : '<div class="muted" style="font-size:0.78rem;">No Meta/Google Lead Ad accounts connected yet.</div>');
   }
 
   // Mappings list
@@ -145,7 +150,14 @@ function renderLeadAdsPanel() {
             </tr>`;
           })
           .join('')
-      : '<tr><td colspan="7" class="muted">No campaigns yet. Draft campaigns never spend money until explicitly confirmed.</td></tr>';
+      : `<tr><td colspan="7" style="padding:12px;">${
+          window.__lpEmptyState
+            ? window.__lpEmptyState({
+                title: 'No campaigns yet',
+                body: 'Draft campaigns never spend money until you explicitly confirm and publish.',
+              })
+            : 'No campaigns yet.'
+        }</td></tr>`;
 
     campBody.querySelectorAll('[data-pub-camp]').forEach((btn) =>
       btn.addEventListener('click', async () => {

@@ -921,6 +921,13 @@ export function renderOrderTrackingHtml(params: {
         .join('')
     : `<p class="lps-text">Preparing your order — tracking info will appear here once shipped.</p>`;
 
+  const stLower = params.status.toLowerCase();
+  const isShipped = params.fulfillments.some((f) => ['shipped', 'delivered', 'in_transit'].includes(f.status.toLowerCase()));
+  const isDelivered = params.fulfillments.some((f) => f.status.toLowerCase() === 'delivered');
+  const step1Done = true;
+  const step2Done = isShipped || stLower === 'fulfilled' || stLower === 'completed';
+  const step3Done = isDelivered;
+
   return storefrontShell({
     title: `Order ${params.orderNumber} — ${params.siteName}`,
     siteName: params.siteName,
@@ -932,10 +939,20 @@ export function renderOrderTrackingHtml(params: {
       <div style="background:var(--lp-surface);border:1px solid rgba(24,21,18,.1);border-radius:14px;padding:24px;max-width:680px;">
         <h1 class="lps-h lps-h2">Order ${escapeHtml(params.orderNumber)}</h1>
         <p class="lps-text">Status: <strong>${escapeHtml(params.status.toUpperCase())}</strong> · Placed ${escapeHtml(params.createdAtIso.slice(0, 10))} · Total: <strong>${escapeHtml(formatCurrencyAmount(params.totalCents, params.currency))}</strong></p>
+        <ol class="lps-order-timeline" aria-label="Order progress">
+          <li class="lps-order-step ${step1Done ? 'is-done' : ''}"><strong>1. Order received</strong><span>Confirmed and logged</span></li>
+          <li class="lps-order-step ${step2Done ? 'is-done' : ''}"><strong>2. ${step2Done ? 'Shipped' : 'Preparing'}</strong><span>${step2Done ? 'Carrier handoff complete' : 'Packing your items'}</span></li>
+          <li class="lps-order-step ${step3Done ? 'is-done' : ''}"><strong>3. Delivered</strong><span>${step3Done ? 'Order arrived' : 'Tracking updates live'}</span></li>
+        </ol>
         <h3 class="lps-h lps-h3" style="margin-top:18px;">Items</h3>
         ${rows}
         <h3 class="lps-h lps-h3" style="margin-top:18px;">Shipment &amp; Fulfillment</h3>
         ${ful}
+        <p class="lps-trust-note">Save or print this page anytime to check live fulfillment updates. Your payment and shipping details stay private.</p>
+        <div class="lps-confirm-actions">
+          <a class="lps-btn lps-btn-primary lps-btn-sm" href="${escapeHtml(params.assetPrefix)}/store">Continue Shopping</a>
+          <button type="button" class="lps-btn lps-btn-outline lps-btn-sm" onclick="window.print()">Print Receipt</button>
+        </div>
       </div>
     `,
   });

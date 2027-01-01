@@ -130,6 +130,40 @@ body.lps-body {
   .lps-nav-links.open { display: flex; }
 }
 
+/* Order Confirmation / Fulfillment Mini-Timeline (Peak-End Rule) */
+.lps-order-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 14px;
+  list-style: none;
+  padding: 0;
+}
+.lps-order-step {
+  background: rgba(24,21,18,.03);
+  border: 1px solid rgba(24,21,18,.1);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lps-order-step.is-done {
+  border-color: #2D6A4F;
+  background: #E6F1EC;
+  color: #1F4E3A;
+}
+.lps-order-step strong { font-size: 0.82rem; }
+.lps-trust-note { font-size: 0.78rem; color: var(--lp-muted); margin-top: 12px; }
+.lps-confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+@media (max-width: 640px) {
+  .lps-order-timeline { grid-template-columns: 1fr; }
+}
+@media print {
+  .lps-nav, .lps-footer, .lps-back-link, .lps-confirm-actions { display: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -178,6 +178,17 @@ export function syncShellChrome(tabName) {
   });
   syncGroupSubnavActive(tabName);
 
+  // Auto-expand "More Tools" accordion whenever user navigates inside it
+  if (meta.group === 'More Tools') {
+    const moreToggle = document.getElementById('btn-more-tools-toggle');
+    const morePanel = document.getElementById('more-tools-panel');
+    if (moreToggle && morePanel && morePanel.classList.contains('hidden')) {
+      moreToggle.setAttribute('aria-expanded', 'true');
+      morePanel.classList.remove('hidden');
+      try { localStorage.setItem(MORE_TOOLS_STORAGE_KEY, '1'); } catch {}
+    }
+  }
+
   // Sidebar active + aria-current="page" (maps grouped sub-pages to parent row)
   const navTab = meta.navTab || tabName;
   document.querySelectorAll('.sidebar-item[data-tab], .sidebar-footer-icon-btn[data-tab]').forEach((btn) => {
@@ -199,12 +210,14 @@ export function syncSidebarAuthMirror(session) {
   const initialsEl = document.getElementById('sidebar-ws-initials');
   const label = document.getElementById('sidebar-ws-label');
   const subText = document.querySelector('#sidebar-ws-sub span');
+  const chevron = document.querySelector('#sidebar-ws-sub svg');
   if (!label) return;
   if (!session) {
     dot?.classList.remove('online');
     if (initialsEl) initialsEl.textContent = 'LP';
-    label.textContent = 'Sign In';
-    if (subText) subText.textContent = 'Switch workspace';
+    label.textContent = 'Sign in';
+    if (subText) subText.textContent = 'Sign in to sync';
+    chevron?.classList.add('hidden');
     return;
   }
   const wsName = session.activeWorkspace?.name || 'Workspace';
@@ -212,6 +225,7 @@ export function syncSidebarAuthMirror(session) {
   if (initialsEl) initialsEl.textContent = workspaceInitials(wsName);
   label.textContent = wsName;
   if (subText) subText.textContent = 'Switch workspace';
+  chevron?.classList.remove('hidden');
 }
 
 export function initAppShell({ switchTab, escapeHtml }) {
@@ -265,10 +279,11 @@ export function initAppShell({ switchTab, escapeHtml }) {
     if (storedMore === '0' || storedMore === '1') {
       applyMoreOpen(storedMore === '1');
     } else {
-      applyMoreOpen(window.innerWidth >= 1024);
+      // Collapse "More Tools" by default for first-time visitors (6 calm everyday items instead of 11)
+      applyMoreOpen(false);
     }
   } catch {
-    applyMoreOpen(true);
+    applyMoreOpen(false);
   }
   moreToggle?.addEventListener('click', () => {
     const isOpen = moreToggle.getAttribute('aria-expanded') === 'true';
@@ -847,26 +862,18 @@ export async function refreshHomeView({ store, switchTab, escapeHtml }) {
     hasFollowUps = calCnt > 0 || domCnt > 0 || wfCnt > 0;
   }
 
-  // Update At-a-glance 2x2 cards
-  const elLeads = document.getElementById('home-stat-leads');
-  const elLeadsHint = document.getElementById('home-stat-leads-hint');
-  if (elLeads) elLeads.textContent = String(totalLeads);
-  if (elLeadsHint) elLeadsHint.textContent = totalLeads > 0 ? 'Saved in CRM' : 'No leads yet';
-
-  const elDeals = document.getElementById('home-stat-deals');
-  const elDealsHint = document.getElementById('home-stat-deals-hint');
-  if (elDeals) elDeals.textContent = String(openDeals);
-  if (elDealsHint) elDealsHint.textContent = openDeals > 0 ? 'In pipeline' : 'Ready for pipeline';
-
-  const elUnread = document.getElementById('home-stat-unread');
-  const elUnreadHint = document.getElementById('home-stat-unread-hint');
-  if (elUnread) elUnread.textContent = String(unreadReplies);
-  if (elUnreadHint) elUnreadHint.textContent = unreadReplies > 0 ? 'Waiting in Inbox' : 'All caught up';
-
-  const elFunnels = document.getElementById('home-stat-funnels');
-  const elFunnelsHint = document.getElementById('home-stat-funnels-hint');
-  if (elFunnels) elFunnels.textContent = String(activeFunnels);
-  if (elFunnelsHint) elFunnelsHint.textContent = activeFunnels > 0 ? 'Draft ready' : 'Create your first';
+  // Update At-a-glance 2x2 cards with live stat pulse & honest zero-state copy
+  const setStat = (valEl, hintEl, nextVal, positiveHint, zeroHint) => {
+    if (valEl) {
+      if (window.__lpFeedback?.pulseStatValue) window.__lpFeedback.pulseStatValue(valEl, nextVal);
+      else valEl.textContent = String(nextVal);
+    }
+    if (hintEl) hintEl.textContent = nextVal > 0 ? positiveHint : zeroHint;
+  };
+  setStat(document.getElementById('home-stat-leads'), document.getElementById('home-stat-leads-hint'), totalLeads, 'Saved in CRM', 'No leads yet');
+  setStat(document.getElementById('home-stat-deals'), document.getElementById('home-stat-deals-hint'), openDeals, 'In pipeline', 'No open deals yet');
+  setStat(document.getElementById('home-stat-unread'), document.getElementById('home-stat-unread-hint'), unreadReplies, 'Waiting in Inbox', 'All caught up');
+  setStat(document.getElementById('home-stat-funnels'), document.getElementById('home-stat-funnels-hint'), activeFunnels, activeFunnels === 1 ? 'Draft ready' : 'Ready to share', 'None published yet');
 
   // Update Recent Activity feed
   const feedEl = document.getElementById('home-recent-activity');
@@ -971,6 +978,17 @@ export async function refreshHomeView({ store, switchTab, escapeHtml }) {
   mount.querySelector('#btn-home-qs-hide')?.addEventListener('click', () => {
     writeChecklistPrefs(wsId, { ...prefs, homeDismissed: true });
     mount.innerHTML = '';
+    if (doneCount === 3 && window.__lpPeak) {
+      window.__lpPeak({
+        title: 'Your workspace is ready to grow',
+        summary: 'You completed all 3 quick-start milestones.',
+        steps: ['Share your first funnel or start a Lead Finder search', 'Watch incoming leads appear live in your Inbox', 'Track conversions and revenue in Analytics'],
+        trustNote: 'You can re-open any tool anytime with Ctrl+K.',
+        primaryLabel: 'Explore Analytics',
+        onPrimary: () => switchTab('analytics'),
+        secondaryLabel: 'Stay on Home',
+      });
+    }
   });
   mount.querySelectorAll('[data-qs-step]').forEach((btn) => {
     btn.addEventListener('click', () => steps[Number(btn.getAttribute('data-qs-step'))]?.onClick());

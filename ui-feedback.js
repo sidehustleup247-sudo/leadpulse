@@ -481,6 +481,82 @@ export function initOfflineBanner() {
   window.addEventListener('online', setOnline);
 }
 
+export function pulseStatValue(el, nextValue) {
+  if (!el) return;
+  const nextStr = String(nextValue);
+  const prevStr = el.textContent;
+  el.textContent = nextStr;
+  if (prevStr !== '' && prevStr !== nextStr && el.dataset.lpSeeded === '1') {
+    el.classList.remove('stat-pulse');
+    void el.offsetWidth;
+    el.classList.add('stat-pulse');
+  }
+  el.dataset.lpSeeded = '1';
+}
+
+export function showPeakCompletion({
+  title = 'Milestone complete',
+  summary = '',
+  steps = [],
+  trustNote = '',
+  primaryLabel = 'Continue',
+  onPrimary = null,
+  secondaryLabel = '',
+  onSecondary = null,
+} = {}) {
+  document.getElementById('lp-peak-modal')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'lp-peak-modal';
+  backdrop.className = 'lp-peak-backdrop';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'lp-peak-title');
+
+  const stepsHtml = Array.isArray(steps) && steps.length
+    ? `<ol class="lp-peak-steps">${steps
+        .map((s, idx) => `<li><span class="lp-peak-step-dot" aria-hidden="true">${idx + 1}</span><span>${escHtml(s)}</span></li>`)
+        .join('')}</ol>`
+    : '';
+
+  backdrop.innerHTML = `
+    <div class="lp-peak-card">
+      <div class="lp-peak-ring" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h3 id="lp-peak-title">${escHtml(title)}</h3>
+      ${summary ? `<p class="lp-peak-summary">${escHtml(summary)}</p>` : ''}
+      ${stepsHtml}
+      ${trustNote ? `<p class="lp-peak-trust">${escHtml(trustNote)}</p>` : ''}
+      <div class="lp-peak-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="lp-peak-primary">${escHtml(primaryLabel)}</button>
+        ${secondaryLabel ? `<button type="button" class="btn btn-secondary btn-sm" id="lp-peak-secondary">${escHtml(secondaryLabel)}</button>` : ''}
+      </div>
+    </div>`;
+
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    backdrop.remove();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  document.addEventListener('keydown', onKey);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+  backdrop.querySelector('#lp-peak-primary')?.addEventListener('click', () => {
+    close();
+    if (typeof onPrimary === 'function') onPrimary();
+  });
+  backdrop.querySelector('#lp-peak-secondary')?.addEventListener('click', () => {
+    close();
+    if (typeof onSecondary === 'function') onSecondary();
+  });
+  document.body.appendChild(backdrop);
+  backdrop.querySelector('#lp-peak-primary')?.focus();
+  return { close };
+}
+
 export const feedbackApi = {
   translateError,
   showToast,
@@ -490,8 +566,11 @@ export const feedbackApi = {
   skeletonHtml,
   createDraftGuard,
   initOfflineBanner,
+  pulseStatValue,
+  showPeakCompletion,
 };
 
 if (typeof window !== 'undefined') {
   window.__lpFeedback = feedbackApi;
+  window.__lpPeak = showPeakCompletion;
 }

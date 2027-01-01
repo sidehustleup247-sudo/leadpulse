@@ -122,8 +122,8 @@
               <span class="ws-dot sidebar-avatar-dot" id="sidebar-ws-dot"></span>
             </span>
             <span class="sidebar-account-copy">
-              <span class="sidebar-ws-name" id="sidebar-ws-label">Sign In</span>
-              <small class="sidebar-ws-switch" id="sidebar-ws-sub"><span>Switch workspace</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></small>
+              <span class="sidebar-ws-name" id="sidebar-ws-label">Sign in</span>
+              <small class="sidebar-ws-switch" id="sidebar-ws-sub"><span>Sign in to sync</span><svg class="hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></small>
             </span>
           </button>
 
@@ -161,10 +161,6 @@
             </button>
 
             <div class="topbar-home-actions" id="topbar-home-actions">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-home-find-leads">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <span>Find Leads</span>
-              </button>
               <button type="button" class="btn btn-primary btn-sm" id="btn-home-new-funnel">+ New Funnel</button>
             </div>
 
@@ -338,17 +334,17 @@
               <button type="button" class="home-glance-card" data-home-go="crm" data-home-crm-tab="pipeline">
                 <span class="home-glance-label">Open deals</span>
                 <strong class="home-glance-val" id="home-stat-deals">0</strong>
-                <span class="home-glance-hint" id="home-stat-deals-hint">Ready for pipeline</span>
+                <span class="home-glance-hint" id="home-stat-deals-hint">No open deals yet</span>
               </button>
               <button type="button" class="home-glance-card" data-home-go="inbox">
                 <span class="home-glance-label">Unread replies</span>
                 <strong class="home-glance-val" id="home-stat-unread">0</strong>
-                <span class="home-glance-hint" id="home-stat-unread-hint">In Inbox</span>
+                <span class="home-glance-hint" id="home-stat-unread-hint">All caught up</span>
               </button>
               <button type="button" class="home-glance-card" data-home-go="builder">
                 <span class="home-glance-label">Active funnels</span>
                 <strong class="home-glance-val" id="home-stat-funnels">0</strong>
-                <span class="home-glance-hint" id="home-stat-funnels-hint">Draft ready</span>
+                <span class="home-glance-hint" id="home-stat-funnels-hint">None published yet</span>
               </button>
             </div>
 
@@ -360,6 +356,11 @@
             </div>
           </div>
         </div>
+
+        <footer class="home-quiet-footer">
+          <span>Tip: Press <kbd class="cmdk-kbd">Ctrl K</kbd> anytime to jump straight to any tool.</span>
+          <span class="lp-tabular">All workspaces stay private and isolated.</span>
+        </footer>
       </section>
 
       <!-- KPI Summary (shown on Analytics only so Home & operational views stay calm) -->
@@ -475,7 +476,7 @@
                         <option value="short_text">Short Text</option>
                         <option value="long_text">Long Text</option>
                         <option value="email">Email</option>
-                        <option value="phone">Phone (E.164)</option>
+                        <option value="phone">Phone Number</option>
                         <option value="number">Number</option>
                         <option value="dropdown">Dropdown</option>
                         <option value="radio">Radio</option>
@@ -526,7 +527,7 @@
               <div class="builder-tab-pane hidden" data-builder-pane="webhooks">
                 <div class="row-2">
                   <div class="field">
-                    <label for="edit-webhook">HMAC Webhook URL (optional)</label>
+                    <label for="edit-webhook" title="Signed with HMAC-SHA256 for security">Webhook URL (optional)</label>
                     <input type="url" id="edit-webhook" placeholder="https://hooks.zapier.com/..." />
                   </div>
                   <div class="field">
@@ -771,32 +772,32 @@
         <div id="finder-map-root" class="lp-finder-map-slot" style="margin-bottom: 16px;"></div>
 
         <!-- Step 12 of 14: Waterfall Contact Enrichment & Verification -->
-        <div class="card" id="finder-enrichment-card" style="margin-bottom: 16px;">
-          <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="card lp-field-mb-lg" id="finder-enrichment-card">
+          <div class="lp-inline-between lp-field-mb-lg">
             <div>
-              <strong>Waterfall Enrichment &amp; Verification</strong>
-              <span class="muted" style="font-size:0.78rem;display:block;">Website crawler (respects <code>robots.txt</code>) → DNS MX check → optional Apollo / Hunter / Clearbit BYOK. Never overwrites manually edited fields.</span>
+              <strong>Contact Enrichment &amp; Verification</strong>
+              <span class="lp-note-block">Checks the business website (respects <code>robots.txt</code>) and email server records first, plus optional Apollo, Hunter, or Clearbit keys. Never overwrites your edits.</span>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-enrich-refresh">Refresh</button>
           </div>
-          <div id="enrich-providers-list" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
-          <div class="grid-2" style="gap:12px;margin-bottom:10px;">
-            <form id="enrich-provider-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
-              <select name="provider" style="width:auto;"><option value="website_crawler">Website Crawler</option><option value="dns_mx">DNS MX</option><option value="apollo">Apollo (BYOK)</option><option value="hunter">Hunter (BYOK)</option><option value="clearbit">Clearbit (BYOK)</option></select>
-              <input type="number" name="priority" value="30" min="1" max="100" style="width:72px;" title="Waterfall priority" />
+          <div id="enrich-providers-list" class="lp-inline-gap lp-field-mb-lg"></div>
+          <div class="lp-grid-2-gap">
+            <form id="enrich-provider-form" class="lp-inline-gap">
+              <select name="provider" style="width:auto;"><option value="website_crawler">Website Crawler</option><option value="dns_mx">Email Server Check</option><option value="apollo">Apollo (Your API Key)</option><option value="hunter">Hunter (Your API Key)</option><option value="clearbit">Clearbit (Your API Key)</option></select>
+              <input type="number" name="priority" value="30" min="1" max="100" style="width:72px;" title="Enrichment order (lower runs first)" />
               <input type="password" name="apiKey" placeholder="Optional API key" style="flex:1;min-width:130px;" />
-              <label style="font-size:0.76rem;"><input type="checkbox" name="enabled" checked /> On</label>
+              <label class="lp-note-text"><input type="checkbox" name="enabled" checked /> On</label>
               <button type="submit" class="btn btn-secondary btn-sm">Save Provider</button>
             </form>
-            <form id="enrich-run-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
+            <form id="enrich-run-form" class="lp-inline-gap">
               <select name="targetType" style="width:auto;"><option value="prospect">Prospect</option><option value="contact">Contact</option></select>
-              <input type="text" name="targetId" placeholder="Prospect or Contact UUID" required style="flex:1;min-width:160px;" />
+              <input type="text" name="targetId" placeholder="Prospect or Contact ID" required style="flex:1;min-width:160px;" />
               <button type="submit" class="btn btn-primary btn-sm">Run Enrichment</button>
             </form>
           </div>
-          <div style="overflow-x:auto;">
+          <div class="lp-table-card">
             <table class="data-table">
-              <thead><tr><th>Target</th><th>Verified Status</th><th>Source &amp; Confidence</th><th>Non-Destructive Merge</th></tr></thead>
+              <thead><tr><th>Target</th><th>Verified Status</th><th>Source &amp; Confidence</th><th>Preserved Edits</th></tr></thead>
               <tbody id="enrich-jobs-tbody"></tbody>
             </table>
           </div>
@@ -831,7 +832,7 @@
         <div class="page-header">
           <div>
             <h1>Leads CRM &amp; Pipeline</h1>
-            <p>Contacts (E.164 &amp; deduplicated), Smart Lists, Contact 360°, Multi-Pipeline Kanban, Companies, Rule-Based Scoring &amp; CSV Import.</p>
+            <p>Deduplicated contacts, Smart Lists, full contact timeline, drag-and-drop deal pipelines, companies, lead scoring &amp; CSV import.</p>
           </div>
           <div class="row-inline">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-crm-duplicates">Duplicates</button>
@@ -860,7 +861,7 @@
           <div id="crm-pane-contacts" class="crm-subpane">
             <div class="card" style="margin-bottom: 16px;">
               <div class="row-inline">
-                <input type="text" id="crm-search" placeholder="Search name, email, E.164 phone, category, or notes..." style="flex: 2; min-width: 220px;" />
+                <input type="text" id="crm-search" placeholder="Search name, email, phone, category, or notes..." style="flex: 2; min-width: 220px;" />
                 <select id="crm-segment-filter" style="flex: 1; min-width: 170px;">
                   <option value="">All Contacts (Smart Lists)</option>
                 </select>
@@ -999,7 +1000,7 @@
         <div class="page-header">
           <div>
             <h1>Websites &amp; Blog Builder</h1>
-            <p>Structured JSON AST pages with Global Brand Board inheritance, immutable version rollback, Blog CMS, SEO, 301 redirects &amp; separate-origin custom domains.</p>
+            <p>Visual drag-and-drop pages with shared brand styles, version rollback, Blog CMS, SEO, redirects &amp; custom domains.</p>
           </div>
           <div class="row-inline">
             <span class="pill pill-amber" id="sites-isolation-badge">Separate-Origin Ready</span>
@@ -1008,7 +1009,7 @@
         </div>
 
         <div id="sites-auth-hint" class="status-banner warn hidden">
-          Sign in via the top-right account button to create websites, edit visual JSON AST pages, publish immutable versions, manage blog posts, redirects &amp; custom domains.
+          Sign in to create websites, edit visual pages, publish versioned releases, and manage blog posts, redirects &amp; custom domains.
         </div>
 
         <div id="sites-workspace-body">
@@ -1030,7 +1031,7 @@
               </div>
             </div>
             <div class="sites-subtabs" style="margin-top:12px;">
-              <button type="button" class="sites-subtab active" data-subtab="editor">Visual AST Editor</button>
+              <button type="button" class="sites-subtab active" data-subtab="editor">Visual Page Editor</button>
               <button type="button" class="sites-subtab" data-subtab="brand">Global Brand Board</button>
               <button type="button" class="sites-subtab" data-subtab="blog">Blog / CMS</button>
               <button type="button" class="sites-subtab" data-subtab="seo">SEO, Redirects &amp; Domains</button>
@@ -1066,7 +1067,7 @@
             <div class="ast-workspace">
               <!-- Left: 15-Block Palette + Outline Tree -->
               <div class="card ast-sidebar">
-                <div class="muted" style="font-weight:700;font-size:0.78rem;margin-bottom:6px;text-transform:uppercase;">Add Block (JSON AST)</div>
+                <div class="muted" style="font-weight:700;font-size:0.78rem;margin-bottom:6px;text-transform:uppercase;" title="Structured JSON AST blocks">Add Block</div>
                 <div id="ast-block-palette" class="ast-block-palette"></div>
                 <div class="muted" style="font-weight:700;font-size:0.78rem;margin:14px 0 6px;text-transform:uppercase;">Page Outline</div>
                 <div id="ast-node-list" class="ast-node-list"></div>
@@ -1213,35 +1214,35 @@
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-webinars-refresh">Refresh</button>
         </div>
-        <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+        <div class="lp-grid-2-gap">
           <form id="webinar-create-form" class="card">
-            <strong style="display:block;margin-bottom:8px;">Create Webinar</strong>
-            <input type="text" name="title" placeholder="Webinar title" required style="margin-bottom:6px;" />
-            <div class="row-2" style="margin-bottom:6px;">
+            <strong class="lp-panel-title">Create Webinar</strong>
+            <input type="text" name="title" placeholder="Webinar title" required class="lp-field-mb" />
+            <div class="row-2 lp-field-mb">
               <select name="mode"><option value="live">Live</option><option value="evergreen">Evergreen</option></select>
               <select name="roomProvider"><option value="embed">YouTube / Vimeo Embed</option><option value="livekit">LiveKit</option><option value="daily">Daily.co</option><option value="mux_live">Mux Live</option></select>
             </div>
-            <input type="url" name="embedUrl" placeholder="YouTube/Vimeo embed https:// URL (fallback)" style="margin-bottom:6px;" />
-            <input type="datetime-local" name="scheduledAt" style="margin-bottom:6px;" />
-            <input type="text" name="hostName" placeholder="Host name" style="margin-bottom:8px;" />
+            <input type="url" name="embedUrl" placeholder="YouTube/Vimeo embed https:// URL (fallback)" class="lp-field-mb" />
+            <input type="datetime-local" name="scheduledAt" class="lp-field-mb" />
+            <input type="text" name="hostName" placeholder="Host name" class="lp-field-mb-lg" />
             <button type="submit" class="btn btn-primary btn-sm">Create Webinar</button>
           </form>
           <form id="webinar-offer-form" class="card">
-            <strong style="display:block;margin-bottom:8px;">Add Timed Clickable Offer</strong>
-            <select name="webinarId" id="webinar-offer-select" style="margin-bottom:6px;"><option value="">Create a webinar first</option></select>
-            <input type="text" name="title" placeholder="Offer title" required style="margin-bottom:6px;" />
-            <div class="row-2" style="margin-bottom:6px;">
+            <strong class="lp-panel-title">Add Timed Clickable Offer</strong>
+            <select name="webinarId" id="webinar-offer-select" class="lp-field-mb"><option value="">Create a webinar first</option></select>
+            <input type="text" name="title" placeholder="Offer title" required class="lp-field-mb" />
+            <div class="row-2 lp-field-mb">
               <input type="text" name="ctaLabel" value="Claim Offer" />
               <input type="url" name="ctaUrl" placeholder="https://checkout..." required />
             </div>
-            <div class="row-2" style="margin-bottom:8px;">
+            <div class="row-2 lp-field-mb-lg">
               <input type="number" name="showAtSeconds" value="60" min="0" placeholder="Show at (sec)" />
               <input type="number" name="durationSeconds" value="300" min="10" placeholder="Duration (sec)" />
             </div>
             <button type="submit" class="btn btn-secondary btn-sm">Add Offer</button>
           </form>
         </div>
-        <div class="card" style="overflow-x:auto;">
+        <div class="card lp-table-card">
           <table class="data-table"><thead><tr><th>Webinar</th><th>Room Status</th><th>Links</th></tr></thead><tbody id="webinars-tbody"></tbody></table>
         </div>
       </section>
@@ -1255,22 +1256,22 @@
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-helpdesk-refresh">Refresh</button>
         </div>
-        <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+        <div class="lp-grid-2-gap">
           <form id="ticket-create-form" class="card">
-            <strong style="display:block;margin-bottom:8px;">New Support Ticket</strong>
-            <input type="text" name="subject" placeholder="Issue summary" required style="margin-bottom:6px;" />
-            <select name="priority" style="margin-bottom:8px;"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+            <strong class="lp-panel-title">New Support Ticket</strong>
+            <input type="text" name="subject" placeholder="Issue summary" required class="lp-field-mb" />
+            <select name="priority" class="lp-field-mb-lg"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
             <button type="submit" class="btn btn-primary btn-sm">Create Ticket</button>
           </form>
           <form id="ticket-from-conv-form" class="card">
-            <strong style="display:block;margin-bottom:8px;">Convert Inbox Thread → Ticket</strong>
-            <input type="text" name="conversationId" placeholder="Inbox Conversation UUID" required style="margin-bottom:6px;" />
-            <select name="priority" style="margin-bottom:8px;"><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select>
+            <strong class="lp-panel-title">Convert Inbox Thread → Ticket</strong>
+            <input type="text" name="conversationId" placeholder="Inbox Conversation ID" required class="lp-field-mb" />
+            <select name="priority" class="lp-field-mb-lg"><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select>
             <button type="submit" class="btn btn-secondary btn-sm">Convert to Ticket</button>
           </form>
         </div>
-        <div class="card" style="overflow-x:auto;">
-          <table class="data-table"><thead><tr><th>Ticket</th><th>Priority</th><th>SLA</th><th>Status</th><th>Actions</th></tr></thead><tbody id="helpdesk-tickets-tbody"></tbody></table>
+        <div class="card lp-table-card">
+          <table class="data-table"><thead><tr><th>Ticket</th><th>Priority</th><th>Response Target</th><th>Status</th><th>Actions</th></tr></thead><tbody id="helpdesk-tickets-tbody"></tbody></table>
         </div>
       </section>
 
@@ -1286,26 +1287,26 @@
             <button type="button" class="btn btn-primary btn-sm" id="btn-kb-refresh">Refresh</button>
           </div>
         </div>
-        <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+        <div class="lp-grid-2-gap">
           <form id="kb-collection-form" class="card">
-            <strong style="display:block;margin-bottom:8px;">Add Category</strong>
-            <div class="row-inline" style="gap:6px;">
+            <strong class="lp-panel-title">Add Category</strong>
+            <div class="lp-inline-gap">
               <input type="text" name="name" placeholder="e.g. Getting Started" required style="flex:1;" />
               <button type="submit" class="btn btn-secondary btn-sm">Add</button>
             </div>
           </form>
           <form id="kb-article-form" class="card">
-            <strong style="display:block;margin-bottom:8px;">New Article (Auto-indexes to AI Bot on Publish)</strong>
-            <input type="text" name="title" placeholder="Article title" required style="margin-bottom:6px;" />
-            <div class="row-2" style="margin-bottom:6px;">
+            <strong class="lp-panel-title">New Article (Indexes into AI Assistant on Publish)</strong>
+            <input type="text" name="title" placeholder="Article title" required class="lp-field-mb" />
+            <div class="row-2 lp-field-mb">
               <select name="collectionId" id="kb-article-col-select"><option value="">No Category</option></select>
               <select name="status"><option value="published">Published</option><option value="draft">Draft</option></select>
             </div>
-            <textarea name="bodyMarkdown" rows="3" placeholder="Write Markdown guide..." required style="margin-bottom:8px;"></textarea>
+            <textarea name="bodyMarkdown" rows="3" placeholder="Write helpful guide text (Markdown supported)..." required class="lp-field-mb-lg"></textarea>
             <button type="submit" class="btn btn-primary btn-sm">Save Article</button>
           </form>
         </div>
-        <div class="card" style="overflow-x:auto;">
+        <div class="card lp-table-card">
           <table class="data-table"><thead><tr><th>Article</th><th>Status</th><th>Helpful Rating</th><th>Link</th></tr></thead><tbody id="kb-articles-tbody"></tbody></table>
         </div>
       </section>
@@ -1327,7 +1328,7 @@
         <div id="store-auth-hint" class="status-banner warn hidden">Sign in to manage products, variants, shipping zones, orders, and fulfillments.</div>
 
         <div id="store-workspace-body" class="hidden">
-          <div class="row-inline" style="gap:6px;margin-bottom:14px;">
+          <div class="lp-subtabs-row">
             <button type="button" class="btn btn-secondary btn-sm store-subtab active" data-subtab="catalog">Products &amp; Collections</button>
             <button type="button" class="btn btn-secondary btn-sm store-subtab" data-subtab="orders">Orders &amp; Fulfillment</button>
             <button type="button" class="btn btn-secondary btn-sm store-subtab" data-subtab="shipping">Shipping Zones</button>
@@ -1335,26 +1336,26 @@
           </div>
 
           <div id="store-pane-catalog" class="store-subpane">
-            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+            <div class="lp-grid-2-gap">
               <form id="store-item-form" class="card">
-                <strong style="display:block;margin-bottom:8px;">Add Product</strong>
-                <input type="text" name="title" placeholder="Product title" required style="margin-bottom:6px;" />
-                <div class="row-2" style="margin-bottom:6px;">
+                <strong class="lp-panel-title">Add Product</strong>
+                <input type="text" name="title" placeholder="Product title" required class="lp-field-mb" />
+                <div class="row-2 lp-field-mb">
                   <input type="text" name="sku" placeholder="SKU (optional)" />
                   <select name="itemType"><option value="physical">Physical</option><option value="digital">Digital</option></select>
                 </div>
-                <div class="row-2" style="margin-bottom:6px;">
+                <div class="row-2 lp-field-mb">
                   <input type="number" name="priceDollars" step="0.01" min="0" value="49.00" placeholder="Price" required />
                   <select name="currency"><option value="USD">USD</option><option value="INR">INR</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select>
                 </div>
-                <div class="row-2" style="margin-bottom:6px;">
+                <div class="row-2 lp-field-mb">
                   <input type="number" name="stockQty" min="0" value="10" placeholder="Stock qty" />
                   <input type="number" name="weightGrams" min="0" value="250" placeholder="Weight (g)" />
                 </div>
-                <select name="collectionId" id="store-item-collection-select" style="margin-bottom:6px;"><option value="">No Collection</option></select>
-                <input type="url" name="imageUrl" placeholder="Image https:// URL (optional)" style="margin-bottom:6px;" />
-                <textarea name="description" rows="2" placeholder="Description" style="margin-bottom:6px;"></textarea>
-                <div class="row-inline" style="gap:10px;font-size:0.78rem;margin-bottom:8px;">
+                <select name="collectionId" id="store-item-collection-select" class="lp-field-mb"><option value="">No Collection</option></select>
+                <input type="url" name="imageUrl" placeholder="Image https:// URL (optional)" class="lp-field-mb" />
+                <textarea name="description" rows="2" placeholder="Description" class="lp-field-mb"></textarea>
+                <div class="lp-check-row">
                   <label><input type="checkbox" name="taxable" checked /> Taxable</label>
                   <label><input type="checkbox" name="requiresShipping" checked /> Requires shipping</label>
                   <label><input type="checkbox" name="trackInventory" checked /> Track stock</label>
@@ -1362,10 +1363,10 @@
                 <button type="submit" class="btn btn-primary btn-sm">Add Product</button>
               </form>
 
-              <div style="display:grid;gap:14px;">
+              <div class="lp-section-stack">
                 <form id="store-collection-form" class="card">
-                  <strong style="display:block;margin-bottom:8px;">Collections</strong>
-                  <div class="row-inline" style="gap:6px;margin-bottom:8px;">
+                  <strong class="lp-panel-title">Collections</strong>
+                  <div class="lp-inline-gap lp-field-mb-lg">
                     <input type="text" name="name" placeholder="Collection name" required style="flex:1;" />
                     <button type="submit" class="btn btn-secondary btn-sm">Add</button>
                   </div>
@@ -1373,13 +1374,13 @@
                 </form>
 
                 <form id="store-variant-form" class="card">
-                  <strong style="display:block;margin-bottom:8px;">Add Product Variant</strong>
-                  <select name="storeItemId" id="store-variant-item-select" style="margin-bottom:6px;"><option value="">Create a product first</option></select>
-                  <div class="row-2" style="margin-bottom:6px;">
+                  <strong class="lp-panel-title">Add Product Variant</strong>
+                  <select name="storeItemId" id="store-variant-item-select" class="lp-field-mb"><option value="">Create a product first</option></select>
+                  <div class="row-2 lp-field-mb">
                     <input type="text" name="title" placeholder="Variant (e.g. Black / L)" required />
                     <input type="text" name="sku" placeholder="Variant SKU" />
                   </div>
-                  <div class="row-2" style="margin-bottom:8px;">
+                  <div class="row-2 lp-field-mb-lg">
                     <input type="number" name="priceDollars" step="0.01" min="0" placeholder="Price override ($)" />
                     <input type="number" name="stockQty" min="0" value="5" placeholder="Stock qty" />
                   </div>
@@ -1388,8 +1389,8 @@
               </div>
             </div>
 
-            <div class="card" style="overflow-x:auto;">
-              <strong style="display:block;margin-bottom:8px;">Product Catalog</strong>
+            <div class="card lp-table-card">
+              <strong class="lp-panel-title">Product Catalog</strong>
               <table class="data-table">
                 <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Weight</th></tr></thead>
                 <tbody id="store-items-tbody"></tbody>
@@ -1398,8 +1399,8 @@
           </div>
 
           <div id="store-pane-orders" class="store-subpane hidden">
-            <div class="card" style="overflow-x:auto;">
-              <strong style="display:block;margin-bottom:8px;">Store Orders &amp; Fulfillments</strong>
+            <div class="card lp-table-card">
+              <strong class="lp-panel-title">Store Orders &amp; Fulfillments</strong>
               <table class="data-table">
                 <thead><tr><th>Order</th><th>Total</th><th>Status</th><th>Fulfillment</th><th>Actions</th></tr></thead>
                 <tbody id="store-orders-tbody"></tbody>
@@ -1408,42 +1409,42 @@
           </div>
 
           <div id="store-pane-shipping" class="store-subpane hidden">
-            <div class="grid-2" style="gap:14px;">
-              <div style="display:grid;gap:14px;">
+            <div class="lp-grid-2-gap-flush">
+              <div class="lp-section-stack">
                 <form id="store-zone-form" class="card">
-                  <strong style="display:block;margin-bottom:8px;">Create Shipping Zone</strong>
-                  <input type="text" name="name" placeholder="Zone name (e.g. North America)" required style="margin-bottom:6px;" />
-                  <input type="text" name="countries" value="US,CA" placeholder="Country codes (e.g. US,CA or *)" style="margin-bottom:6px;" />
-                  <label style="display:block;font-size:0.78rem;margin-bottom:8px;"><input type="checkbox" name="isDefault" checked /> Default fallback zone</label>
+                  <strong class="lp-panel-title">Create Shipping Zone</strong>
+                  <input type="text" name="name" placeholder="Zone name (e.g. North America)" required class="lp-field-mb" />
+                  <input type="text" name="countries" value="US,CA" placeholder="Country codes (e.g. US,CA or *)" class="lp-field-mb" />
+                  <label class="lp-note-text lp-field-mb-lg" style="display:block;"><input type="checkbox" name="isDefault" checked /> Default fallback zone</label>
                   <button type="submit" class="btn btn-primary btn-sm">Create Zone</button>
                 </form>
 
                 <form id="store-rate-form" class="card">
-                  <strong style="display:block;margin-bottom:8px;">Add Shipping Rate</strong>
-                  <select name="zoneId" id="store-rate-zone-select" style="margin-bottom:6px;"><option value="">Create a zone first</option></select>
-                  <div class="row-2" style="margin-bottom:6px;">
+                  <strong class="lp-panel-title">Add Shipping Rate</strong>
+                  <select name="zoneId" id="store-rate-zone-select" class="lp-field-mb"><option value="">Create a zone first</option></select>
+                  <div class="row-2 lp-field-mb">
                     <input type="text" name="name" placeholder="Rate name (e.g. Standard)" required />
                     <select name="rateType"><option value="flat">Flat Rate</option><option value="free_over">Free Over Threshold</option><option value="weight_based">Weight Based</option></select>
                   </div>
-                  <div class="row-2" style="margin-bottom:6px;">
+                  <div class="row-2 lp-field-mb">
                     <input type="number" name="flatDollars" step="0.01" min="0" value="8.00" placeholder="Base / Flat ($)" />
                     <input type="number" name="freeOverDollars" step="0.01" min="0" placeholder="Free over ($)" />
                   </div>
-                  <input type="number" name="perKgDollars" step="0.01" min="0" value="0" placeholder="Per-kg rate for weight_based ($)" style="margin-bottom:8px;" />
+                  <input type="number" name="perKgDollars" step="0.01" min="0" value="0" placeholder="Per-kg rate for weight-based shipping ($)" class="lp-field-mb-lg" />
                   <button type="submit" class="btn btn-secondary btn-sm">Add Rate</button>
                 </form>
               </div>
 
               <div class="card">
-                <strong style="display:block;margin-bottom:8px;">Configured Zones &amp; Rates</strong>
+                <strong class="lp-panel-title">Configured Zones &amp; Rates</strong>
                 <div id="store-zones-list"></div>
               </div>
             </div>
           </div>
 
           <div id="store-pane-carts" class="store-subpane hidden">
-            <div class="card" style="overflow-x:auto;">
-              <strong style="display:block;margin-bottom:8px;">Open &amp; Abandoned Carts</strong>
+            <div class="card lp-table-card">
+              <strong class="lp-panel-title">Open &amp; Abandoned Carts</strong>
               <table class="data-table">
                 <thead><tr><th>Customer</th><th>Status</th><th>Coupon</th><th>Last Activity</th></tr></thead>
                 <tbody id="store-carts-tbody"></tbody>
@@ -1471,44 +1472,44 @@
         <div id="aff-auth-hint" class="status-banner warn hidden">Sign in to manage affiliate programs, approve partners, review commissions, and export payouts.</div>
 
         <div id="aff-workspace-body" class="hidden">
-          <div class="grid-2" style="gap:14px;margin-bottom:16px;">
+          <div class="lp-grid-2-gap">
             <form id="aff-program-form" class="card">
-              <strong style="display:block;margin-bottom:8px;">Create Affiliate Program</strong>
-              <input type="text" name="name" placeholder="Program Name (e.g. Growth Partners)" required style="margin-bottom:6px;" />
-              <div class="row-2" style="margin-bottom:6px;">
+              <strong class="lp-panel-title">Create Affiliate Program</strong>
+              <input type="text" name="name" placeholder="Program Name (e.g. Growth Partners)" required class="lp-field-mb" />
+              <div class="row-2 lp-field-mb">
                 <select name="commissionType"><option value="percent">Percent (%)</option><option value="fixed">Fixed ($)</option></select>
                 <input type="number" name="commissionVal" value="20" min="0" step="0.5" placeholder="20% or $20" />
               </div>
-              <div class="row-2" style="margin-bottom:6px;">
+              <div class="row-2 lp-field-mb">
                 <input type="number" name="tier2Pct" value="5" min="0" step="0.5" placeholder="Tier 2 override (%)" />
                 <input type="number" name="cookieWindowDays" value="30" min="1" max="365" placeholder="Cookie days" />
               </div>
-              <div class="row-2" style="margin-bottom:6px;">
+              <div class="row-2 lp-field-mb">
                 <select name="attributionModel"><option value="last_touch">Last-Touch</option><option value="first_touch">First-Touch</option></select>
                 <input type="number" name="thresholdDollars" value="50" min="0" placeholder="Min payout ($)" />
               </div>
-              <div class="row-inline" style="gap:12px;font-size:0.78rem;margin-bottom:8px;">
+              <div class="lp-check-row">
                 <label><input type="checkbox" name="recurringEnabled" checked /> Recurring commissions</label>
                 <label><input type="checkbox" name="autoApprove" /> Auto-approve signups &amp; payouts</label>
               </div>
               <button type="submit" class="btn btn-primary btn-sm">Create Program</button>
             </form>
             <div class="card">
-              <strong style="display:block;margin-bottom:8px;">Active Programs &amp; Portal Links</strong>
+              <strong class="lp-panel-title">Active Programs &amp; Portal Links</strong>
               <div id="aff-programs-list"></div>
             </div>
           </div>
 
-          <div class="grid-2" style="gap:14px;">
-            <div class="card" style="overflow-x:auto;">
-              <strong style="display:block;margin-bottom:8px;">Partners &amp; Approval Queue</strong>
+          <div class="lp-grid-2-gap-flush">
+            <div class="card lp-table-card">
+              <strong class="lp-panel-title">Partners &amp; Approval Queue</strong>
               <table class="data-table">
                 <thead><tr><th>Partner</th><th>Code</th><th>Status</th><th>Method</th><th>Action</th></tr></thead>
                 <tbody id="aff-partners-tbody"></tbody>
               </table>
             </div>
-            <div class="card" style="overflow-x:auto;">
-              <strong style="display:block;margin-bottom:8px;">Commissions Ledger (Auto-Clawback on Refund)</strong>
+            <div class="card lp-table-card">
+              <strong class="lp-panel-title">Commissions Ledger (Auto-Clawback on Refund)</strong>
               <table class="data-table">
                 <thead><tr><th></th><th>Order / Tier</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody id="aff-commissions-tbody"></tbody>
@@ -1523,7 +1524,7 @@
         <div class="page-header">
           <div>
             <h1>Social Media Planner &amp; Scheduler</h1>
-            <p>Month/Week/List calendar with drag-to-reschedule, live per-platform previews, client approval links, CSV bulk import, recurring queues &amp; BullMQ delayed publishing.</p>
+            <p>Month/Week/List calendar with drag-to-reschedule, live per-platform previews, client approval links, CSV bulk import, recurring queues &amp; automatic scheduled publishing.</p>
           </div>
           <div class="row-inline" style="gap:6px;">
             <button type="button" class="btn btn-secondary btn-sm sp-cal-mode active" data-mode="month">Month</button>
@@ -1538,12 +1539,12 @@
         <div id="sp-workspace-body" class="hidden">
           <div id="sp-approval-link-out" class="status-banner ok hidden" style="margin-bottom:12px;word-break:break-all;"></div>
 
-          <div class="grid-2" style="gap:14px;margin-bottom:16px;">
+          <div class="lp-grid-2-gap">
             <form id="sp-post-form" class="card">
-              <strong style="display:block;margin-bottom:8px;">Compose Post</strong>
-              <textarea id="sp-caption-input" name="caption" rows="3" placeholder="Write your main post caption..." required style="margin-bottom:8px;"></textarea>
-              <input type="text" id="sp-x-override" name="xOverride" placeholder="Optional X (280-char) caption override..." style="margin-bottom:8px;" />
-              <div class="row-inline" style="gap:10px;flex-wrap:wrap;font-size:0.78rem;margin-bottom:8px;">
+              <strong class="lp-panel-title">Compose Post</strong>
+              <textarea id="sp-caption-input" name="caption" rows="3" placeholder="Write your main post caption..." required class="lp-field-mb-lg"></textarea>
+              <input type="text" id="sp-x-override" name="xOverride" placeholder="Optional X (280-char) caption override..." class="lp-field-mb-lg" />
+              <div class="lp-check-row">
                 <label><input type="checkbox" name="spPlatform" value="instagram" checked /> Instagram</label>
                 <label><input type="checkbox" name="spPlatform" value="facebook" checked /> Facebook</label>
                 <label><input type="checkbox" name="spPlatform" value="linkedin" checked /> LinkedIn</label>
@@ -1551,13 +1552,13 @@
                 <label><input type="checkbox" name="spPlatform" value="youtube" /> YouTube</label>
                 <label><input type="checkbox" name="spPlatform" value="tiktok" /> TikTok</label>
               </div>
-              <div id="sp-media-picker" style="margin-bottom:8px;"></div>
-              <div class="row-inline" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <div id="sp-media-picker" class="lp-field-mb-lg"></div>
+              <div class="lp-inline-gap lp-field-mb-lg">
                 <input type="date" name="scheduledDate" style="width:auto;" />
                 <input type="time" name="scheduledTime" value="09:00" style="width:auto;" />
                 <input type="text" name="timezone" value="UTC" placeholder="IANA tz" style="width:130px;" />
               </div>
-              <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+              <div class="lp-inline-gap">
                 <button type="submit" class="btn btn-secondary btn-sm" data-sp-status="draft">Save Draft</button>
                 <button type="submit" class="btn btn-secondary btn-sm" data-sp-status="needs_approval">Save for Approval</button>
                 <button type="submit" class="btn btn-primary btn-sm" data-sp-status="scheduled">Schedule Post</button>
@@ -1565,29 +1566,29 @@
             </form>
 
             <div class="card">
-              <strong style="display:block;margin-bottom:8px;">Live Per-Platform Previews</strong>
-              <div id="sp-previews" style="display:grid;gap:8px;"></div>
+              <strong class="lp-panel-title">Live Per-Platform Previews</strong>
+              <div id="sp-previews" class="lp-section-stack"></div>
             </div>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
-            <div class="row-inline" style="justify-content:space-between;margin-bottom:10px;">
+          <div class="card lp-field-mb-lg">
+            <div class="lp-inline-between lp-field-mb-lg">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-sp-prev">&larr; Prev</button>
               <strong id="sp-cal-label">Content Calendar</strong>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-sp-next">Next &rarr;</button>
             </div>
-            <div id="sp-calendar-mount" style="overflow-x:auto;"></div>
+            <div id="sp-calendar-mount" class="lp-table-card"></div>
           </div>
 
-          <div class="grid-2" style="gap:14px;">
+          <div class="lp-grid-2-gap-flush">
             <div class="card">
-              <strong style="display:block;margin-bottom:8px;">Connected Accounts (Encrypted OAuth Tokens)</strong>
-              <form id="sp-account-form" style="margin-bottom:8px;">
-                <div class="row-2" style="margin-bottom:6px;">
+              <strong class="lp-panel-title">Connected Accounts (Encrypted Access Tokens)</strong>
+              <form id="sp-account-form" class="lp-field-mb-lg">
+                <div class="row-2 lp-field-mb">
                   <select name="platform"><option value="facebook">Facebook Page</option><option value="instagram">Instagram Business</option><option value="linkedin">LinkedIn</option><option value="x">X (Twitter)</option><option value="youtube">YouTube (stub)</option><option value="tiktok">TikTok (stub)</option></select>
                   <input type="text" name="accountName" placeholder="Account label" required />
                 </div>
-                <div class="row-2" style="margin-bottom:6px;">
+                <div class="row-2 lp-field-mb">
                   <input type="text" name="externalAccountId" placeholder="Page/IG/URN ID" required />
                   <input type="password" name="accessToken" autocomplete="off" placeholder="OAuth Access Token (encrypted)" />
                 </div>
@@ -1596,15 +1597,15 @@
               <div id="sp-accounts-list"></div>
             </div>
 
-            <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="lp-section-stack">
               <form id="sp-csv-form" class="card">
-                <strong style="display:block;margin-bottom:6px;">Bulk CSV Post Import</strong>
-                <textarea name="csvText" rows="3" placeholder="caption,platforms,scheduled_date,scheduled_time,timezone&#10;Hello LinkedIn!,linkedin|x,2027-02-01,09:30,America/New_York" required style="margin-bottom:6px;font-family:monospace;font-size:0.74rem;"></textarea>
+                <strong class="lp-panel-title">Bulk CSV Post Import</strong>
+                <textarea name="csvText" rows="3" placeholder="caption,platforms,scheduled_date,scheduled_time,timezone&#10;Hello LinkedIn!,linkedin|x,2027-02-01,09:30,America/New_York" required class="lp-field-mb lp-code-meta"></textarea>
                 <button type="submit" class="btn btn-secondary btn-sm">Import CSV Drafts</button>
               </form>
               <div class="card">
-                <strong style="display:block;margin-bottom:6px;">Recurring Category Queues</strong>
-                <form id="sp-queue-form" class="row-inline" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong class="lp-panel-title">Recurring Category Queues</strong>
+                <form id="sp-queue-form" class="lp-inline-gap lp-field-mb-lg">
                   <input type="text" name="name" placeholder="Tips Queue" required style="flex:1;min-width:110px;" />
                   <input type="text" name="category" placeholder="Category" style="width:95px;" />
                   <input type="time" name="time" value="09:00" style="width:95px;" />
@@ -1867,18 +1868,18 @@
           <!-- Suppressions & Dev Sink Pane -->
           <!-- Step 12 of 14: Multi-Inbox Cold-Email Rotation & Health Monitor -->
           <div id="email-pane-rotation" class="email-subpane hidden">
-            <div class="card" style="margin-bottom:14px;">
-              <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div class="card lp-field-mb-lg">
+              <div class="lp-inline-between lp-field-mb-lg">
                 <div>
                   <strong>Connect Sending Mailbox / Subdomain</strong>
-                  <span class="muted" style="font-size:0.78rem;display:block;">Round-robin daily caps, bounce/complaint auto-pause circuit breaker, SPF/DKIM/DMARC/MX checks &amp; honest warmup stage (never fakes deliverability scores).</span>
+                  <span class="lp-note-block">Rotates daily sending caps automatically, pauses on bounce or complaint spikes, checks SPF/DKIM/DMARC/MX records, and tracks real warmup stage.</span>
                 </div>
-                <div class="row-inline" style="gap:6px;">
+                <div class="lp-inline-gap">
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-cold-next-route">Preview Next Rotation Pick</button>
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-cold-refresh">Refresh</button>
                 </div>
               </div>
-              <form id="cold-mailbox-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
+              <form id="cold-mailbox-form" class="lp-inline-gap">
                 <input type="email" name="emailAddress" placeholder="alex@mail.yourbrand.com" required style="flex:1;min-width:190px;" />
                 <input type="text" name="displayName" placeholder="Sender name" style="width:130px;" />
                 <select name="provider" style="width:auto;"><option value="smtp">SMTP/IMAP</option><option value="resend">Resend API</option><option value="postmark">Postmark API</option><option value="api">API</option></select>
@@ -2049,16 +2050,16 @@
         <div class="page-header">
           <div>
             <h1>AI Conversation Agent</h1>
-            <p>24/7 grounded RAG assistant across Web Chat, SMS, Email, WhatsApp, and IG/FB DMs with safe calendar booking, escalation guardrails, BYOK keys, and full cost audit.</p>
+            <p>24/7 assistant grounded in your business docs across Web Chat, SMS, Email, WhatsApp, and IG/FB DMs with safe calendar booking, human escalation, optional custom API keys &amp; spend tracking.</p>
           </div>
-          <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
+          <div class="lp-inline-gap">
             <span id="ai-provider-badges"></span>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-refresh">Refresh</button>
           </div>
         </div>
 
         <div id="ai-auth-hint" class="status-banner warn hidden">
-          Sign in to configure your AI Conversation Agent, knowledge base, BYOK keys, and audit logs.
+          Sign in to configure your AI Conversation Agent, knowledge base, custom API keys, and audit logs.
         </div>
 
         <div id="ai-workspace-body" class="hidden">
@@ -2069,9 +2070,9 @@
             <div class="stat-card"><span class="stat-label">Escalated</span><strong class="stat-value" id="ai-stat-escalated">0</strong></div>
           </div>
 
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card lp-field-mb-lg">
             <h2 style="margin:0 0 10px;font-size:1rem;">Agent Configuration &amp; Guardrails</h2>
-            <div id="ai-provider-key-note" class="status-banner warn" style="margin-bottom:12px;">Select a provider to check server key / BYOK status.</div>
+            <div id="ai-provider-key-note" class="status-banner warn lp-field-mb-lg">Select a provider to check whether a key is ready.</div>
             <form id="ai-agent-form">
               <div class="row-2" style="margin-bottom:10px;">
                 <div>
@@ -2170,9 +2171,9 @@
                 </div>
               </div>
               <div class="question-editor-box" style="margin-bottom:12px;">
-                <div class="row-inline" style="justify-content:space-between;margin-bottom:4px;">
-                  <strong style="font-size:0.84rem;">Encrypted BYOK API Key (optional)</strong>
-                  <span class="pill pill-slate" id="ai-byok-badge">No BYOK key stored</span>
+                <div class="lp-inline-between lp-field-mb">
+                  <strong style="font-size:0.84rem;" title="Bring Your Own Key — encrypted with AES-256-GCM">Your Own API Key (optional)</strong>
+                  <span class="pill pill-slate" id="ai-byok-badge">No custom key saved</span>
                 </div>
                 <div class="row-inline" style="gap:8px;flex-wrap:wrap;">
                   <input type="password" name="apiKey" autocomplete="off" placeholder="Paste OpenAI / Gemini / Anthropic key (AES-256-GCM encrypted; never sent back)" style="flex:1;min-width:240px;" />
@@ -2929,17 +2930,17 @@
 
           <!-- Step 12 of 14: Single-Line Power Dialer -->
           <div id="call-pane-dialer" class="call-subpane hidden">
-            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+            <div class="lp-grid-2-gap">
               <form id="dialer-create-form" class="question-editor-box">
-                <strong style="display:block;margin-bottom:8px;">Create Power Dialer Queue</strong>
-                <input type="text" name="name" placeholder="Session name (e.g. Morning Outbound)" required style="margin-bottom:6px;" />
-                <textarea name="manualPhones" rows="3" placeholder="Optional manual entries: Name, +15551234567, America/New_York (leave empty to pull prospects)" style="margin-bottom:6px;"></textarea>
-                <textarea name="scriptText" rows="2" placeholder="Call script shown before each dial" style="margin-bottom:6px;"></textarea>
-                <div class="row-2" style="margin-bottom:6px;">
+                <strong class="lp-panel-title">Create Power Dialer Queue</strong>
+                <input type="text" name="name" placeholder="Session name (e.g. Morning Outbound)" required class="lp-field-mb" />
+                <textarea name="manualPhones" rows="3" placeholder="Optional manual entries: Name, +15551234567, America/New_York (leave empty to pull prospects)" class="lp-field-mb"></textarea>
+                <textarea name="scriptText" rows="2" placeholder="Call script shown before each dial" class="lp-field-mb"></textarea>
+                <div class="row-2 lp-field-mb">
                   <input type="time" name="quietHoursStart" value="08:00" title="Allowed start (local)" />
                   <input type="time" name="quietHoursEnd" value="21:00" title="Allowed end (local)" />
                 </div>
-                <div class="row-inline" style="gap:10px;font-size:0.76rem;margin-bottom:8px;flex-wrap:wrap;">
+                <div class="lp-check-row">
                   <label><input type="checkbox" name="localPresenceEnabled" checked /> Local-presence (own pool only)</label>
                   <label><input type="checkbox" name="voicemailDropEnabled" /> Enable VM drop</label>
                   <label><input type="checkbox" name="voicemailDropComplianceAck" /> TCPA/compliance ack</label>
@@ -2947,14 +2948,14 @@
                 <button type="submit" class="btn btn-primary btn-sm">Create Queue</button>
               </form>
               <div class="question-editor-box">
-                <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                <div class="lp-inline-between lp-field-mb-lg">
                   <strong>Active Lead &amp; Disposition</strong>
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-dialer-refresh">Refresh</button>
                 </div>
-                <div id="dialer-sessions-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-                <div id="dialer-active-card" style="margin-bottom:10px;"></div>
-                <textarea id="dialer-call-notes" rows="2" placeholder="Disposition notes..." style="margin-bottom:8px;"></textarea>
-                <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                <div id="dialer-sessions-list" class="lp-inline-gap lp-field-mb-lg"></div>
+                <div id="dialer-active-card" class="lp-field-mb-lg"></div>
+                <textarea id="dialer-call-notes" rows="2" placeholder="Disposition notes..." class="lp-field-mb-lg"></textarea>
+                <div class="lp-inline-gap">
                   <button type="button" class="btn btn-primary btn-sm dialer-disp-btn" data-disp="connected">Connected</button>
                   <button type="button" class="btn btn-secondary btn-sm dialer-disp-btn" data-disp="voicemail">Voicemail</button>
                   <button type="button" class="btn btn-secondary btn-sm dialer-disp-btn" data-disp="no_answer">No Answer</button>
@@ -3160,61 +3161,61 @@
         </div>
 
         <!-- Step 14 of 14: Enterprise Security, Listings, SEO, Ecosystem & i18n/RTL -->
-        <div id="platform-enterprise-panel" class="grid-2" style="gap:14px;margin-top:14px;">
+        <div id="platform-enterprise-panel" class="lp-enterprise-grid">
           <div class="card">
-            <strong style="display:block;margin-bottom:6px;">Enterprise Auth: TOTP 2FA, Passkeys &amp; SAML SSO / SCIM</strong>
-            <div id="ent-security-status" class="muted" style="font-size:0.78rem;margin-bottom:8px;">Sign in to manage 2FA, recovery codes, passkeys &amp; SSO.</div>
-            <div class="row-inline" style="gap:6px;margin-bottom:8px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-ent-totp-setup">Setup TOTP 2FA</button>
+            <strong class="lp-panel-title">Team Security: Two-Factor Login &amp; Single Sign-On</strong>
+            <div id="ent-security-status" class="lp-note-text lp-field-mb-lg">Sign in to manage authenticator app 2FA, recovery codes, passkeys &amp; SSO.</div>
+            <div class="lp-inline-gap lp-field-mb-lg">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-ent-totp-setup">Set up Authenticator 2FA</button>
             </div>
-            <div id="ent-totp-secret-box" style="margin-bottom:8px;"></div>
-            <form id="ent-totp-verify-form" class="row-inline" style="gap:6px;margin-bottom:10px;">
+            <div id="ent-totp-secret-box" class="lp-field-mb-lg"></div>
+            <form id="ent-totp-verify-form" class="lp-inline-gap lp-field-mb-lg">
               <input type="text" name="code" placeholder="6-digit code" maxlength="6" style="width:120px;" required />
               <button type="submit" class="btn btn-secondary btn-sm">Verify &amp; Enable</button>
             </form>
             <form id="ent-sso-form" style="border-top:1px solid var(--border);padding-top:8px;">
-              <div class="row-2" style="margin-bottom:6px;">
+              <div class="row-2 lp-field-mb">
                 <select name="provider"><option value="native_saml">Native SAML 2.0</option><option value="workos">WorkOS SSO</option></select>
-                <input type="text" name="idpEntityId" placeholder="IdP Entity ID" />
+                <input type="text" name="idpEntityId" placeholder="Identity Provider Entity ID" />
               </div>
-              <input type="url" name="idpSsoUrl" placeholder="IdP SSO URL (https://...)" style="margin-bottom:6px;" />
-              <div class="row-inline" style="gap:10px;font-size:0.76rem;margin-bottom:6px;">
+              <input type="url" name="idpSsoUrl" placeholder="SSO Sign-In URL (https://...)" class="lp-field-mb" />
+              <div class="lp-check-row">
                 <label><input type="checkbox" name="enabled" /> Enable SSO</label>
-                <label><input type="checkbox" name="rotateScimToken" /> Rotate SCIM Token</label>
+                <label><input type="checkbox" name="rotateScimToken" /> Rotate provisioning token</label>
               </div>
-              <button type="submit" class="btn btn-secondary btn-sm">Save SSO / SCIM</button>
+              <button type="submit" class="btn btn-secondary btn-sm">Save SSO Settings</button>
             </form>
           </div>
 
           <div class="card">
-            <strong style="display:block;margin-bottom:6px;">Ecosystem: OpenAPI 3.1, Slack, QuickBooks / Xero &amp; i18n/RTL</strong>
-            <div style="font-size:0.78rem;margin-bottom:8px;">
-              OpenAPI 3.1 (Zapier / Make / n8n / MCP): <a href="/api/openapi.json" target="_blank"><code>/api/openapi.json</code></a>
+            <strong class="lp-panel-title">Connected Tools, Language &amp; Accounting</strong>
+            <div class="lp-note-text lp-field-mb-lg">
+              API Spec for Zapier, Make &amp; n8n: <a href="/api/openapi.json" target="_blank"><code>/api/openapi.json</code></a>
             </div>
-            <form id="ent-slack-form" class="row-inline" style="gap:6px;margin-bottom:8px;">
+            <form id="ent-slack-form" class="lp-inline-gap lp-field-mb-lg">
               <input type="url" name="webhookUrl" placeholder="https://hooks.slack.com/services/..." style="flex:1;" />
               <button type="submit" class="btn btn-secondary btn-sm">Save Slack</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-ent-slack-test">Test</button>
             </form>
-            <form id="ent-locale-form" class="row-inline" style="gap:6px;border-top:1px solid var(--border);padding-top:8px;">
+            <form id="ent-locale-form" class="lp-inline-gap" style="border-top:1px solid var(--border);padding-top:8px;">
               <select name="defaultLocale" style="width:auto;"><option value="en">English (en)</option><option value="hi">Hindi (hi)</option><option value="es">Spanish (es)</option><option value="ar">Arabic (ar / RTL)</option></select>
-              <label style="font-size:0.76rem;"><input type="checkbox" name="rtlEnabled" /> dir="rtl"</label>
-              <button type="submit" class="btn btn-primary btn-sm">Save Locale</button>
+              <label class="lp-note-text"><input type="checkbox" name="rtlEnabled" /> Right-to-left</label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Language</button>
             </form>
           </div>
 
           <div class="card">
-            <strong style="display:block;margin-bottom:6px;">Local Listings Sync (NAP + Yext / Data Axle)</strong>
+            <strong class="lp-panel-title">Local Business Listings Sync (Name, Address &amp; Phone)</strong>
             <form id="ent-nap-form">
-              <input type="text" name="businessName" placeholder="Canonical Business Name" style="margin-bottom:6px;" />
-              <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" name="businessName" placeholder="Canonical Business Name" class="lp-field-mb" />
+              <div class="row-2 lp-field-mb">
                 <input type="text" name="phone" placeholder="Phone" />
                 <select name="provider"><option value="manual">Manual Checklist</option><option value="yext">Yext Reseller API</option><option value="data_axle">Data Axle API</option></select>
               </div>
-              <input type="text" name="address" placeholder="Street, City, State, ZIP" style="margin-bottom:6px;" />
-              <input type="password" name="apiKey" placeholder="Optional reseller API key" style="margin-bottom:8px;" />
-              <div class="row-inline" style="gap:6px;margin-bottom:6px;">
-                <button type="submit" class="btn btn-secondary btn-sm">Save NAP</button>
+              <input type="text" name="address" placeholder="Street, City, State, ZIP" class="lp-field-mb" />
+              <input type="password" name="apiKey" placeholder="Optional reseller API key" class="lp-field-mb-lg" />
+              <div class="lp-inline-gap lp-field-mb">
+                <button type="submit" class="btn btn-secondary btn-sm">Save Details</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-ent-listings-sync">Check / Sync</button>
               </div>
             </form>
@@ -3222,8 +3223,9 @@
           </div>
 
           <div class="card">
-            <strong style="display:block;margin-bottom:6px;">Technical SEO Site Audit (Verified Domains Only · SSRF-Safe)</strong>
-            <form id="ent-seo-form" class="row-inline" style="gap:6px;margin-bottom:8px;">
+            <strong class="lp-panel-title">Website SEO Health Check</strong>
+            <p class="lp-note-text lp-field-mb-lg" title="Protected against internal/private network requests (SSRF-safe)">Audits titles, descriptions, headings, alt text &amp; broken links on verified domains only.</p>
+            <form id="ent-seo-form" class="lp-inline-gap lp-field-mb-lg">
               <input type="url" name="url" placeholder="https://verified-domain.com" required style="flex:1;" />
               <button type="submit" class="btn btn-primary btn-sm">Run Audit</button>
             </form>
@@ -3266,7 +3268,7 @@
       <div class="modal-header">
         <div>
           <h2 id="auth-modal-title" style="margin:0;font-size:1.12rem;">Account &amp; Workspace</h2>
-          <p class="muted" style="margin:2px 0 0;">Sign in to sync this workspace with PostgreSQL + RLS.</p>
+          <p class="muted" style="margin:2px 0 0;">Sign in to sync and keep your workspace private and backed up.</p>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-auth-modal" aria-label="Close">✕</button>
       </div>
@@ -3377,7 +3379,7 @@
           <form id="drawer-edit-form">
             <div class="field"><label>Full Name</label><input type="text" name="fullName" required /></div>
             <div class="field"><label>Email (normalized)</label><input type="email" name="email" /></div>
-            <div class="field"><label>Phone (E.164)</label><input type="tel" name="phone" /></div>
+            <div class="field"><label>Phone Number</label><input type="tel" name="phone" placeholder="+1 555 123 4567" /></div>
             <div class="row-2">
               <div class="field"><label>Category</label><input type="text" name="category" /></div>
               <div class="field">
@@ -3542,7 +3544,7 @@
   <div id="segment-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2 style="margin:0;font-size:1.1rem;">Create Smart List (Saved Filter AST)</h2>
+        <h2 style="margin:0;font-size:1.1rem;" title="Saved filter rules (AST)">Create Smart List</h2>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-segment-modal">✕</button>
       </div>
       <form id="segment-form" style="margin-top:12px;">
@@ -3639,8 +3641,8 @@
         <h2 style="margin:0;font-size:1.1rem;">Social DM Channels &amp; Comment-to-DM Automation</h2>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-social-modal">✕</button>
       </div>
-      <div class="muted" style="font-size:0.76rem;margin:8px 0 12px;">
-        Meta Webhook URL: <code id="social-webhook-url">/api/webhooks/social</code> · Verifies <code>X-Hub-Signature-256</code> HMAC and enforces Meta's 24-hour messaging window.
+      <div class="muted" style="font-size:0.76rem;margin:8px 0 12px;" title="Verifies X-Hub-Signature-256 HMAC signatures">
+        Meta Webhook URL: <code id="social-webhook-url">/api/webhooks/social</code> · Signed securely and respects Meta's 24-hour reply window.
       </div>
 
       <div id="social-providers-grid" class="grid-2" style="gap:8px;margin-bottom:12px;"></div>
@@ -3720,8 +3722,8 @@
         <h2 style="margin:0;font-size:1.1rem;">WhatsApp Business Cloud API Setup &amp; Templates</h2>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-whatsapp-modal">✕</button>
       </div>
-      <div class="muted" style="font-size:0.76rem;margin:8px 0 12px;">
-        Webhook URL: <code id="wa-webhook-url">/api/webhooks/whatsapp</code> · Verifies <code>X-Hub-Signature-256</code> HMAC and enforces the 24-hour customer service window.
+      <div class="muted" style="font-size:0.76rem;margin:8px 0 12px;" title="Verifies X-Hub-Signature-256 HMAC signatures">
+        Webhook URL: <code id="wa-webhook-url">/api/webhooks/whatsapp</code> · Signed securely and respects WhatsApp's 24-hour reply window.
       </div>
       <div class="question-editor-box" style="margin-bottom:12px;">
         <div class="muted" style="font-weight:700;margin-bottom:6px;">Connect Meta WhatsApp Phone Number</div>
@@ -3760,7 +3762,7 @@
   <div id="inbox-sms-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-wide" style="max-height:88vh;overflow-y:auto;">
       <div class="modal-header">
-        <h2 style="margin:0;font-size:1.1rem;">SMS Numbers, A2P 10DLC / TRAI DLT &amp; Prepaid Wallet</h2>
+        <h2 style="margin:0;font-size:1.1rem;">SMS Numbers, Compliance &amp; Wallet</h2>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-sms-modal">✕</button>
       </div>
       <div class="question-editor-box" style="margin:12px 0;">
@@ -3781,7 +3783,7 @@
         <div id="sms-numbers-list" style="margin-top:8px;"></div>
       </div>
       <div class="question-editor-box">
-        <div class="muted" style="font-weight:700;margin-bottom:6px;">Carrier Compliance: US A2P 10DLC &amp; India TRAI DLT</div>
+        <div class="muted" style="font-weight:700;margin-bottom:6px;" title="US A2P 10DLC / TCR & India TRAI DLT registration">Carrier Registration (US &amp; India)</div>
         <form id="sms-a2p-form">
           <div class="row-2" style="margin-bottom:6px;">
             <select name="region"><option value="US">US (A2P 10DLC / TCR)</option><option value="IN">India (TRAI DLT)</option></select>

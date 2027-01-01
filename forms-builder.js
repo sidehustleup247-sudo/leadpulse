@@ -256,6 +256,22 @@ async function handlePublishForm() {
     formsState.versions = detail.versions || [];
     deps.showToast(`Published v${res.version.versionNumber} at /f/${res.form.slug}`);
     renderBuilderEnhancements();
+    if (window.__lpPeak && !localStorage.getItem('lp_peak_funnel_pub')) {
+      try { localStorage.setItem('lp_peak_funnel_pub', '1'); } catch {}
+      window.__lpPeak({
+        title: 'Your first funnel is live!',
+        summary: `Published version ${res.version.versionNumber} at /f/${res.form.slug}. Share the link to start capturing leads right into your CRM.`,
+        steps: [
+          'Copy your live link or embed snippet and share it anywhere.',
+          'Every submission automatically creates or updates a contact in Leads & CRM.',
+          'Turn on follow-ups in Inbox or Automations to reply instantly.',
+        ],
+        trustNote: 'Public form pages run isolated from your private dashboard.',
+        primaryLabel: 'Open Live Link',
+        onPrimary: () => window.open(`/f/${res.form.slug}`, '_blank', 'noopener,noreferrer'),
+        secondaryLabel: 'Back to Builder',
+      });
+    }
   } catch (err) {
     deps.showToast(err, { type: 'error' });
   }
