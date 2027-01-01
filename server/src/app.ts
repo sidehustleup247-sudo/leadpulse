@@ -56,6 +56,8 @@ import { wireAiAutoReplyListener } from './ai/service.js';
 import { createLeadAdsAdminRouter, createLeadAdsPublicRouter } from './routes/lead-ads.js';
 import { createPaymentsAdminRouter, createPaymentsPublicRouter } from './routes/payments.js';
 import { createSocialPlannerAdminRouter, createSocialPlannerPublicRouter } from './routes/social-planner.js';
+import { createAffiliatesAdminRouter, createAffiliatesPublicRouter } from './routes/affiliates.js';
+import { wireAffiliatePaymentListener } from './affiliates/service.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -127,6 +129,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/analytics-ui.js': 'analytics-ui.js',
   '/lead-ads-ui.js': 'lead-ads-ui.js',
   '/social-planner-ui.js': 'social-planner-ui.js',
+  '/affiliates-ui.js': 'affiliates-ui.js',
+  '/affiliates-portal.js': 'affiliates-portal.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
@@ -1536,6 +1540,9 @@ export function createApp() {
   // Step 9 of 14: Public Client Post Approval Links (/approve/post/:token)
   app.use('/', createSocialPlannerPublicRouter());
 
+  // Step 10 of 14: Affiliate Click Tracker & Branded Partner Portal (/affiliates)
+  app.use('/', createAffiliatesPublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1602,6 +1609,10 @@ export function createApp() {
 
   // Step 9 of 14: Social Media Planner & Scheduler
   app.use('/api', createSocialPlannerAdminRouter(apiRateLimit));
+
+  // Step 10 of 14: Native Affiliate & Referral Manager
+  wireAffiliatePaymentListener();
+  app.use('/api', createAffiliatesAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

@@ -3698,3 +3698,131 @@ export const socialPosts = lpV2.table('social_posts', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 10 OF 14: Native Affiliate & Referral Manager
+// ==========================================
+
+export const affiliatePrograms = lpV2.table(
+  'affiliate_programs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    name: text('name').default('Partner Program').notNull(),
+    slug: text('slug').notNull(),
+    cookieWindowDays: integer('cookie_window_days').default(30).notNull(),
+    attributionModel: text('attribution_model').default('last_touch').notNull(), // 'first_touch' | 'last_touch'
+    commissionType: text('commission_type').default('percent').notNull(), // 'percent' | 'fixed'
+    commissionValue: integer('commission_value').default(2000).notNull(), // bps for percent (2000 = 20%), cents for fixed
+    recurringEnabled: boolean('recurring_enabled').default(true).notNull(),
+    tierRulesJson: jsonb('tier_rules_json')
+      .$type<{ tier1Bps: number; tier2Bps: number; minMaturityDays: number }>()
+      .default({ tier1Bps: 2000, tier2Bps: 500, minMaturityDays: 14 })
+      .notNull(),
+    payoutThresholdCents: integer('payout_threshold_cents').default(5000).notNull(),
+    autoApprove: boolean('auto_approve').default(false).notNull(),
+    linkedProductIdsJson: jsonb('linked_product_ids_json').$type<string[]>().default([]).notNull(),
+    linkedOfferIdsJson: jsonb('linked_offer_ids_json').$type<string[]>().default([]).notNull(),
+    swipeAssetsJson: jsonb('swipe_assets_json')
+      .$type<Array<{ title: string; body: string; url?: string }>>()
+      .default([])
+      .notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('affiliate_programs_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const affiliates = lpV2.table(
+  'affiliates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    programId: uuid('program_id')
+      .notNull()
+      .references(() => affiliatePrograms.id, { onDelete: 'cascade' }),
+    parentAffiliateId: uuid('parent_affiliate_id'),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash'),
+    referralCode: text('referral_code').notNull().unique(),
+    status: text('status').default('pending').notNull(), // 'pending' | 'active' | 'suspended'
+    payoutMethod: text('payout_method').default('paypal').notNull(),
+    payoutDetailsEncrypted: text('payout_details_encrypted'),
+    taxNote: text('tax_note').default('').notNull(),
+    signupIpHash: text('signup_ip_hash'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('affiliates_ws_prog_email_uniq').on(t.workspaceId, t.programId, t.email)]
+);
+
+export const affiliateClicks = lpV2.table('affiliate_clicks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  programId: uuid('program_id')
+    .notNull()
+    .references(() => affiliatePrograms.id, { onDelete: 'cascade' }),
+  affiliateId: uuid('affiliate_id')
+    .notNull()
+    .references(() => affiliates.id, { onDelete: 'cascade' }),
+  visitorId: text('visitor_id').default('').notNull(),
+  ipHash: text('ip_hash').default('').notNull(),
+  uaHash: text('ua_hash').default('').notNull(),
+  referrer: text('referrer').default('').notNull(),
+  landingUrl: text('landing_url').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const affiliatePayouts = lpV2.table('affiliate_payouts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  affiliateId: uuid('affiliate_id')
+    .notNull()
+    .references(() => affiliates.id, { onDelete: 'cascade' }),
+  amountCents: integer('amount_cents').notNull(),
+  currency: text('currency').default('USD').notNull(),
+  method: text('method').default('paypal').notNull(),
+  reference: text('reference').default('').notNull(),
+  status: text('status').default('pending').notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const affiliateCommissions = lpV2.table(
+  'affiliate_commissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    programId: uuid('program_id')
+      .notNull()
+      .references(() => affiliatePrograms.id, { onDelete: 'cascade' }),
+    affiliateId: uuid('affiliate_id')
+      .notNull()
+      .references(() => affiliates.id, { onDelete: 'cascade' }),
+    orderId: text('order_id').notNull(),
+    tier: integer('tier').default(1).notNull(),
+    saleAmountCents: integer('sale_amount_cents').default(0).notNull(),
+    amountCents: integer('amount_cents').default(0).notNull(),
+    currency: text('currency').default('USD').notNull(),
+    isRecurring: boolean('is_recurring').default(false).notNull(),
+    status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'clawed_back' | 'paid'
+    maturityDate: timestamp('maturity_date', { withTimezone: true }),
+    payoutId: uuid('payout_id').references(() => affiliatePayouts.id, { onDelete: 'set null' }),
+    clawbackReason: text('clawback_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('affiliate_commissions_ws_ord_aff_tier_uniq').on(t.workspaceId, t.orderId, t.affiliateId, t.tier)]
+);

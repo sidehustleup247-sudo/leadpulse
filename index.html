@@ -211,6 +211,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
           <span>Social Planner</span>
         </button>
+        <button type="button" class="group-subnav-btn" data-group-target="affiliates">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Affiliates</span>
+        </button>
       </nav>
 
       <nav class="group-subnav hidden" id="group-subnav-inbox" aria-label="Inbox &amp; Channels Sections">
@@ -1147,6 +1151,71 @@
                 </form>
                 <div id="site-domains-list"></div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 10 of 14: Native Affiliate & Referral Manager -->
+      <section id="view-affiliates" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Affiliate &amp; Referral Manager</h1>
+            <p>Cookie-window tracking (<code>?ref=</code>/<code>?aff=</code>), Tier 1 &amp; Tier 2 recurring commissions, refund clawbacks, self-referral fraud blocking, branded <code>/affiliates</code> Partner Portal &amp; CSV mass payouts.</p>
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <a class="btn btn-secondary btn-sm" href="/affiliates" target="_blank">Open Partner Portal</a>
+            <a class="btn btn-secondary btn-sm" href="/api/affiliates/payouts/export-csv" target="_blank">Export Payout CSV</a>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-aff-mark-paid">Mark Selected Paid</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-aff-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="aff-auth-hint" class="status-banner warn hidden">Sign in to manage affiliate programs, approve partners, review commissions, and export payouts.</div>
+
+        <div id="aff-workspace-body" class="hidden">
+          <div class="grid-2" style="gap:14px;margin-bottom:16px;">
+            <form id="aff-program-form" class="card">
+              <strong style="display:block;margin-bottom:8px;">Create Affiliate Program</strong>
+              <input type="text" name="name" placeholder="Program Name (e.g. Growth Partners)" required style="margin-bottom:6px;" />
+              <div class="row-2" style="margin-bottom:6px;">
+                <select name="commissionType"><option value="percent">Percent (%)</option><option value="fixed">Fixed ($)</option></select>
+                <input type="number" name="commissionVal" value="20" min="0" step="0.5" placeholder="20% or $20" />
+              </div>
+              <div class="row-2" style="margin-bottom:6px;">
+                <input type="number" name="tier2Pct" value="5" min="0" step="0.5" placeholder="Tier 2 override (%)" />
+                <input type="number" name="cookieWindowDays" value="30" min="1" max="365" placeholder="Cookie days" />
+              </div>
+              <div class="row-2" style="margin-bottom:6px;">
+                <select name="attributionModel"><option value="last_touch">Last-Touch</option><option value="first_touch">First-Touch</option></select>
+                <input type="number" name="thresholdDollars" value="50" min="0" placeholder="Min payout ($)" />
+              </div>
+              <div class="row-inline" style="gap:12px;font-size:0.78rem;margin-bottom:8px;">
+                <label><input type="checkbox" name="recurringEnabled" checked /> Recurring commissions</label>
+                <label><input type="checkbox" name="autoApprove" /> Auto-approve signups &amp; payouts</label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Create Program</button>
+            </form>
+            <div class="card">
+              <strong style="display:block;margin-bottom:8px;">Active Programs &amp; Portal Links</strong>
+              <div id="aff-programs-list"></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:14px;">
+            <div class="card" style="overflow-x:auto;">
+              <strong style="display:block;margin-bottom:8px;">Partners &amp; Approval Queue</strong>
+              <table class="data-table">
+                <thead><tr><th>Partner</th><th>Code</th><th>Status</th><th>Method</th><th>Action</th></tr></thead>
+                <tbody id="aff-partners-tbody"></tbody>
+              </table>
+            </div>
+            <div class="card" style="overflow-x:auto;">
+              <strong style="display:block;margin-bottom:8px;">Commissions Ledger (Auto-Clawback on Refund)</strong>
+              <table class="data-table">
+                <thead><tr><th></th><th>Order / Tier</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="aff-commissions-tbody"></tbody>
+              </table>
             </div>
           </div>
         </div>
