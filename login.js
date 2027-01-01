@@ -53,6 +53,8 @@ function initAuthForm() {
   let mode = params.get('mode') === 'signup' ? 'signup' : 'login';
   const rawNext = params.get('next') || '/';
   const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+  const prefillWorkspace = (params.get('workspace') || '').trim();
+  const prefillEmail = (params.get('email') || '').trim();
 
   const heading = document.getElementById('lp-auth-heading');
   const subheading = document.getElementById('lp-auth-subheading');
@@ -281,6 +283,8 @@ function initAuthForm() {
 
   // Show any error or message passed back from OAuth callback query string
   renderMode();
+  if (prefillWorkspace && wsInput) wsInput.value = prefillWorkspace;
+  if (prefillEmail && emailInput) emailInput.value = prefillEmail;
   const initialError = params.get('error');
   const initialMessage = params.get('message');
   if (initialError) showError(initialError);

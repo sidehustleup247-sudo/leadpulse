@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leadpulse-pwa-v26';
+const CACHE_NAME = 'leadpulse-pwa-v27';
 const SHELL_ASSETS = ['/', '/theme-init.js', '/ui-feedback.js', '/styles.css', '/app.js', '/finder.js', '/finder-map.js', '/shell-ui.js', '/pwa-mobile.js', '/ai-agent-ui.js', '/lead-ads-ui.js', '/social-planner-ui.js', '/affiliates-ui.js', '/storefront-ui.js', '/outbound-ui.js', '/retention-ui.js', '/enterprise-ui.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +23,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/welcome' || url.pathname.startsWith('/landing.')) return;
 
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(

@@ -102,6 +102,10 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/login.html': 'login.html',
   '/login.css': 'login.css',
   '/login.js': 'login.js',
+  '/welcome': 'landing.html',
+  '/landing.html': 'landing.html',
+  '/landing.css': 'landing.css',
+  '/landing.js': 'landing.js',
   '/vendor/maplibre-gl-csp.js': 'vendor/maplibre/maplibre-gl-csp.js',
   '/vendor/maplibre-gl-csp-worker.js': 'vendor/maplibre/maplibre-gl-csp-worker.js',
   '/vendor/maplibre-gl.css': 'vendor/maplibre/maplibre-gl.css',
@@ -1687,7 +1691,11 @@ export function createApp() {
       res.status(405).send('Method Not Allowed');
       return;
     }
-    const filename = ALLOWED_STATIC_FILES[req.path];
+    const wantsRootLanding =
+      req.path === '/' &&
+      process.env.LANDING_AT_ROOT === 'true' &&
+      !req.cookies?.[SESSION_COOKIE_NAME];
+    const filename = wantsRootLanding ? 'landing.html' : ALLOWED_STATIC_FILES[req.path];
     if (!filename) {
       res.status(404).send('Not Found');
       return;
