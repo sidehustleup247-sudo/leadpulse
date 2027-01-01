@@ -4332,3 +4332,121 @@ export const kbFeedback = lpV2.table('kb_feedback', {
   comment: text('comment').default('').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 14 OF 14: Enterprise & Agency Closure
+// ==========================================
+
+export const localListingsProfiles = lpV2.table('local_listings_profiles', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  businessName: text('business_name').default('').notNull(),
+  address: text('address').default('').notNull(),
+  phone: text('phone').default('').notNull(),
+  website: text('website').default('').notNull(),
+  hoursJson: jsonb('hours_json').$type<Record<string, string>>().default({}).notNull(),
+  provider: text('provider').default('manual').notNull(), // 'yext' | 'data_axle' | 'manual'
+  apiKeyEncrypted: text('api_key_encrypted'),
+  syncStatus: text('sync_status').default('manual_pending').notNull(),
+  listingsJson: jsonb('listings_json')
+    .$type<Array<{ directory: string; status: string; foundName?: string; foundAddress?: string; foundPhone?: string; note?: string; lastCheckedAt?: string }>>()
+    .default([])
+    .notNull(),
+  lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const seoAudits = lpV2.table('seo_audits', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  domain: text('domain').notNull(),
+  status: text('status').default('pending').notNull(), // 'pending' | 'completed' | 'failed'
+  pagesCrawled: integer('pages_crawled').default(0).notNull(),
+  issuesCount: integer('issues_count').default(0).notNull(),
+  robotsOk: boolean('robots_ok').default(false).notNull(),
+  sitemapOk: boolean('sitemap_ok').default(false).notNull(),
+  issuesJson: jsonb('issues_json')
+    .$type<Array<{ url: string; severity: string; code: string; message: string; fix: string }>>()
+    .default([])
+    .notNull(),
+  scoreHintsJson: jsonb('score_hints_json').$type<Record<string, unknown>>().default({}).notNull(),
+  errorMessage: text('error_message'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+});
+
+export const userSecurityFactors = lpV2.table(
+  'user_security_factors',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    totpEnabled: boolean('totp_enabled').default(false).notNull(),
+    totpSecretEncrypted: text('totp_secret_encrypted'),
+    recoveryCodesHashesJson: jsonb('recovery_codes_hashes_json').$type<string[]>().default([]).notNull(),
+    passkeysJson: jsonb('passkeys_json')
+      .$type<Array<{ credentialId: string; publicKey: string; label: string; createdAt: string }>>()
+      .default([])
+      .notNull(),
+    require2faWorkspace: boolean('require_2fa_workspace').default(false).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('user_security_factors_ws_user_uniq').on(t.workspaceId, t.userId)]
+);
+
+export const ssoConnections = lpV2.table('sso_connections', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  provider: text('provider').default('native_saml').notNull(), // 'workos' | 'native_saml'
+  idpEntityId: text('idp_entity_id').default('').notNull(),
+  idpSsoUrl: text('idp_sso_url').default('').notNull(),
+  idpCertPem: text('idp_cert_pem').default('').notNull(),
+  scimTokenHash: text('scim_token_hash'),
+  enforced: boolean('enforced').default(false).notNull(),
+  enabled: boolean('enabled').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const integrationConnections = lpV2.table(
+  'integration_connections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'slack' | 'quickbooks' | 'xero'
+    webhookUrlEncrypted: text('webhook_url_encrypted'),
+    credentialsEncrypted: text('credentials_encrypted'),
+    eventsJson: jsonb('events_json').$type<string[]>().default(['new_lead', 'won_deal', 'ticket_breach']).notNull(),
+    enabled: boolean('enabled').default(false).notNull(),
+    lastStatus: text('last_status').default('unconfigured').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('integration_connections_ws_prov_uniq').on(t.workspaceId, t.provider)]
+);
+
+export const workspaceLocaleSettings = lpV2.table('workspace_locale_settings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .unique()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  defaultLocale: text('default_locale').default('en').notNull(), // 'en' | 'hi' | 'es' | 'ar'
+  rtlEnabled: boolean('rtl_enabled').default(false).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

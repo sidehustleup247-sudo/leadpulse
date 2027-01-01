@@ -3158,6 +3158,78 @@
             <div class="muted">Loading platform overview…</div>
           </div>
         </div>
+
+        <!-- Step 14 of 14: Enterprise Security, Listings, SEO, Ecosystem & i18n/RTL -->
+        <div id="platform-enterprise-panel" class="grid-2" style="gap:14px;margin-top:14px;">
+          <div class="card">
+            <strong style="display:block;margin-bottom:6px;">Enterprise Auth: TOTP 2FA, Passkeys &amp; SAML SSO / SCIM</strong>
+            <div id="ent-security-status" class="muted" style="font-size:0.78rem;margin-bottom:8px;">Sign in to manage 2FA, recovery codes, passkeys &amp; SSO.</div>
+            <div class="row-inline" style="gap:6px;margin-bottom:8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-ent-totp-setup">Setup TOTP 2FA</button>
+            </div>
+            <div id="ent-totp-secret-box" style="margin-bottom:8px;"></div>
+            <form id="ent-totp-verify-form" class="row-inline" style="gap:6px;margin-bottom:10px;">
+              <input type="text" name="code" placeholder="6-digit code" maxlength="6" style="width:120px;" required />
+              <button type="submit" class="btn btn-secondary btn-sm">Verify &amp; Enable</button>
+            </form>
+            <form id="ent-sso-form" style="border-top:1px solid var(--border);padding-top:8px;">
+              <div class="row-2" style="margin-bottom:6px;">
+                <select name="provider"><option value="native_saml">Native SAML 2.0</option><option value="workos">WorkOS SSO</option></select>
+                <input type="text" name="idpEntityId" placeholder="IdP Entity ID" />
+              </div>
+              <input type="url" name="idpSsoUrl" placeholder="IdP SSO URL (https://...)" style="margin-bottom:6px;" />
+              <div class="row-inline" style="gap:10px;font-size:0.76rem;margin-bottom:6px;">
+                <label><input type="checkbox" name="enabled" /> Enable SSO</label>
+                <label><input type="checkbox" name="rotateScimToken" /> Rotate SCIM Token</label>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm">Save SSO / SCIM</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <strong style="display:block;margin-bottom:6px;">Ecosystem: OpenAPI 3.1, Slack, QuickBooks / Xero &amp; i18n/RTL</strong>
+            <div style="font-size:0.78rem;margin-bottom:8px;">
+              OpenAPI 3.1 (Zapier / Make / n8n / MCP): <a href="/api/openapi.json" target="_blank"><code>/api/openapi.json</code></a>
+            </div>
+            <form id="ent-slack-form" class="row-inline" style="gap:6px;margin-bottom:8px;">
+              <input type="url" name="webhookUrl" placeholder="https://hooks.slack.com/services/..." style="flex:1;" />
+              <button type="submit" class="btn btn-secondary btn-sm">Save Slack</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-ent-slack-test">Test</button>
+            </form>
+            <form id="ent-locale-form" class="row-inline" style="gap:6px;border-top:1px solid var(--border);padding-top:8px;">
+              <select name="defaultLocale" style="width:auto;"><option value="en">English (en)</option><option value="hi">Hindi (hi)</option><option value="es">Spanish (es)</option><option value="ar">Arabic (ar / RTL)</option></select>
+              <label style="font-size:0.76rem;"><input type="checkbox" name="rtlEnabled" /> dir="rtl"</label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Locale</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <strong style="display:block;margin-bottom:6px;">Local Listings Sync (NAP + Yext / Data Axle)</strong>
+            <form id="ent-nap-form">
+              <input type="text" name="businessName" placeholder="Canonical Business Name" style="margin-bottom:6px;" />
+              <div class="row-2" style="margin-bottom:6px;">
+                <input type="text" name="phone" placeholder="Phone" />
+                <select name="provider"><option value="manual">Manual Checklist</option><option value="yext">Yext Reseller API</option><option value="data_axle">Data Axle API</option></select>
+              </div>
+              <input type="text" name="address" placeholder="Street, City, State, ZIP" style="margin-bottom:6px;" />
+              <input type="password" name="apiKey" placeholder="Optional reseller API key" style="margin-bottom:8px;" />
+              <div class="row-inline" style="gap:6px;margin-bottom:6px;">
+                <button type="submit" class="btn btn-secondary btn-sm">Save NAP</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-ent-listings-sync">Check / Sync</button>
+              </div>
+            </form>
+            <div id="ent-listings-status"></div>
+          </div>
+
+          <div class="card">
+            <strong style="display:block;margin-bottom:6px;">Technical SEO Site Audit (Verified Domains Only · SSRF-Safe)</strong>
+            <form id="ent-seo-form" class="row-inline" style="gap:6px;margin-bottom:8px;">
+              <input type="url" name="url" placeholder="https://verified-domain.com" required style="flex:1;" />
+              <button type="submit" class="btn btn-primary btn-sm">Run Audit</button>
+            </form>
+            <div id="ent-seo-results"></div>
+          </div>
+        </div>
       </section>
     </main>
     </div>

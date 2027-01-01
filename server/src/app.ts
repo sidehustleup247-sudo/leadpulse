@@ -62,6 +62,7 @@ import { createStorefrontAdminRouter, createStorefrontPublicRouter } from './rou
 import { wireStorefrontOrderListener } from './storefront/service.js';
 import { createOutboundAdminRouter } from './routes/outbound.js';
 import { createRetentionAdminRouter, createRetentionPublicRouter } from './routes/retention.js';
+import { createEnterpriseAdminRouter, createEnterprisePublicRouter } from './routes/enterprise.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -140,6 +141,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/outbound-ui.js': 'outbound-ui.js',
   '/retention-ui.js': 'retention-ui.js',
   '/retention-public.js': 'retention-public.js',
+  '/enterprise-ui.js': 'enterprise-ui.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
@@ -1558,6 +1560,9 @@ export function createApp() {
   // Step 13 of 14: Webinars (/w/:slug), Help Center (/help) & Ticket CSAT (/csat/:token)
   app.use('/', createRetentionPublicRouter());
 
+  // Step 14 of 14: Public OpenAPI 3.1 Spec (/api/openapi.json), i18n dictionaries & SCIM 2.0
+  app.use('/', createEnterprisePublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1638,6 +1643,9 @@ export function createApp() {
 
   // Step 13 of 14: Webinars, Helpdesk Ticketing & Public Knowledge Base (AI-Bot Indexing Hook)
   app.use('/api', createRetentionAdminRouter(apiRateLimit));
+
+  // Step 14 of 14: Local Listings, SSRF-safe SEO Audits, TOTP 2FA/SSO, Slack/QBO & i18n/RTL
+  app.use('/api', createEnterpriseAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

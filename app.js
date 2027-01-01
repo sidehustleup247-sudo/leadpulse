@@ -24,6 +24,7 @@ import { initAffiliatesModule, refreshAffiliatesView } from './affiliates-ui.js'
 import { initStorefrontModule, refreshStorefrontView } from './storefront-ui.js';
 import { initOutboundAccelerators, refreshOutboundAll } from './outbound-ui.js';
 import { initRetentionModule, refreshHelpdeskView, refreshKbView, refreshWebinarsView } from './retention-ui.js';
+import { initEnterpriseModule, refreshEnterprisePanel } from './enterprise-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
@@ -197,6 +198,7 @@ function switchTab(tabName) {
     void refreshAiAgentView();
   } else if (tabName === 'platform') {
     void refreshPlatformModal();
+    void refreshEnterprisePanel();
   }
 }
 window.__lpSwitchTab = switchTab;
@@ -1180,6 +1182,7 @@ async function bootstrap() {
   initStorefrontModule({ store, escapeHtml, showToast });
   initOutboundAccelerators({ store, escapeHtml, showToast });
   initRetentionModule({ store, escapeHtml, showToast });
+  initEnterpriseModule({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });
