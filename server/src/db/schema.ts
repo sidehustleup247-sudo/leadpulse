@@ -708,6 +708,7 @@ export const contacts = lpV2.table('contacts', {
   leadScore: integer('lead_score').default(50).notNull(),
   dndEmail: boolean('dnd_email').default(false).notNull(),
   dndSms: boolean('dnd_sms').default(false).notNull(),
+  dndWhatsapp: boolean('dnd_whatsapp').default(false).notNull(),
   notes: text('notes').default('').notNull(),
   customFieldsJson: jsonb('custom_fields_json').$type<Record<string, unknown>>().default({}).notNull(),
   mergedIntoId: uuid('merged_into_id'),
@@ -1122,6 +1123,7 @@ export const msgChannelEnum = lpV2.enum('msg_channel', [
   'email',
   'sms',
   'mms',
+  'whatsapp',
   'call',
   'review',
   'internal_note',
@@ -3171,5 +3173,65 @@ export const deletionRequests = lpV2.table('deletion_requests', {
   status: text('status').default('pending').notNull(),
   cascadeSummaryJson: jsonb('cascade_summary_json').$type<Record<string, unknown>>().default({}).notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
+// STEP 3 OF 14: Meta WhatsApp Business Cloud API
+// ==========================================
+
+export const whatsappAccounts = lpV2.table('whatsapp_accounts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  displayName: text('display_name').default('WhatsApp Business').notNull(),
+  phoneNumberId: text('phone_number_id').notNull().unique(),
+  wabaId: text('waba_id').default('').notNull(),
+  displayPhoneNumber: text('display_phone_number').default('').notNull(),
+  verifyToken: text('verify_token').notNull(),
+  accessTokenEncrypted: text('access_token_encrypted'),
+  appSecretEncrypted: text('app_secret_encrypted'),
+  status: text('status').default('unconfigured').notNull(),
+  lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const whatsappTemplates = lpV2.table(
+  'whatsapp_templates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => whatsappAccounts.id, { onDelete: 'cascade' }),
+    metaTemplateId: text('meta_template_id').default('').notNull(),
+    name: text('name').notNull(),
+    language: text('language').default('en_US').notNull(),
+    category: text('category').default('UTILITY').notNull(),
+    status: text('status').default('PENDING').notNull(),
+    bodyText: text('body_text').default('').notNull(),
+    componentsJson: jsonb('components_json').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('wa_templates_ws_acct_name_lang_uniq').on(t.workspaceId, t.accountId, t.name, t.language)]
+);
+
+export const whatsappConsentLogs = lpV2.table('whatsapp_consent_logs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  phoneE164: text('phone_e164').default('').notNull(),
+  action: text('action').notNull(), // 'opt_in' | 'opt_out'
+  keyword: text('keyword').default('').notNull(),
+  source: text('source').default('webhook').notNull(), // 'webhook' | 'manual' | 'api'
+  metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().default({}).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });

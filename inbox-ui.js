@@ -11,6 +11,9 @@ const state = {
   composerMode: 'reply', // 'reply' | 'internal_note'
   snippets: [],
   widgets: [],
+  waAccounts: [],
+  waTemplates: [],
+  waConsentLogs: [],
   workspaceName: 'LeadPulse',
   pendingAttachments: [],
   ws: null,
@@ -95,7 +98,10 @@ export function initInboxModule(providedDeps) {
   );
 
   const textarea = document.getElementById('inbox-composer-input');
-  document.getElementById('inbox-reply-channel')?.addEventListener('change', () => updateSmsSegmentBar());
+  document.getElementById('inbox-reply-channel')?.addEventListener('change', () => {
+    updateSmsSegmentBar();
+    renderWhatsAppComposerState();
+  });
   textarea?.addEventListener('input', () => {
     const val = textarea.value;
     renderSnippetPopup(val);
@@ -135,6 +141,20 @@ export function initInboxModule(providedDeps) {
     document.getElementById('inbox-snippets-modal')?.classList.add('hidden');
   });
   document.getElementById('inbox-snippet-form')?.addEventListener('submit', (e) => void handleCreateSnippet(e));
+
+  document.getElementById('btn-inbox-open-whatsapp')?.addEventListener('click', () => {
+    const wh = document.getElementById('wa-webhook-url');
+    if (wh) wh.textContent = `${window.location.origin}/api/webhooks/whatsapp`;
+    document.getElementById('inbox-whatsapp-modal')?.classList.remove('hidden');
+    void loadWhatsAppMeta();
+  });
+  document.getElementById('btn-close-whatsapp-modal')?.addEventListener('click', () => {
+    document.getElementById('inbox-whatsapp-modal')?.classList.add('hidden');
+  });
+  document.getElementById('wa-account-form')?.addEventListener('submit', (e) => void handleSaveWaAccount(e));
+  document.getElementById('inbox-wa-template-select')?.addEventListener('change', () => updateWaTemplatePreview());
+  document.getElementById('inbox-wa-template-vars')?.addEventListener('input', () => updateWaTemplatePreview());
+  document.getElementById('btn-inbox-wa-send-template')?.addEventListener('click', () => void handleSendWaTemplate());
 }
 
 export function disconnectInboxWs() {
@@ -165,6 +185,12 @@ function connectWs() {
           }
         }
         void loadConversations();
+      } else if (data.type === 'message.status' && data.conversationId === state.activeId && state.activeDetail) {
+        const hit = state.activeDetail.messages.find((m) => m.id === data.messageId || (data.providerMsgId && m.providerMsgId === data.providerMsgId));
+        if (hit) {
+          hit.status = data.status;
+          renderTimeline();
+        }
       } else if (data.type === 'conversation.updated') {
         void loadConversations();
       } else if (data.type === 'presence.update' && data.conversationId === state.activeId) {
@@ -202,14 +228,16 @@ export async function refreshInboxView() {
   }
 
   try {
-    const [metaRes, snRes, wRes] = await Promise.all([
+    const [metaRes, snRes, wRes, waTplRes] = await Promise.all([
       api('/api/inbox/meta'),
       api('/api/snippets'),
       api('/api/chat-widgets'),
+      api('/api/whatsapp/templates').catch(() => ({ templates: [] })),
     ]);
     state.workspaceName = metaRes.workspaceName || 'LeadPulse';
     state.snippets = snRes.snippets || [];
     state.widgets = wRes.widgets || [];
+    state.waTemplates = waTplRes.templates || [];
     if (!document.getElementById('inbox-widget-modal')?.classList.contains('hidden')) renderWidgetModal();
     if (!document.getElementById('inbox-snippets-modal')?.classList.contains('hidden')) renderSnippetsModal();
     await loadConversations();
@@ -324,9 +352,15 @@ function renderActiveThread() {
   document.getElementById('btn-inbox-star').textContent = d.conversation.isStarred ? '★ Starred' : '☆ Star';
   document.getElementById('btn-inbox-close').textContent = d.conversation.status === 'closed' ? 'Reopen' : 'Close';
 
+  const chSel = document.getElementById('inbox-reply-channel');
+  if (chSel && ['web_chat', 'whatsapp', 'sms', 'mms', 'email'].includes(d.conversation.channel)) {
+    chSel.value = d.conversation.channel;
+  }
+
   renderPresenceBar();
   renderTimeline();
   renderContactSidebar();
+  renderWhatsAppComposerState();
 }
 
 function renderTimeline() {
@@ -340,11 +374,18 @@ function renderTimeline() {
         .map((a) => `<button type="button" class="btn btn-secondary btn-sm btn-dl-att" data-asset="${esc(a.assetId)}" style="margin-top:4px;font-size:0.72rem;padding:2px 7px;">📎 ${esc(a.filename)}</button>`)
         .join(' ');
       const ment = (m.mentionsJson || []).length ? `<div class="muted" style="font-size:0.7rem;margin-top:4px;">Mentions: ${m.mentionsJson.map((u) => `@${esc(u)}`).join(' ')}</div>` : '';
+      const meta = m.metadataJson || {};
+      const waLoc = meta.waType === 'location' && meta.latitude != null && meta.longitude != null
+        ? `<div style="margin-top:4px;font-size:0.74rem;"><a href="https://maps.google.com/?q=${encodeURIComponent(`${meta.latitude},${meta.longitude}`)}" target="_blank" rel="noopener noreferrer">Open Map Pin ↗</a></div>`
+        : '';
+      const statusTick = m.channel === 'whatsapp' && m.direction === 'outbound'
+        ? ` · ${m.status === 'read' ? '✓✓ Read' : m.status === 'delivered' ? '✓✓' : m.status === 'failed' ? 'Failed' : '✓'}`
+        : '';
       return `<div class="inbox-bubble ${cls}">
         ${cls === 'internal' ? '<div style="font-size:0.68rem;font-weight:700;color:#854d0e;margin-bottom:2px;">🔒 INTERNAL TEAM NOTE (Hidden from visitor)</div>' : ''}
         <div style="white-space:pre-wrap;">${esc(m.body)}</div>
-        ${atts}${ment}
-        <div class="inbox-bubble-time">${new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${esc(m.channel)}</div>
+        ${waLoc}${atts}${ment}
+        <div class="inbox-bubble-time">${new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${esc(m.channel)}${statusTick}</div>
       </div>`;
     })
     .join('');
@@ -593,4 +634,217 @@ async function handleCreateSnippet(e) {
   e.target.reset();
   renderSnippetsModal();
   deps.showToast(`Snippet /${res.snippet.shortcut} saved`);
+}
+
+// ==========================================
+// META WHATSAPP CLOUD API (24h Window, Template Picker & Settings Modal)
+// ==========================================
+function renderWhatsAppComposerState() {
+  const banner = document.getElementById('inbox-wa-window-banner');
+  const tplBar = document.getElementById('inbox-wa-template-bar');
+  const sendBtn = document.getElementById('btn-inbox-send');
+  const ch = document.getElementById('inbox-reply-channel')?.value || state.activeDetail?.conversation?.channel;
+  const isWa = state.composerMode !== 'internal_note' && ch === 'whatsapp' && Boolean(state.activeDetail);
+  if (!banner || !tplBar) return;
+  if (!isWa) {
+    banner.classList.add('hidden');
+    tplBar.classList.add('hidden');
+    if (sendBtn && state.composerMode !== 'internal_note') sendBtn.disabled = false;
+    return;
+  }
+
+  const contact = state.activeDetail?.contact;
+  const win = state.activeDetail?.conversation?.whatsappWindow || { open: false, remainingMs: 0 };
+  const approved = (state.waTemplates || []).filter((t) => String(t.status).toUpperCase() === 'APPROVED');
+
+  const tplSel = document.getElementById('inbox-wa-template-select');
+  if (tplSel) {
+    tplSel.innerHTML = approved.length
+      ? approved.map((t) => `<option value="${esc(t.name)}" data-lang="${esc(t.language)}">${esc(t.name)} (${esc(t.language)})</option>`).join('')
+      : '<option value="">No approved templates synced</option>';
+    updateWaTemplatePreview();
+  }
+
+  if (contact?.dndWhatsapp) {
+    banner.className = 'status-banner warn';
+    banner.textContent = 'This contact opted out of WhatsApp messages (STOP/UNSUBSCRIBE). Outbound sends are blocked until they reply START.';
+    banner.classList.remove('hidden');
+    tplBar.classList.add('hidden');
+    if (sendBtn) sendBtn.disabled = true;
+    return;
+  }
+
+  if (win.open) {
+    const hrs = Math.floor(win.remainingMs / 3_600_000);
+    const mins = Math.floor((win.remainingMs % 3_600_000) / 60_000);
+    banner.className = 'status-banner ok';
+    banner.textContent = `WhatsApp 24h customer service window open · ${hrs}h ${mins}m left for free-form replies.`;
+    banner.classList.remove('hidden');
+    tplBar.classList.toggle('hidden', approved.length === 0);
+    if (sendBtn) sendBtn.disabled = false;
+  } else {
+    banner.className = 'status-banner warn';
+    banner.textContent = 'Outside the 24-hour WhatsApp window — select an approved Meta template below to re-engage this contact.';
+    banner.classList.remove('hidden');
+    tplBar.classList.remove('hidden');
+    if (sendBtn) sendBtn.disabled = true;
+  }
+}
+
+function updateWaTemplatePreview() {
+  const prev = document.getElementById('inbox-wa-template-preview');
+  const sel = document.getElementById('inbox-wa-template-select');
+  const varsRaw = document.getElementById('inbox-wa-template-vars')?.value || '';
+  if (!prev || !sel) return;
+  const tpl = (state.waTemplates || []).find((t) => t.name === sel.value);
+  if (!tpl) {
+    prev.textContent = 'Connect WhatsApp and sync approved Meta templates to send outside 24h.';
+    return;
+  }
+  const vars = varsRaw.split(',').map((s) => s.trim());
+  const rendered = String(tpl.bodyText || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (_m, i) => vars[Number(i) - 1] || `{{${i}}}`);
+  prev.textContent = rendered ? `Preview: ${rendered}` : `Template: ${tpl.name}`;
+}
+
+async function handleSendWaTemplate() {
+  if (!state.activeId) return;
+  const sel = document.getElementById('inbox-wa-template-select');
+  const tplName = sel?.value;
+  if (!tplName) {
+    deps.showToast('Sync an approved Meta template first.', { type: 'warning' });
+    return;
+  }
+  const lang = sel.selectedOptions?.[0]?.getAttribute('data-lang') || 'en_US';
+  const vars = (document.getElementById('inbox-wa-template-vars')?.value || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const btn = document.getElementById('btn-inbox-wa-send-template');
+  const run = async () => {
+    try {
+      const res = await api(`/api/whatsapp/conversations/${state.activeId}/send-template`, {
+        method: 'POST',
+        body: JSON.stringify({ templateName: tplName, templateLanguage: lang, variables: vars }),
+      });
+      if (res.message && state.activeDetail && !state.activeDetail.messages.some((m) => m.id === res.message.id)) {
+        state.activeDetail.messages.push(res.message);
+        renderTimeline();
+      }
+      deps.showToast(`WhatsApp template "${tplName}" sent!`, { type: 'success' });
+      void loadConversations();
+    } catch (err) {
+      deps.showToast(err, { type: 'error', context: 'sending WhatsApp template' });
+    }
+  };
+  await (window.__lpFeedback ? window.__lpFeedback.withButtonLoading(btn, 'Sending...', run) : run());
+}
+
+async function loadWhatsAppMeta() {
+  try {
+    const [aRes, tRes, cRes] = await Promise.all([
+      api('/api/whatsapp/accounts'),
+      api('/api/whatsapp/templates'),
+      api('/api/whatsapp/consent-logs'),
+    ]);
+    state.waAccounts = aRes.accounts || [];
+    state.waTemplates = tRes.templates || [];
+    state.waConsentLogs = cRes.logs || [];
+    renderWhatsAppModal();
+    renderWhatsAppComposerState();
+  } catch (err) {
+    deps.showToast(err, { type: 'error', context: 'loading WhatsApp settings' });
+  }
+}
+
+function renderWhatsAppModal() {
+  const acctBox = document.getElementById('wa-accounts-list');
+  const tplBox = document.getElementById('wa-templates-list');
+  const logBox = document.getElementById('wa-consent-logs-list');
+
+  if (acctBox) {
+    acctBox.innerHTML = state.waAccounts.length
+      ? state.waAccounts
+          .map((a) => {
+            const pillCls = a.status === 'connected' ? 'pill-green' : a.status === 'error' ? 'pill-red' : 'pill-amber';
+            const errHtml = a.lastError ? `<div role="alert" style="margin-top:4px;font-size:0.74rem;color:var(--danger-text);">${esc(a.lastError)}</div>` : '';
+            return `<div class="task-item" style="align-items:flex-start;">
+              <div>
+                <strong>${esc(a.displayName)}</strong> <span class="pill ${pillCls}">${esc(a.status)}</span>
+                <div class="muted" style="font-size:0.73rem;">Phone ID: <code>${esc(a.phoneNumberId)}</code> · WABA: <code>${esc(a.wabaId || '—')}</code></div>
+                <div class="muted" style="font-size:0.72rem;">Verify Token: <code>${esc(a.verifyToken)}</code> · Access Token: ${a.hasAccessToken ? 'Saved (encrypted)' : 'Missing'}</div>
+                ${errHtml}
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm btn-wa-sync" data-id="${esc(a.id)}">Sync Templates</button>
+            </div>`;
+          })
+          .join('')
+      : '<div class="muted" style="font-size:0.78rem;">No WhatsApp accounts connected yet.</div>';
+
+    acctBox.querySelectorAll('.btn-wa-sync').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const run = async () => {
+          try {
+            const r = await api(`/api/whatsapp/accounts/${btn.dataset.id}/sync-templates`, { method: 'POST' });
+            deps.showToast(`Synced ${r.syncedCount} WhatsApp templates!`, { type: 'success' });
+          } catch (err) {
+            deps.showToast(err, { type: 'error', context: 'syncing WhatsApp templates' });
+          } finally {
+            await loadWhatsAppMeta();
+          }
+        };
+        await (window.__lpFeedback ? window.__lpFeedback.withButtonLoading(btn, 'Syncing...', run) : run());
+      })
+    );
+  }
+
+  if (tplBox) {
+    tplBox.innerHTML = state.waTemplates.length
+      ? state.waTemplates
+          .map(
+            (t) => `<div class="task-item">
+              <div><strong>${esc(t.name)}</strong> <span class="muted">(${esc(t.language)})</span><div class="muted" style="font-size:0.73rem;">${esc(t.bodyText || '')}</div></div>
+              <span class="pill ${t.status === 'APPROVED' ? 'pill-green' : t.status === 'REJECTED' ? 'pill-red' : 'pill-amber'}">${esc(t.status)}</span>
+            </div>`
+          )
+          .join('')
+      : '<div class="muted" style="font-size:0.78rem;">No templates synced yet.</div>';
+  }
+
+  if (logBox) {
+    logBox.innerHTML = state.waConsentLogs.length
+      ? state.waConsentLogs
+          .slice(0, 15)
+          .map(
+            (l) => `<div class="task-item">
+              <span><strong>${esc(l.phoneE164 || 'Contact')}</strong> · <code>${esc(l.keyword)}</code> (${esc(l.source)})</span>
+              <span class="pill ${l.action === 'opt_out' ? 'pill-red' : 'pill-green'}">${esc(l.action)}</span>
+            </div>`
+          )
+          .join('')
+      : '<div class="muted" style="font-size:0.78rem;">No consent events recorded yet.</div>';
+  }
+}
+
+async function handleSaveWaAccount(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/api/whatsapp/accounts', {
+      method: 'POST',
+      body: JSON.stringify({
+        displayName: String(fd.get('displayName') || '').trim(),
+        displayPhoneNumber: String(fd.get('displayPhoneNumber') || '').trim(),
+        phoneNumberId: String(fd.get('phoneNumberId') || '').trim(),
+        wabaId: String(fd.get('wabaId') || '').trim(),
+        accessToken: String(fd.get('accessToken') || '').trim() || undefined,
+        appSecret: String(fd.get('appSecret') || '').trim() || undefined,
+        verifyToken: String(fd.get('verifyToken') || '').trim() || undefined,
+      }),
+    });
+    e.target.reset();
+    deps.showToast('WhatsApp account saved with encrypted credentials.', { type: 'success' });
+    await loadWhatsAppMeta();
+  } catch (err) {
+    deps.showToast(err, { type: 'error', context: 'saving WhatsApp account' });
+  }
 }

@@ -46,7 +46,7 @@ test('Step 17 Unit: PWA files and Expo gray-label mobile scaffold exist and pars
   const swText = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.ok(swText.includes("addEventListener('push'"));
   assert.ok(swText.includes("addEventListener('notificationclick'"));
-  assert.ok(swText.includes("leadpulse-pwa-v13"));
+  assert.match(swText, /leadpulse-pwa-v\d+/);
 });
 
 test('Step 2 Push Unit: payload formatting, RS256 FCM JWT & ES256 APNs IEEE-P1363 JWT signing', () => {

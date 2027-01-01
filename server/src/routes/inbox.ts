@@ -33,6 +33,13 @@ import {
   sanitizeWidgetColor,
 } from '../inbox/helpers.js';
 import { broadcastInboxMessage, broadcastToWorkspaceAgents } from '../inbox/ws-hub.js';
+import {
+  isWhatsApp24hWindowOpen,
+  sendCompliantWhatsAppMessage,
+  WhatsAppNotConfiguredError,
+  WhatsAppOptOutError,
+  WhatsAppWindowClosedError,
+} from '../whatsapp/service.js';
 import { InsufficientWalletBalanceError, sendCompliantSms } from '../sms/service.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -82,7 +89,7 @@ const publicMessageSchema = z.object({
 
 const adminMessageSchema = z.object({
   body: z.string().trim().min(1).max(4000),
-  channel: z.enum(['web_chat', 'email', 'sms', 'mms', 'call', 'review', 'internal_note']).optional(),
+  channel: z.enum(['web_chat', 'email', 'sms', 'mms', 'whatsapp', 'call', 'review', 'internal_note']).optional(),
   isInternal: z.boolean().optional().default(false),
   attachments: z
     .array(
@@ -626,7 +633,7 @@ export function createInboxAdminRouter(
         else if (filter === 'assigned') conds.push(eq(conversations.assignedToUserId, auth.userId));
         else if (filter === 'starred') conds.push(eq(conversations.isStarred, true));
         else if (filter === 'snoozed') conds.push(eq(conversations.status, 'snoozed'));
-        if (channel && ['web_chat', 'email', 'sms', 'mms', 'call', 'review'].includes(channel)) {
+        if (channel && ['web_chat', 'email', 'sms', 'mms', 'whatsapp', 'call', 'review'].includes(channel)) {
           conds.push(eq(conversations.channel, channel as any));
         }
         if (q) {
@@ -705,6 +712,7 @@ export function createInboxAdminRouter(
           conversation: {
             ...conv,
             sla: computeSlaState({ slaDueAt: conv.slaDueAt, firstResponseAt: conv.firstResponseAt }),
+            whatsappWindow: isWhatsApp24hWindowOpen(conv.lastInboundAt),
           },
           messages: msgRows,
           contact,
@@ -776,9 +784,33 @@ export function createInboxAdminRouter(
       const mentions = isInternal ? extractMentions(d.body) : [];
       const now = new Date();
 
+      // If sending outbound WhatsApp through the Inbox, enforce 24h window + DND + Meta Cloud API!
+      const requestedChannel = isInternal ? 'internal_note' : d.channel;
+      if (!isInternal && requestedChannel === 'whatsapp') {
+        try {
+          const waOut = await sendCompliantWhatsAppMessage({
+            actorUserId: auth.userId,
+            workspaceId: auth.workspaceId,
+            conversationId: id,
+            body: d.body,
+          });
+          return void res.status(201).json({ message: waOut.messageRow, providerMsgId: waOut.providerMsgId });
+        } catch (err) {
+          const status =
+            err instanceof WhatsAppWindowClosedError
+              ? 409
+              : err instanceof WhatsAppOptOutError || err instanceof WhatsAppNotConfiguredError
+              ? 400
+              : 400;
+          return void res.status(status).json({
+            error: err instanceof Error ? err.message : 'WhatsApp send blocked.',
+            code: err instanceof WhatsAppWindowClosedError ? err.code : err instanceof WhatsAppOptOutError ? err.code : err instanceof WhatsAppNotConfiguredError ? err.code : 'WA_ERROR',
+          });
+        }
+      }
+
       // If sending outbound SMS/MMS through the Inbox, dispatch via compliant SMS service (DND + quiet hours + atomic wallet debit)!
       let smsProviderMsgId: string | null = null;
-      const requestedChannel = isInternal ? 'internal_note' : d.channel;
       if (!isInternal && (requestedChannel === 'sms' || requestedChannel === 'mms')) {
         const [cvMeta] = await withTenantDb({ userId: auth.userId, workspaceId: auth.workspaceId }, async (tx) => {
           const [cv] = await tx.select({ contactId: conversations.contactId }).from(conversations).where(and(eq(conversations.id, id), eq(conversations.workspaceId, auth.workspaceId))).limit(1);

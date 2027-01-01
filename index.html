@@ -1160,6 +1160,7 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
               <span>Calls &amp; Softphone</span>
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-whatsapp">WhatsApp</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-sms">SMS, A2P &amp; Wallet</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-snippets">/ Snippets</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-inbox-open-widget">Widget &amp; Embed</button>
@@ -1185,6 +1186,7 @@
             <select id="inbox-channel-filter" style="margin:8px 0;padding:6px 8px;font-size:0.8rem;">
               <option value="">All channels</option>
               <option value="web_chat">Web Chat</option>
+              <option value="whatsapp">WhatsApp</option>
               <option value="sms">SMS</option>
               <option value="email">Email</option>
               <option value="call">Call</option>
@@ -1220,6 +1222,7 @@
                   <button type="button" class="inbox-mode-btn" data-mode="internal_note">🔒 Internal Note</button>
                   <select id="inbox-reply-channel" style="width:auto;padding:3px 6px;font-size:0.74rem;margin-left:4px;">
                     <option value="web_chat">Web Chat</option>
+                    <option value="whatsapp">WhatsApp</option>
                     <option value="sms">SMS</option>
                     <option value="mms">MMS</option>
                     <option value="email">Email</option>
@@ -1231,6 +1234,15 @@
                 </label>
               </div>
               <div id="inbox-snippet-popup" class="inbox-snippet-popup hidden"></div>
+              <div id="inbox-wa-window-banner" class="status-banner hidden" style="margin-bottom:8px;padding:8px 10px;font-size:0.78rem;"></div>
+              <div id="inbox-wa-template-bar" class="hidden" style="margin-bottom:8px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sidebar);">
+                <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                  <select id="inbox-wa-template-select" style="flex:1;min-width:180px;font-size:0.8rem;"></select>
+                  <input type="text" id="inbox-wa-template-vars" placeholder="Template vars (comma-sep: Alex, Tomorrow)" style="flex:1.2;min-width:180px;font-size:0.8rem;" />
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-inbox-wa-send-template">Send Template</button>
+                </div>
+                <div id="inbox-wa-template-preview" class="muted" style="font-size:0.74rem;margin-top:5px;"></div>
+              </div>
               <form id="inbox-composer-form">
                 <textarea id="inbox-composer-input" rows="2" placeholder="Write a reply... type / for snippets or @name in Internal Notes"></textarea>
                 <div id="inbox-sms-calc" class="sms-calc-bar hidden"></div>
@@ -2624,6 +2636,49 @@
         <textarea name="body" rows="2" placeholder="Supports {{first_name}}, {{full_name}}, {{email}}, {{workspace.name}}" required></textarea>
         <button type="submit" class="btn btn-primary btn-sm" style="margin-top:6px;">Save Snippet</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Step 3 WhatsApp Business Cloud API Setup, Templates & Consent Logs Modal -->
+  <div id="inbox-whatsapp-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide" style="max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 style="margin:0;font-size:1.1rem;">WhatsApp Business Cloud API Setup &amp; Templates</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-whatsapp-modal">✕</button>
+      </div>
+      <div class="muted" style="font-size:0.76rem;margin:8px 0 12px;">
+        Webhook URL: <code id="wa-webhook-url">/api/webhooks/whatsapp</code> · Verifies <code>X-Hub-Signature-256</code> HMAC and enforces the 24-hour customer service window.
+      </div>
+      <div class="question-editor-box" style="margin-bottom:12px;">
+        <div class="muted" style="font-weight:700;margin-bottom:6px;">Connect Meta WhatsApp Phone Number</div>
+        <form id="wa-account-form">
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" name="displayName" placeholder="Display Name (e.g. Support Line)" required />
+            <input type="text" name="displayPhoneNumber" placeholder="+1 555 123 4567" />
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="text" name="phoneNumberId" placeholder="Meta Phone Number ID *" required />
+            <input type="text" name="wabaId" placeholder="WhatsApp Business Account (WABA) ID" />
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <input type="password" name="accessToken" autocomplete="off" placeholder="Permanent System User Access Token (encrypted)" />
+            <input type="password" name="appSecret" autocomplete="off" placeholder="Meta App Secret (optional override)" />
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <input type="text" name="verifyToken" placeholder="Webhook verify token (auto-generated if blank)" style="flex:1;" />
+            <button type="submit" class="btn btn-primary btn-sm">Save Account</button>
+          </div>
+        </form>
+        <div id="wa-accounts-list" style="margin-top:10px;"></div>
+      </div>
+      <div class="question-editor-box" style="margin-bottom:12px;">
+        <div class="muted" style="font-weight:700;margin-bottom:6px;">Synced Meta Message Templates</div>
+        <div id="wa-templates-list" class="muted" style="font-size:0.78rem;">No templates synced yet.</div>
+      </div>
+      <div class="question-editor-box">
+        <div class="muted" style="font-weight:700;margin-bottom:6px;">Consent Audit Log (STOP / UNSUBSCRIBE / START)</div>
+        <div id="wa-consent-logs-list" class="muted" style="font-size:0.78rem;">No consent events yet.</div>
+      </div>
     </div>
   </div>
 

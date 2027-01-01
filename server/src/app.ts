@@ -49,6 +49,7 @@ import {
 import { createInboxAdminRouter, createInboxPublicRouter } from './routes/inbox.js';
 import { createEmailAdminRouter, createEmailPublicRouter } from './routes/email.js';
 import { createSmsAdminRouter, createSmsPublicRouter } from './routes/sms.js';
+import { createWhatsAppAdminRouter, createWhatsAppPublicRouter } from './routes/whatsapp.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -217,6 +218,7 @@ export function createApp() {
   // Raw body parser MUST run before express.json() so Stripe & Email webhook HMAC verification get exact bytes
   app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/email', express.raw({ type: 'application/json', limit: '2mb' }));
+  app.use('/api/webhooks/whatsapp', express.raw({ type: 'application/json', limit: '2mb' }));
   app.use('/api/webhooks/twilio', express.urlencoded({ extended: false }));
   app.use('/api/webhooks/voice', express.urlencoded({ extended: false }));
 
@@ -1506,6 +1508,9 @@ export function createApp() {
   // Step 8 Signed Twilio Inbound & Status Webhooks
   app.use('/', createSmsPublicRouter());
 
+  // Meta WhatsApp Business Cloud API Public Webhook (GET verify challenge + POST X-Hub-Signature-256 HMAC)
+  app.use('/', createWhatsAppPublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1553,6 +1558,9 @@ export function createApp() {
 
   // Step 8 Admin 2-Way SMS/MMS, Numbers, A2P 10DLC / TRAI DLT, Keywords, Consents & Prepaid Wallet
   app.use('/api', createSmsAdminRouter(apiRateLimit));
+
+  // Admin Meta WhatsApp Cloud API accounts, synced templates, consent logs & template sends
+  app.use('/api', createWhatsAppAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

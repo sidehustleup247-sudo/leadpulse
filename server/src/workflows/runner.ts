@@ -22,6 +22,7 @@ import { sendSignedWebhook } from '../forms/webhooks.js';
 import { broadcastToWorkspaceAgents } from '../inbox/ws-hub.js';
 import { getJobQueue } from '../queue.js';
 import { sendCompliantSms } from '../sms/service.js';
+import { sendCompliantWhatsAppMessage } from '../whatsapp/service.js';
 import {
   buildStepIdempotencyKey,
   conditionAstSchema,
@@ -330,6 +331,38 @@ async function executeSingleNode(params: {
         bypassQuietHours: Boolean(cfg.bypassQuietHours),
       });
       return { status: 'succeeded', output: { smsProvider: res.provider, providerMsgId: res.providerMsgId }, nextNodeId: defaultNext };
+    }
+
+    case 'send_whatsapp_template': {
+      const templateName = String(cfg.templateName || '').trim();
+      if (!templateName) return { status: 'skipped', output: { reason: 'missing templateName' }, nextNodeId: defaultNext };
+      if (contact?.dndWhatsapp) return { status: 'skipped', output: { reason: 'dnd_whatsapp=true' }, nextNodeId: defaultNext };
+      const toPhone = String(contact?.phoneE164 || contact?.phoneRaw || cfg.toPhone || '').trim();
+      if (!toPhone) return { status: 'skipped', output: { reason: 'no recipient phone' }, nextNodeId: defaultNext };
+      const rawVars = Array.isArray(cfg.variables)
+        ? cfg.variables.map((v) => interpolateWorkflowText(String(v ?? ''), ctx))
+        : typeof cfg.variables === 'object' && cfg.variables
+        ? Object.fromEntries(
+            Object.entries(cfg.variables as Record<string, unknown>).map(([k, v]) => [
+              k,
+              interpolateWorkflowText(String(v ?? ''), ctx),
+            ])
+          )
+        : [];
+      const res = await sendCompliantWhatsAppMessage({
+        actorUserId,
+        workspaceId: wsId,
+        contactId,
+        toPhone,
+        templateName,
+        templateLanguage: String(cfg.templateLanguage || 'en_US'),
+        templateVariables: rawVars,
+      });
+      return {
+        status: 'succeeded',
+        output: { channel: 'whatsapp', templateName, providerMsgId: res.providerMsgId },
+        nextNodeId: defaultNext,
+      };
     }
 
     case 'webhook': {
