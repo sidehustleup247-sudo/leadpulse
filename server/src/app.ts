@@ -61,6 +61,7 @@ import { wireAffiliatePaymentListener } from './affiliates/service.js';
 import { createStorefrontAdminRouter, createStorefrontPublicRouter } from './routes/storefront.js';
 import { wireStorefrontOrderListener } from './storefront/service.js';
 import { createOutboundAdminRouter } from './routes/outbound.js';
+import { createRetentionAdminRouter, createRetentionPublicRouter } from './routes/retention.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -137,6 +138,8 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/storefront-ui.js': 'storefront-ui.js',
   '/storefront-public.js': 'storefront-public.js',
   '/outbound-ui.js': 'outbound-ui.js',
+  '/retention-ui.js': 'retention-ui.js',
+  '/retention-public.js': 'retention-public.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
@@ -1552,6 +1555,9 @@ export function createApp() {
   // Step 11 of 14: Isolated Multi-Product E-Commerce Storefront (/store/:slug, /api/public/store/*)
   app.use('/', createStorefrontPublicRouter());
 
+  // Step 13 of 14: Webinars (/w/:slug), Help Center (/help) & Ticket CSAT (/csat/:token)
+  app.use('/', createRetentionPublicRouter());
+
   // Step 9 Public Booking Pages (/book/:slug, /book/manage/:token, /book-widget.js, /api/public/calendars/*, OAuth callback)
   app.use('/', createCalendarsPublicRouter());
 
@@ -1629,6 +1635,9 @@ export function createApp() {
 
   // Step 12 of 14: Outbound Sales Accelerators (Power Dialer, Multi-Inbox Rotation & Waterfall Enrichment)
   app.use('/api', createOutboundAdminRouter(apiRateLimit));
+
+  // Step 13 of 14: Webinars, Helpdesk Ticketing & Public Knowledge Base (AI-Bot Indexing Hook)
+  app.use('/api', createRetentionAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

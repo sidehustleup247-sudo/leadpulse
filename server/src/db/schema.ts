@@ -4139,3 +4139,196 @@ export const enrichmentJobs = lpV2.table('enrichment_jobs', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
 });
+
+// ==========================================
+// STEP 13 OF 14: Webinars, Helpdesk Ticketing & Public Knowledge Base
+// ==========================================
+
+export const webinars = lpV2.table('webinars', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  description: text('description').default('').notNull(),
+  mode: text('mode').default('live').notNull(), // 'live' | 'evergreen'
+  roomProvider: text('room_provider').default('embed').notNull(), // 'livekit' | 'daily' | 'mux_live' | 'embed'
+  embedUrl: text('embed_url').default('').notNull(),
+  replayUrl: text('replay_url').default('').notNull(),
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+  timezone: text('timezone').default('UTC').notNull(),
+  durationMinutes: integer('duration_minutes').default(60).notNull(),
+  hostName: text('host_name').default('').notNull(),
+  status: text('status').default('draft').notNull(), // 'draft' | 'scheduled' | 'live' | 'ended' | 'replay'
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const webinarRegistrations = lpV2.table(
+  'webinar_registrations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    webinarId: uuid('webinar_id')
+      .notNull()
+      .references(() => webinars.id, { onDelete: 'cascade' }),
+    contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+    name: text('name').default('').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone').default('').notNull(),
+    status: text('status').default('registered').notNull(), // 'registered' | 'attended' | 'missed'
+    remindersJson: jsonb('reminders_json')
+      .$type<Array<{ offset: string; sendAtIso: string; channel: string }>>()
+      .default([])
+      .notNull(),
+    attendedAt: timestamp('attended_at', { withTimezone: true }),
+    watchSeconds: integer('watch_seconds').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('webinar_registrations_uniq').on(t.webinarId, t.email)]
+);
+
+export const webinarChatMessages = lpV2.table('webinar_chat_messages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  webinarId: uuid('webinar_id')
+    .notNull()
+    .references(() => webinars.id, { onDelete: 'cascade' }),
+  senderName: text('sender_name').default('Attendee').notNull(),
+  body: text('body').notNull(),
+  isQuestion: boolean('is_question').default(false).notNull(),
+  isHost: boolean('is_host').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const webinarOffers = lpV2.table('webinar_offers', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  webinarId: uuid('webinar_id')
+    .notNull()
+    .references(() => webinars.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description').default('').notNull(),
+  ctaLabel: text('cta_label').default('Claim Offer').notNull(),
+  ctaUrl: text('cta_url').default('#').notNull(),
+  showAtSeconds: integer('show_at_seconds').default(0).notNull(),
+  durationSeconds: integer('duration_seconds').default(300).notNull(),
+  clicksCount: integer('clicks_count').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const ticketSlaPolicies = lpV2.table(
+  'ticket_sla_policies',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    priority: text('priority').notNull(), // 'low' | 'medium' | 'high' | 'urgent'
+    firstResponseMinutes: integer('first_response_minutes').notNull(),
+    resolutionMinutes: integer('resolution_minutes').notNull(),
+    isDefault: boolean('is_default').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('ticket_sla_ws_prio_uniq').on(t.workspaceId, t.priority)]
+);
+
+export const tickets = lpV2.table('tickets', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  ticketNumber: text('ticket_number').notNull(),
+  conversationId: uuid('conversation_id').references(() => conversations.id, { onDelete: 'set null' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  slaPolicyId: uuid('sla_policy_id').references(() => ticketSlaPolicies.id, { onDelete: 'set null' }),
+  subject: text('subject').notNull(),
+  priority: text('priority').default('medium').notNull(), // 'low' | 'medium' | 'high' | 'urgent'
+  status: text('status').default('open').notNull(), // 'open' | 'pending' | 'waiting' | 'resolved' | 'closed'
+  assigneeUserId: uuid('assignee_user_id').references(() => users.id, { onDelete: 'set null' }),
+  firstResponseDueAt: timestamp('first_response_due_at', { withTimezone: true }),
+  resolutionDueAt: timestamp('resolution_due_at', { withTimezone: true }),
+  firstResponseAt: timestamp('first_response_at', { withTimezone: true }),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+  csatToken: text('csat_token').unique(),
+  csatScore: integer('csat_score'),
+  csatComment: text('csat_comment').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const ticketMessages = lpV2.table('ticket_messages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  ticketId: uuid('ticket_id')
+    .notNull()
+    .references(() => tickets.id, { onDelete: 'cascade' }),
+  senderType: text('sender_type').default('agent').notNull(), // 'customer' | 'agent' | 'system'
+  senderName: text('sender_name').default('').notNull(),
+  body: text('body').notNull(),
+  isInternal: boolean('is_internal').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const kbCollections = lpV2.table(
+  'kb_collections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    description: text('description').default('').notNull(),
+    position: integer('position').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('kb_collections_ws_slug_uniq').on(t.workspaceId, t.slug)]
+);
+
+export const kbArticles = lpV2.table('kb_articles', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  collectionId: uuid('collection_id').references(() => kbCollections.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  slug: text('slug').notNull().unique(),
+  bodyMarkdown: text('body_markdown').default('').notNull(),
+  excerpt: text('excerpt').default('').notNull(),
+  seoTitle: text('seo_title').default('').notNull(),
+  seoDescription: text('seo_description').default('').notNull(),
+  tagsJson: jsonb('tags_json').$type<string[]>().default([]).notNull(),
+  status: text('status').default('draft').notNull(), // 'draft' | 'published'
+  aiSourceId: uuid('ai_source_id').references(() => aiKnowledgeSources.id, { onDelete: 'set null' }),
+  helpfulYes: integer('helpful_yes').default(0).notNull(),
+  helpfulNo: integer('helpful_no').default(0).notNull(),
+  viewsCount: integer('views_count').default(0).notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const kbFeedback = lpV2.table('kb_feedback', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  articleId: uuid('article_id')
+    .notNull()
+    .references(() => kbArticles.id, { onDelete: 'cascade' }),
+  helpful: boolean('helpful').notNull(),
+  comment: text('comment').default('').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

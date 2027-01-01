@@ -34,6 +34,9 @@ export const WORKFLOW_TRIGGER_TYPES = [
   'cart.abandoned',
   'order.fulfilled',
   'order.cancelled',
+  'webinar.registered',
+  'webinar.attended',
+  'webinar.missed',
   'inbound.webhook',
   'manual',
 ] as const;

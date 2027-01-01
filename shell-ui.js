@@ -77,6 +77,9 @@ export const VIEW_META = {
   docs: { group: 'More Tools', title: 'Docs & Invoices', navTab: 'docs', subnav: null },
   courses: { group: 'Courses & Community', title: 'Courses', navTab: 'courses', subnav: 'learn' },
   communities: { group: 'Courses & Community', title: 'Communities', navTab: 'courses', subnav: 'learn' },
+  webinars: { group: 'Courses & Community', title: 'Webinars', navTab: 'courses', subnav: 'learn' },
+  helpdesk: { group: 'More Tools', title: 'Helpdesk', navTab: 'helpdesk', subnav: null },
+  kb: { group: 'More Tools', title: 'Help Center', navTab: 'kb', subnav: null },
   platform: { group: 'Settings', title: 'Platform & Settings', navTab: 'platform', subnav: null },
 };
 
@@ -549,6 +552,33 @@ export function initAppShell({ switchTab, escapeHtml }) {
       hint: 'Action',
       keywords: 'store ecommerce shop products variants cart shipping orders fulfillment packing slip',
       run: () => switchTab('store'),
+    },
+    {
+      id: 'act-webinars',
+      kind: 'action',
+      group: 'Quick Action',
+      label: 'Open Live & Evergreen Webinars',
+      hint: 'Action',
+      keywords: 'webinar live evergreen replay qa chat offers livekit daily mux',
+      run: () => switchTab('webinars'),
+    },
+    {
+      id: 'act-helpdesk',
+      kind: 'action',
+      group: 'Quick Action',
+      label: 'Open Helpdesk & Support Tickets',
+      hint: 'Action',
+      keywords: 'helpdesk support ticket sla breach csat inbox',
+      run: () => switchTab('helpdesk'),
+    },
+    {
+      id: 'act-kb',
+      kind: 'action',
+      group: 'Quick Action',
+      label: 'Open Knowledge Base (Help Center)',
+      hint: 'Action',
+      keywords: 'knowledge base help center docs articles faq ai index',
+      run: () => switchTab('kb'),
     },
     {
       id: 'act-platform',

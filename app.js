@@ -23,6 +23,7 @@ import { initSocialPlannerModule, refreshSocialPlannerView } from './social-plan
 import { initAffiliatesModule, refreshAffiliatesView } from './affiliates-ui.js';
 import { initStorefrontModule, refreshStorefrontView } from './storefront-ui.js';
 import { initOutboundAccelerators, refreshOutboundAll } from './outbound-ui.js';
+import { initRetentionModule, refreshHelpdeskView, refreshKbView, refreshWebinarsView } from './retention-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
@@ -178,6 +179,12 @@ function switchTab(tabName) {
     void refreshCoursesView();
   } else if (tabName === 'communities') {
     void refreshCommunitiesView();
+  } else if (tabName === 'webinars') {
+    void refreshWebinarsView();
+  } else if (tabName === 'helpdesk') {
+    void refreshHelpdeskView();
+  } else if (tabName === 'kb') {
+    void refreshKbView();
   } else if (tabName === 'analytics') {
     void refreshAnalyticsView();
     void refreshSetupChecklist({ store, switchTab, escapeHtml });
@@ -1172,6 +1179,7 @@ async function bootstrap() {
   initAffiliatesModule({ store, escapeHtml, showToast });
   initStorefrontModule({ store, escapeHtml, showToast });
   initOutboundAccelerators({ store, escapeHtml, showToast });
+  initRetentionModule({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });

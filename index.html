@@ -102,6 +102,14 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
               <span class="sidebar-label">Courses &amp; Community</span>
             </button>
+            <button type="button" class="nav-tab sidebar-item" data-tab="helpdesk" data-tooltip="Helpdesk" title="Helpdesk" aria-label="Helpdesk">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+              <span class="sidebar-label">Helpdesk</span>
+            </button>
+            <button type="button" class="nav-tab sidebar-item" data-tab="kb" data-tooltip="Help Center" title="Help Center" aria-label="Help Center">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="sidebar-label">Help Center</span>
+            </button>
           </div>
         </div>
       </nav>
@@ -252,6 +260,10 @@
         <button type="button" class="group-subnav-btn" data-group-target="communities">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
           <span>Communities</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="webinars">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+          <span>Webinars</span>
         </button>
       </nav>
 
@@ -1189,6 +1201,112 @@
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Step 13 of 14: Live & Evergreen Webinars -->
+      <section id="view-webinars" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Live &amp; Evergreen Webinars</h1>
+            <p>Branded registration pages, .ics calendar &amp; 24h/1h/10m reminders, LiveKit/Daily/Mux adapters (with YouTube/Vimeo fallback), timed CTA offers, Q&amp;A chat &amp; replays.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-webinars-refresh">Refresh</button>
+        </div>
+        <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+          <form id="webinar-create-form" class="card">
+            <strong style="display:block;margin-bottom:8px;">Create Webinar</strong>
+            <input type="text" name="title" placeholder="Webinar title" required style="margin-bottom:6px;" />
+            <div class="row-2" style="margin-bottom:6px;">
+              <select name="mode"><option value="live">Live</option><option value="evergreen">Evergreen</option></select>
+              <select name="roomProvider"><option value="embed">YouTube / Vimeo Embed</option><option value="livekit">LiveKit</option><option value="daily">Daily.co</option><option value="mux_live">Mux Live</option></select>
+            </div>
+            <input type="url" name="embedUrl" placeholder="YouTube/Vimeo embed https:// URL (fallback)" style="margin-bottom:6px;" />
+            <input type="datetime-local" name="scheduledAt" style="margin-bottom:6px;" />
+            <input type="text" name="hostName" placeholder="Host name" style="margin-bottom:8px;" />
+            <button type="submit" class="btn btn-primary btn-sm">Create Webinar</button>
+          </form>
+          <form id="webinar-offer-form" class="card">
+            <strong style="display:block;margin-bottom:8px;">Add Timed Clickable Offer</strong>
+            <select name="webinarId" id="webinar-offer-select" style="margin-bottom:6px;"><option value="">Create a webinar first</option></select>
+            <input type="text" name="title" placeholder="Offer title" required style="margin-bottom:6px;" />
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" name="ctaLabel" value="Claim Offer" />
+              <input type="url" name="ctaUrl" placeholder="https://checkout..." required />
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <input type="number" name="showAtSeconds" value="60" min="0" placeholder="Show at (sec)" />
+              <input type="number" name="durationSeconds" value="300" min="10" placeholder="Duration (sec)" />
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Add Offer</button>
+          </form>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+          <table class="data-table"><thead><tr><th>Webinar</th><th>Room Status</th><th>Links</th></tr></thead><tbody id="webinars-tbody"></tbody></table>
+        </div>
+      </section>
+
+      <!-- Step 13 of 14: Helpdesk / Support Ticketing -->
+      <section id="view-helpdesk" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Helpdesk &amp; Support Ticketing</h1>
+            <p>Convert any Inbox thread into a tracked ticket with Low/Medium/High/Urgent SLA breach timers, internal notes, and CSAT survey link on close.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-helpdesk-refresh">Refresh</button>
+        </div>
+        <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+          <form id="ticket-create-form" class="card">
+            <strong style="display:block;margin-bottom:8px;">New Support Ticket</strong>
+            <input type="text" name="subject" placeholder="Issue summary" required style="margin-bottom:6px;" />
+            <select name="priority" style="margin-bottom:8px;"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+            <button type="submit" class="btn btn-primary btn-sm">Create Ticket</button>
+          </form>
+          <form id="ticket-from-conv-form" class="card">
+            <strong style="display:block;margin-bottom:8px;">Convert Inbox Thread → Ticket</strong>
+            <input type="text" name="conversationId" placeholder="Inbox Conversation UUID" required style="margin-bottom:6px;" />
+            <select name="priority" style="margin-bottom:8px;"><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select>
+            <button type="submit" class="btn btn-secondary btn-sm">Convert to Ticket</button>
+          </form>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+          <table class="data-table"><thead><tr><th>Ticket</th><th>Priority</th><th>SLA</th><th>Status</th><th>Actions</th></tr></thead><tbody id="helpdesk-tickets-tbody"></tbody></table>
+        </div>
+      </section>
+
+      <!-- Step 13 of 14: Public Knowledge Base (Help Center) -->
+      <section id="view-kb" class="view-pane hidden">
+        <div class="page-header">
+          <div>
+            <h1>Knowledge Base (Help Center)</h1>
+            <p>Searchable public docs portal at <code>/help</code> with Markdown editor, Yes/No ratings, and automatic indexing into your Step 5 AI Agent knowledge base.</p>
+          </div>
+          <div class="row-inline" style="gap:6px;">
+            <a class="btn btn-secondary btn-sm" href="/help" target="_blank">Open /help</a>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-kb-refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+          <form id="kb-collection-form" class="card">
+            <strong style="display:block;margin-bottom:8px;">Add Category</strong>
+            <div class="row-inline" style="gap:6px;">
+              <input type="text" name="name" placeholder="e.g. Getting Started" required style="flex:1;" />
+              <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+            </div>
+          </form>
+          <form id="kb-article-form" class="card">
+            <strong style="display:block;margin-bottom:8px;">New Article (Auto-indexes to AI Bot on Publish)</strong>
+            <input type="text" name="title" placeholder="Article title" required style="margin-bottom:6px;" />
+            <div class="row-2" style="margin-bottom:6px;">
+              <select name="collectionId" id="kb-article-col-select"><option value="">No Category</option></select>
+              <select name="status"><option value="published">Published</option><option value="draft">Draft</option></select>
+            </div>
+            <textarea name="bodyMarkdown" rows="3" placeholder="Write Markdown guide..." required style="margin-bottom:8px;"></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">Save Article</button>
+          </form>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+          <table class="data-table"><thead><tr><th>Article</th><th>Status</th><th>Helpful Rating</th><th>Link</th></tr></thead><tbody id="kb-articles-tbody"></tbody></table>
         </div>
       </section>
 
