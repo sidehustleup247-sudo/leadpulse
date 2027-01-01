@@ -60,6 +60,7 @@ import { createAffiliatesAdminRouter, createAffiliatesPublicRouter } from './rou
 import { wireAffiliatePaymentListener } from './affiliates/service.js';
 import { createStorefrontAdminRouter, createStorefrontPublicRouter } from './routes/storefront.js';
 import { wireStorefrontOrderListener } from './storefront/service.js';
+import { createOutboundAdminRouter } from './routes/outbound.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
 import { createWorkflowsAdminRouter, createWorkflowsPublicRouter } from './routes/workflows.js';
 import { createCallsAdminRouter, createCallsPublicRouter } from './routes/calls.js';
@@ -135,6 +136,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/affiliates-portal.js': 'affiliates-portal.js',
   '/storefront-ui.js': 'storefront-ui.js',
   '/storefront-public.js': 'storefront-public.js',
+  '/outbound-ui.js': 'outbound-ui.js',
   '/pwa-mobile.js': 'pwa-mobile.js',
   '/platform-ui.js': 'platform-ui.js',
   '/shell-ui.js': 'shell-ui.js',
@@ -1624,6 +1626,9 @@ export function createApp() {
   // Step 11 of 14: Multi-Product E-Commerce Storefront
   wireStorefrontOrderListener();
   app.use('/api', createStorefrontAdminRouter(apiRateLimit));
+
+  // Step 12 of 14: Outbound Sales Accelerators (Power Dialer, Multi-Inbox Rotation & Waterfall Enrichment)
+  app.use('/api', createOutboundAdminRouter(apiRateLimit));
 
   // Step 9 Admin Calendars, Availability Rules, Overrides, Bookings & OAuth Sync Connections
   app.use('/api', createCalendarsAdminRouter(apiRateLimit));

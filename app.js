@@ -22,6 +22,7 @@ import { initAiAgentModule, refreshAiAgentView } from './ai-agent-ui.js';
 import { initSocialPlannerModule, refreshSocialPlannerView } from './social-planner-ui.js';
 import { initAffiliatesModule, refreshAffiliatesView } from './affiliates-ui.js';
 import { initStorefrontModule, refreshStorefrontView } from './storefront-ui.js';
+import { initOutboundAccelerators, refreshOutboundAll } from './outbound-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
 import { initSmsUi } from './sms-ui.js';
 import { initCalendarsModule, refreshCalendarsView } from './calendars-ui.js';
@@ -150,6 +151,7 @@ function switchTab(tabName) {
     renderLiveFunnelView();
   } else if (tabName === 'finder') {
     void refreshFinderHistory();
+    void refreshOutboundAll();
     notifyFinderMapVisible();
   } else if (tabName === 'crm') {
     renderCrmTable();
@@ -165,6 +167,7 @@ function switchTab(tabName) {
     void refreshInboxView();
   } else if (tabName === 'email') {
     void refreshEmailView();
+    void refreshOutboundAll();
   } else if (tabName === 'calendars') {
     void refreshCalendarsView();
   } else if (tabName === 'workflows') {
@@ -180,6 +183,7 @@ function switchTab(tabName) {
     void refreshSetupChecklist({ store, switchTab, escapeHtml });
   } else if (tabName === 'calls') {
     void refreshCallsModal();
+    void refreshOutboundAll();
   } else if (tabName === 'reviews') {
     void refreshReviewsModal();
   } else if (tabName === 'ai') {
@@ -1167,6 +1171,7 @@ async function bootstrap() {
   initSocialPlannerModule({ store, escapeHtml, showToast });
   initAffiliatesModule({ store, escapeHtml, showToast });
   initStorefrontModule({ store, escapeHtml, showToast });
+  initOutboundAccelerators({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
   initSmsUi({ store, escapeHtml, showToast });
   initCalendarsModule({ store, escapeHtml, showToast });

@@ -758,6 +758,38 @@
 
         <div id="finder-map-root" class="lp-finder-map-slot" style="margin-bottom: 16px;"></div>
 
+        <!-- Step 12 of 14: Waterfall Contact Enrichment & Verification -->
+        <div class="card" id="finder-enrichment-card" style="margin-bottom: 16px;">
+          <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <strong>Waterfall Enrichment &amp; Verification</strong>
+              <span class="muted" style="font-size:0.78rem;display:block;">Website crawler (respects <code>robots.txt</code>) → DNS MX check → optional Apollo / Hunter / Clearbit BYOK. Never overwrites manually edited fields.</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-enrich-refresh">Refresh</button>
+          </div>
+          <div id="enrich-providers-list" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <div class="grid-2" style="gap:12px;margin-bottom:10px;">
+            <form id="enrich-provider-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
+              <select name="provider" style="width:auto;"><option value="website_crawler">Website Crawler</option><option value="dns_mx">DNS MX</option><option value="apollo">Apollo (BYOK)</option><option value="hunter">Hunter (BYOK)</option><option value="clearbit">Clearbit (BYOK)</option></select>
+              <input type="number" name="priority" value="30" min="1" max="100" style="width:72px;" title="Waterfall priority" />
+              <input type="password" name="apiKey" placeholder="Optional API key" style="flex:1;min-width:130px;" />
+              <label style="font-size:0.76rem;"><input type="checkbox" name="enabled" checked /> On</label>
+              <button type="submit" class="btn btn-secondary btn-sm">Save Provider</button>
+            </form>
+            <form id="enrich-run-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
+              <select name="targetType" style="width:auto;"><option value="prospect">Prospect</option><option value="contact">Contact</option></select>
+              <input type="text" name="targetId" placeholder="Prospect or Contact UUID" required style="flex:1;min-width:160px;" />
+              <button type="submit" class="btn btn-primary btn-sm">Run Enrichment</button>
+            </form>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>Target</th><th>Verified Status</th><th>Source &amp; Confidence</th><th>Non-Destructive Merge</th></tr></thead>
+              <tbody id="enrich-jobs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -1624,6 +1656,7 @@
               <button type="button" class="email-subtab sites-subtab active" data-subtab="domains">Sending Domains (SPF/DKIM/DMARC)</button>
               <button type="button" class="email-subtab sites-subtab" data-subtab="templates">Template Builder (MJML/HTML)</button>
               <button type="button" class="email-subtab sites-subtab" data-subtab="campaigns">Campaigns</button>
+              <button type="button" class="email-subtab sites-subtab" data-subtab="rotation">Cold-Email Rotation &amp; Health</button>
               <button type="button" class="email-subtab sites-subtab" data-subtab="suppressions">Suppressions &amp; Dev Sink</button>
             </div>
           </div>
@@ -1714,6 +1747,38 @@
           </div>
 
           <!-- Suppressions & Dev Sink Pane -->
+          <!-- Step 12 of 14: Multi-Inbox Cold-Email Rotation & Health Monitor -->
+          <div id="email-pane-rotation" class="email-subpane hidden">
+            <div class="card" style="margin-bottom:14px;">
+              <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <div>
+                  <strong>Connect Sending Mailbox / Subdomain</strong>
+                  <span class="muted" style="font-size:0.78rem;display:block;">Round-robin daily caps, bounce/complaint auto-pause circuit breaker, SPF/DKIM/DMARC/MX checks &amp; honest warmup stage (never fakes deliverability scores).</span>
+                </div>
+                <div class="row-inline" style="gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-cold-next-route">Preview Next Rotation Pick</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-cold-refresh">Refresh</button>
+                </div>
+              </div>
+              <form id="cold-mailbox-form" class="row-inline" style="flex-wrap:wrap;gap:6px;">
+                <input type="email" name="emailAddress" placeholder="alex@mail.yourbrand.com" required style="flex:1;min-width:190px;" />
+                <input type="text" name="displayName" placeholder="Sender name" style="width:130px;" />
+                <select name="provider" style="width:auto;"><option value="smtp">SMTP/IMAP</option><option value="resend">Resend API</option><option value="postmark">Postmark API</option><option value="api">API</option></select>
+                <input type="text" name="smtpHost" placeholder="smtp.host.com" style="width:140px;" />
+                <input type="number" name="dailyCap" value="40" min="1" max="50000" style="width:80px;" title="Daily send cap" />
+                <input type="number" name="bounceThresh" value="5" min="0.1" max="100" step="0.1" style="width:74px;" title="Bounce pause threshold %" />
+                <label style="font-size:0.76rem;"><input type="checkbox" name="startWarmup" /> Start Warmup</label>
+                <button type="submit" class="btn btn-primary btn-sm">+ Add Mailbox</button>
+              </form>
+            </div>
+            <div class="card" style="overflow-x:auto;">
+              <table class="data-table">
+                <thead><tr><th>Mailbox / Warmup</th><th>Daily Cap</th><th>Bounce / Complaint</th><th>DNS (SPF/DKIM/DMARC/MX)</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="cold-mailboxes-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div id="email-pane-suppressions" class="email-subpane hidden">
             <div class="settings-grid">
               <div class="card">
@@ -2640,6 +2705,7 @@
               <button type="button" class="nav-tab call-subtab" data-cpane="pools">Pools &amp; DNI</button>
               <button type="button" class="nav-tab call-subtab" data-cpane="ivr">IVR Menus</button>
               <button type="button" class="nav-tab call-subtab" data-cpane="logs">Call Log &amp; AI</button>
+              <button type="button" class="nav-tab call-subtab" data-cpane="dialer">Power Dialer</button>
               <button type="button" class="nav-tab call-subtab" data-cpane="voice-ai">Voice AI Receptionist</button>
             </div>
           </div>
@@ -2740,6 +2806,44 @@
                 </thead>
                 <tbody id="call-logs-tbody"></tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- Step 12 of 14: Single-Line Power Dialer -->
+          <div id="call-pane-dialer" class="call-subpane hidden">
+            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+              <form id="dialer-create-form" class="question-editor-box">
+                <strong style="display:block;margin-bottom:8px;">Create Power Dialer Queue</strong>
+                <input type="text" name="name" placeholder="Session name (e.g. Morning Outbound)" required style="margin-bottom:6px;" />
+                <textarea name="manualPhones" rows="3" placeholder="Optional manual entries: Name, +15551234567, America/New_York (leave empty to pull prospects)" style="margin-bottom:6px;"></textarea>
+                <textarea name="scriptText" rows="2" placeholder="Call script shown before each dial" style="margin-bottom:6px;"></textarea>
+                <div class="row-2" style="margin-bottom:6px;">
+                  <input type="time" name="quietHoursStart" value="08:00" title="Allowed start (local)" />
+                  <input type="time" name="quietHoursEnd" value="21:00" title="Allowed end (local)" />
+                </div>
+                <div class="row-inline" style="gap:10px;font-size:0.76rem;margin-bottom:8px;flex-wrap:wrap;">
+                  <label><input type="checkbox" name="localPresenceEnabled" checked /> Local-presence (own pool only)</label>
+                  <label><input type="checkbox" name="voicemailDropEnabled" /> Enable VM drop</label>
+                  <label><input type="checkbox" name="voicemailDropComplianceAck" /> TCPA/compliance ack</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Create Queue</button>
+              </form>
+              <div class="question-editor-box">
+                <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                  <strong>Active Lead &amp; Disposition</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-dialer-refresh">Refresh</button>
+                </div>
+                <div id="dialer-sessions-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+                <div id="dialer-active-card" style="margin-bottom:10px;"></div>
+                <textarea id="dialer-call-notes" rows="2" placeholder="Disposition notes..." style="margin-bottom:8px;"></textarea>
+                <div class="row-inline" style="gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm dialer-disp-btn" data-disp="connected">Connected</button>
+                  <button type="button" class="btn btn-secondary btn-sm dialer-disp-btn" data-disp="voicemail">Voicemail</button>
+                  <button type="button" class="btn btn-secondary btn-sm dialer-disp-btn" data-disp="no_answer">No Answer</button>
+                  <button type="button" class="btn btn-secondary btn-sm dialer-disp-btn" data-disp="booked">Booked</button>
+                  <button type="button" class="btn btn-secondary btn-sm dialer-disp-btn" data-disp="dnc">DNC (Suppress)</button>
+                </div>
+              </div>
             </div>
           </div>
 

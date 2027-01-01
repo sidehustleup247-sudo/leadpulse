@@ -4002,3 +4002,140 @@ export const fulfillments = lpV2.table('fulfillments', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// STEP 12 OF 14: Outbound Sales Accelerators
+// ==========================================
+
+export const dialerSessions = lpV2.table('dialer_sessions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  ownerUserId: uuid('owner_user_id').notNull(),
+  name: text('name').notNull(),
+  sourceType: text('source_type').default('prospects').notNull(), // 'segment' | 'prospects' | 'manual'
+  sourceId: text('source_id'),
+  scriptText: text('script_text').default('').notNull(),
+  localPresenceEnabled: boolean('local_presence_enabled').default(true).notNull(),
+  callerIdE164: text('caller_id_e164'),
+  voicemailDropEnabled: boolean('voicemail_drop_enabled').default(false).notNull(),
+  voicemailDropUrl: text('voicemail_drop_url').default('').notNull(),
+  voicemailDropComplianceAck: boolean('voicemail_drop_compliance_ack').default(false).notNull(),
+  quietHoursStart: text('quiet_hours_start').default('08:00').notNull(),
+  quietHoursEnd: text('quiet_hours_end').default('21:00').notNull(),
+  status: text('status').default('active').notNull(), // 'active' | 'paused' | 'completed'
+  currentIndex: integer('current_index').default(0).notNull(),
+  statsJson: jsonb('stats_json')
+    .$type<Record<string, number>>()
+    .default({ connected: 0, voicemail: 0, no_answer: 0, dnc: 0, booked: 0, skipped: 0 })
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const dialerQueueItems = lpV2.table('dialer_queue_items', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  sessionId: uuid('session_id')
+    .notNull()
+    .references(() => dialerSessions.id, { onDelete: 'cascade' }),
+  contactId: uuid('contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+  prospectId: uuid('prospect_id').references(() => prospects.id, { onDelete: 'set null' }),
+  displayName: text('display_name').default('Unknown').notNull(),
+  phoneRaw: text('phone_raw').default('').notNull(),
+  phoneE164: text('phone_e164'),
+  timezone: text('timezone').default('UTC').notNull(),
+  position: integer('position').default(0).notNull(),
+  status: text('status').default('pending').notNull(), // 'pending' | 'dialing' | 'completed' | 'skipped_dnc' | 'skipped_quiet_hours'
+  disposition: text('disposition'), // 'connected' | 'voicemail' | 'no_answer' | 'dnc' | 'booked'
+  notes: text('notes').default('').notNull(),
+  localCallerIdUsed: text('local_caller_id_used'),
+  voicemailDropped: boolean('voicemail_dropped').default(false).notNull(),
+  calledAt: timestamp('called_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const sendingMailboxes = lpV2.table(
+  'sending_mailboxes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    emailAddress: text('email_address').notNull(),
+    displayName: text('display_name').default('').notNull(),
+    domain: text('domain').notNull(),
+    dkimSelector: text('dkim_selector').default('lp1').notNull(),
+    provider: text('provider').default('smtp').notNull(), // 'smtp' | 'resend' | 'postmark' | 'api'
+    smtpHost: text('smtp_host').default('').notNull(),
+    smtpPort: integer('smtp_port').default(587).notNull(),
+    imapHost: text('imap_host').default('').notNull(),
+    imapPort: integer('imap_port').default(993).notNull(),
+    credentialsEncrypted: text('credentials_encrypted'),
+    dailyCap: integer('daily_cap').default(40).notNull(),
+    sentToday: integer('sent_today').default(0).notNull(),
+    sentTodayDate: text('sent_today_date').default('').notNull(),
+    sentTotal: integer('sent_total').default(0).notNull(),
+    bouncesCount: integer('bounces_count').default(0).notNull(),
+    complaintsCount: integer('complaints_count').default(0).notNull(),
+    bouncePauseThresholdPct: text('bounce_pause_threshold_pct').default('5.00').notNull(),
+    complaintPauseThresholdPct: text('complaint_pause_threshold_pct').default('0.30').notNull(),
+    status: text('status').default('needs_dns').notNull(), // 'active' | 'paused_circuit_breaker' | 'paused_manual' | 'needs_dns'
+    pauseReason: text('pause_reason').default('').notNull(),
+    dnsStatusJson: jsonb('dns_status_json')
+      .$type<{ spf: boolean; dkim: boolean; dmarc: boolean; mx: boolean; checkedAt?: string; error?: string }>()
+      .default({ spf: false, dkim: false, dmarc: false, mx: false })
+      .notNull(),
+    warmupStatus: text('warmup_status').default('not_started').notNull(), // 'not_started' | 'in_progress' | 'graduated' | 'unknown'
+    warmupStartedAt: timestamp('warmup_started_at', { withTimezone: true }),
+    replyPausedEmailsJson: jsonb('reply_paused_emails_json').$type<string[]>().default([]).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('sending_mailboxes_ws_email_uniq').on(t.workspaceId, t.emailAddress)]
+);
+
+export const enrichmentProviders = lpV2.table(
+  'enrichment_providers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'website_crawler' | 'dns_mx' | 'apollo' | 'hunter' | 'clearbit'
+    enabled: boolean('enabled').default(true).notNull(),
+    priority: integer('priority').default(10).notNull(),
+    apiKeyEncrypted: text('api_key_encrypted'),
+    dailyLimit: integer('daily_limit').default(200).notNull(),
+    usedToday: integer('used_today').default(0).notNull(),
+    usedTodayDate: text('used_today_date').default('').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('enrichment_providers_ws_provider_uniq').on(t.workspaceId, t.provider)]
+);
+
+export const enrichmentJobs = lpV2.table('enrichment_jobs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  targetType: text('target_type').notNull(), // 'prospect' | 'contact'
+  targetId: uuid('target_id').notNull(),
+  status: text('status').default('pending').notNull(), // 'pending' | 'running' | 'completed' | 'failed'
+  stepsLogJson: jsonb('steps_log_json')
+    .$type<Array<{ provider: string; status: string; found: boolean; confidence: number; detail: string }>>()
+    .default([])
+    .notNull(),
+  resultJson: jsonb('result_json').$type<Record<string, unknown>>().default({}).notNull(),
+  appliedFieldsJson: jsonb('applied_fields_json').$type<string[]>().default([]).notNull(),
+  skippedManualFieldsJson: jsonb('skipped_manual_fields_json').$type<string[]>().default([]).notNull(),
+  errorMessage: text('error_message'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+});
