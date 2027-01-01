@@ -1192,7 +1192,7 @@ async function handleCreateTag(e) {
   e.preventDefault();
   const fd = new FormData(e.target);
   try {
-    await api('/api/tags', { method: 'POST', body: JSON.stringify({ name: String(fd.get('name') || '').trim(), color: String(fd.get('color') || '#2563eb') }) });
+    await api('/api/tags', { method: 'POST', body: JSON.stringify({ name: String(fd.get('name') || '').trim(), color: String(fd.get('color') || '#9A4320') }) });
     e.target.reset();
     await loadSettingsData();
   } catch (err) {

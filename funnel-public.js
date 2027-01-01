@@ -24,7 +24,7 @@ async function loadFunnelStep(mount, funnelSlug, stepSlug) {
   }
   const data = await res.json();
   const { funnel, steps, step, abVariant, offer } = data;
-  const accent = funnel.accentColor || '#2563eb';
+  const accent = funnel.accentColor || '#9A4320';
   const ast = step.pageAstJson || { version: 1, nodes: [] };
   const params = new URLSearchParams(window.location.search);
   const parentOrderId = params.get('orderId') || sessionStorage.getItem(`lp_last_order_${funnel.slug}`) || '';

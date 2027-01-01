@@ -6,7 +6,7 @@ export const DEFAULT_PRESETS = [
     category: 'Home Services & Solar',
     slug: 'home-services',
     brandName: 'SunPeak Home Pros',
-    accentColor: '#1f6b45',
+    accentColor: '#9A4320',
     headline: 'Cut Your Home Energy Bills Up to 60% This Year',
     subheadline: 'Answer 3 quick questions to get a custom installation estimate and vetted local specialist.',
     offerBadge: 'Free Custom Quote + Savings Report',
@@ -38,7 +38,7 @@ export const DEFAULT_PRESETS = [
     category: 'B2B SaaS & Software',
     slug: 'b2b-saas',
     brandName: 'ScaleFlow Cloud',
-    accentColor: '#7c3aed',
+    accentColor: '#2D6A4F',
     headline: 'Automate Your Team Workflows in Under 15 Minutes',
     subheadline: 'See how much manual admin time your team can save with a personalized ROI breakdown.',
     offerBadge: 'Free 14-Day Trial + ROI Audit',
@@ -70,7 +70,7 @@ export const DEFAULT_PRESETS = [
     category: 'Real Estate & Property',
     slug: 'real-estate',
     brandName: 'MetroKey Realty',
-    accentColor: '#059669',
+    accentColor: '#B45309',
     headline: 'Discover Your Property Value & Off-Market Buyers',
     subheadline: 'Get an instant neighborhood valuation and connect with top-rated local agents.',
     offerBadge: 'Free Market Valuation Report',
@@ -204,7 +204,7 @@ export function generateFunnelForCategory(rawCategory, options = {}) {
 }
 
 function pickAccentForCategory(category) {
-  const palette = ['#1f6b45', '#059669', '#0f766e', '#15803d', '#047857', '#166534', '#236c48'];
+  const palette = ['#9A4320', '#2D6A4F', '#B45309', '#7F3518', '#0369A1', '#1F4E3A', '#DF8A5B'];
   let hash = 0;
   for (let i = 0; i < category.length; i++) {
     hash = category.charCodeAt(i) + ((hash << 5) - hash);

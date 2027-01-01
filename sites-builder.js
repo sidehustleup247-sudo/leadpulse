@@ -472,7 +472,7 @@ function renderPreview() {
   const canvas = document.getElementById('ast-preview-canvas');
   if (!canvas) return;
   const b = state.brandBoard || {};
-  canvas.style.setProperty('--lp-primary', b.primaryColor || '#2563eb');
+  canvas.style.setProperty('--lp-primary', b.primaryColor || '#9A4320');
   canvas.style.setProperty('--lp-btn-radius', `${b.buttonRadiusPx ?? 10}px`);
   canvas.style.background = b.backgroundColor || '#f8fafc';
   canvas.style.color = b.textColor || '#0f172a';

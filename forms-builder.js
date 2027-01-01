@@ -79,7 +79,7 @@ export function legacyFunnelToDraft(funnel) {
     slug: funnel.slug || 'preview-form',
     category: funnel.category,
     brandName: funnel.brandName,
-    accentColor: funnel.accentColor || '#1f6b45',
+    accentColor: funnel.accentColor || '#9A4320',
     headline: funnel.headline,
     subheadline: funnel.subheadline || '',
     offerBadge: funnel.offerBadge || '',

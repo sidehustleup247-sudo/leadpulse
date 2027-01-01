@@ -104,7 +104,7 @@ export function mountDynamicForm(container, formDef, options = {}) {
   const rules = Array.isArray(schema.rules) ? schema.rules : [];
   const outcomes = Array.isArray(schema.outcomes) ? schema.outcomes : [];
   const mode = formDef.mode || 'quiz'; // classic | quiz | survey
-  const accent = formDef.accentColor || '#1f6b45';
+  const accent = formDef.accentColor || '#9A4320';
   const sessionToken = options.sessionToken || randomToken();
   const hiddenFields = captureHiddenFields();
   const answers = {};
@@ -456,7 +456,7 @@ export function mountDynamicForm(container, formDef, options = {}) {
       let drawing = false;
       ctx.lineWidth = 2.2;
       ctx.lineCap = 'round';
-      ctx.strokeStyle = '#0f172a';
+      ctx.strokeStyle = '#191614';
       const pos = (ev) => {
         const rect = canvas.getBoundingClientRect();
         const pt = ev.touches ? ev.touches[0] : ev;

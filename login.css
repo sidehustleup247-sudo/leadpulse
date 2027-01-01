@@ -1,82 +1,84 @@
-/* Exact visual port of leadpulse-app /login (Dollar Green + Cursor-style Interactive Widgets) */
+/* Editorial Noir — Linen + Copper + Espresso (/login + Cursor-style Interactive Widgets) */
 :root,
 [data-theme="light"] {
-  --bg: #f3f6f4;
-  --surface: #ffffff;
-  --surface-muted: #e8eeea;
-  --aside-bg: #e9efeb;
-  --aside-border: #d0d9d3;
-  --text: #141915;
-  --text-strong: #212622;
-  --text-muted: #505852;
-  --text-sub: #424b45;
-  --border: #c7c0b2;
-  --border-soft: #d0d9d3;
-  --accent: #1f6b45;
-  --accent-hover: #185436;
-  --accent-soft: #e4f0e8;
-  --accent-text: #15472e;
-  --err-bg: #f9eceb;
-  --err-border: #e3bdbb;
-  --err-text: #7f231e;
-  --ok-bg: #e4f0e8;
-  --ok-border: #bfd1c9;
-  --ok-text: #15472e;
-  --cw-shell-bg: #ffffff;
-  --cw-shell-border: #c7d1cb;
-  --cw-shell-shadow: 0 24px 60px -28px rgba(20, 25, 21, 0.28);
-  --cw-bar-bg: #f4f7f5;
-  --cw-bar-border: #dde4df;
-  --cw-tab-active-bg: #ffffff;
-  --cw-tab-active-text: #15472e;
-  --cw-tab-text: #4d5750;
-  --cw-tab-hover: #e7ede9;
-  --cw-prompt-bg: #f8faf9;
-  --cw-chip-bg: #f1f5f2;
-  --cw-chip-text: #3e4741;
-  --cw-chip-hover: #e5ece7;
-  --cw-divider: #e2e8e4;
-  --cw-dim: #69746d;
+  --bg: #F6F2EB;
+  --surface: #FDFCF9;
+  --surface-muted: #EDE7DD;
+  --aside-bg: #EDE7DD;
+  --aside-border: #E5DDD2;
+  --text: #191614;
+  --text-strong: #191614;
+  --text-muted: #59504A;
+  --text-sub: #6B6057;
+  --border: #CFC4B6;
+  --border-soft: #E5DDD2;
+  --accent: #9A4320;
+  --accent-hover: #7F3518;
+  --accent-soft: #FAEBE3;
+  --accent-text: #8C3A19;
+  --accent-on: #FFFFFF;
+  --err-bg: #FEF2F2;
+  --err-border: #E9C1C1;
+  --err-text: #991B1B;
+  --ok-bg: #E6F1EC;
+  --ok-border: #BFD7CC;
+  --ok-text: #1F4E3A;
+  --cw-shell-bg: #FDFCF9;
+  --cw-shell-border: #CFC4B6;
+  --cw-shell-shadow: 0 24px 60px -28px rgba(25, 22, 20, 0.28);
+  --cw-bar-bg: #F6F2EB;
+  --cw-bar-border: #E5DDD2;
+  --cw-tab-active-bg: #FFFFFF;
+  --cw-tab-active-text: #8C3A19;
+  --cw-tab-text: #59504A;
+  --cw-tab-hover: #E3DBD0;
+  --cw-prompt-bg: #F6F2EB;
+  --cw-chip-bg: #EDE7DD;
+  --cw-chip-text: #59504A;
+  --cw-chip-hover: #E3DBD0;
+  --cw-divider: #E5DDD2;
+  --cw-dim: #6B6057;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #0d110e;
-  --surface: #141916;
-  --surface-muted: #1b221e;
-  --aside-bg: #0a0f0c;
-  --aside-border: #1e2923;
-  --text: #f2efe9;
-  --text-strong: #e2dfd7;
-  --text-muted: #9ba39d;
-  --text-sub: #b7c4bc;
-  --border: #37413b;
-  --border-soft: #252d27;
-  --accent: #236c48;
-  --accent-hover: #2b7d55;
-  --accent-soft: #162a20;
-  --accent-text: #6cc796;
-  --err-bg: #2a1716;
-  --err-border: #632c29;
-  --err-text: #f0a8a3;
-  --ok-bg: #162a20;
-  --ok-border: #2b4c41;
-  --ok-text: #82d4a5;
-  --cw-shell-bg: #111814;
-  --cw-shell-border: #26342c;
+  --bg: #110E0C;
+  --surface: #1B1613;
+  --surface-muted: #261F1A;
+  --aside-bg: #0E0B09;
+  --aside-border: #302722;
+  --text: #F5F0E8;
+  --text-strong: #F5F0E8;
+  --text-muted: #C6BCB1;
+  --text-sub: #C6BCB1;
+  --border: #44372F;
+  --border-soft: #302722;
+  --accent: #DF8A5B;
+  --accent-hover: #E89D73;
+  --accent-soft: #2E1D15;
+  --accent-text: #F0AD86;
+  --accent-on: #110E0C;
+  --err-bg: #2B1616;
+  --err-border: #632C29;
+  --err-text: #F4B3AF;
+  --ok-bg: #13281E;
+  --ok-border: #2B5944;
+  --ok-text: #6DC59C;
+  --cw-shell-bg: #1B1613;
+  --cw-shell-border: #3A2F28;
   --cw-shell-shadow: 0 24px 70px -24px rgba(0, 0, 0, 0.85);
-  --cw-bar-bg: #0c120f;
-  --cw-bar-border: #1f2c24;
-  --cw-tab-active-bg: #192820;
-  --cw-tab-active-text: #7ad3a0;
-  --cw-tab-text: #96a69c;
-  --cw-tab-hover: #16201a;
-  --cw-prompt-bg: #0b100d;
-  --cw-chip-bg: #18211c;
-  --cw-chip-text: #b7c4bc;
-  --cw-chip-hover: #202d25;
-  --cw-divider: #1f2c24;
-  --cw-dim: #7c8c82;
+  --cw-bar-bg: #15110E;
+  --cw-bar-border: #302722;
+  --cw-tab-active-bg: #2E1D15;
+  --cw-tab-active-text: #F0AD86;
+  --cw-tab-text: #A69B8F;
+  --cw-tab-hover: #261F1A;
+  --cw-prompt-bg: #110E0C;
+  --cw-chip-bg: #261F1A;
+  --cw-chip-text: #C6BCB1;
+  --cw-chip-hover: #302722;
+  --cw-divider: #302722;
+  --cw-dim: #A69B8F;
   color-scheme: dark;
 }
 
@@ -217,13 +219,13 @@ body.lp-login-body {
 .lp-google-btn:disabled { opacity: 0.65; cursor: wait; }
 
 .lp-spinner-dark {
-  border-color: rgba(31, 107, 69, 0.25);
+  border-color: rgba(154, 67, 32, 0.25);
   border-top-color: var(--accent);
 }
 
 [data-theme="dark"] .lp-spinner-dark {
-  border-color: rgba(242, 239, 233, 0.25);
-  border-top-color: #f2efe9;
+  border-color: rgba(245, 240, 232, 0.25);
+  border-top-color: #F5F0E8;
 }
 
 .lp-or-divider {
@@ -363,7 +365,7 @@ body.lp-login-body {
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-on);
   font: 600 14px inherit;
   cursor: pointer;
   transition: background 140ms ease, transform 120ms ease;
@@ -379,7 +381,7 @@ body.lp-login-body {
   height: 15px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #ffffff;
+  border-top-color: var(--accent-on);
   animation: lp-spin 0.65s linear infinite;
 }
 
@@ -579,7 +581,7 @@ body.lp-login-body {
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-on);
   cursor: pointer;
 }
 
@@ -610,7 +612,7 @@ body.lp-login-body {
 
 .lp-cw-chip.is-stage-active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-on);
 }
 
 @keyframes lp-line-in {
@@ -679,7 +681,7 @@ body.lp-login-body {
   border: 0;
   border-radius: 8px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-on);
   font: 600 12px inherit;
   cursor: pointer;
 }
@@ -726,7 +728,7 @@ body.lp-login-body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #ffffff;
+  color: var(--accent-on);
 }
 
 .lp-cw-checkbox.is-on {
@@ -766,8 +768,8 @@ body.lp-login-body {
   margin: 0;
   overflow-x: auto;
   border-radius: 12px;
-  background: #0d1410;
-  color: #d7e6dc;
+  background: #171310;
+  color: #EDE6DB;
   padding: 16px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;

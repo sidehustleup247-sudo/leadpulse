@@ -4,7 +4,7 @@
   var slug = script.getAttribute('data-calendar-slug');
   if (!slug) return;
   var mode = script.getAttribute('data-mode') || 'inline';
-  var accent = script.getAttribute('data-color') || '#2563eb';
+  var accent = script.getAttribute('data-color') || '#9A4320';
   var label = script.getAttribute('data-button-label') || 'Book a Time';
   var origin = new URL(script.src).origin;
   var src = origin + '/book/' + encodeURIComponent(slug) + '?embed=1';

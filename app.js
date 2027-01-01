@@ -229,7 +229,7 @@ function syncEditorWithActiveFunnel() {
   document.getElementById('edit-headline').value = funnel.headline;
   document.getElementById('edit-subheadline').value = funnel.subheadline;
   document.getElementById('edit-cta').value = funnel.ctaText;
-  document.getElementById('edit-color').value = funnel.accentColor || '#2563eb';
+  document.getElementById('edit-color').value = funnel.accentColor || '#9A4320';
   document.getElementById('edit-webhook').value = funnel.webhookUrl || '';
 
   void syncFormsFromServer(funnel);
@@ -242,7 +242,7 @@ function mountInteractiveFunnel(container, funnel, standalone = false) {
   const totalSteps = funnel.questions.length + 1;
 
   function render() {
-    const accent = funnel.accentColor || '#2563eb';
+    const accent = funnel.accentColor || '#9A4320';
     const pct = Math.min(100, Math.round(((currentStep + 1) / totalSteps) * 100));
 
     if (currentStep < funnel.questions.length) {

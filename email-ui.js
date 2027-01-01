@@ -10,7 +10,7 @@ const state = {
   subtab: 'domains',
   ast: {
     version: 1,
-    accentColor: '#2563eb',
+    accentColor: '#9A4320',
     backgroundColor: '#f1f5f9',
     blocks: [
       { id: 'h1', type: 'header', props: { title: 'LeadPulse Updates' } },

@@ -547,7 +547,7 @@ async function handleCreateWidget(e) {
   const fd = new FormData(e.target);
   const res = await api('/api/chat-widgets', {
     method: 'POST',
-    body: JSON.stringify({ name: String(fd.get('name') || 'Website Chat'), brandColor: String(fd.get('brandColor') || '#2563eb'), isOnline: fd.get('isOnline') === 'on' }),
+    body: JSON.stringify({ name: String(fd.get('name') || 'Website Chat'), brandColor: String(fd.get('brandColor') || '#9A4320'), isOnline: fd.get('isOnline') === 'on' }),
   });
   state.widgets.push(res.widget);
   e.target.reset();

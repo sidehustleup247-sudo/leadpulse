@@ -192,11 +192,13 @@ function renderPortalHtml(): string {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Member Portal — LeadPulse Courses</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/styles.css" />
   <style>
     .portal-shell{max-width:1160px;margin:0 auto;padding:24px 18px 60px;}
     .progress-bar{height:8px;background:var(--surface-muted);border-radius:999px;overflow:hidden;margin:8px 0;}
-    .progress-fill{height:100%;background:linear-gradient(90deg,#2563eb,#059669);border-radius:999px;transition:width .2s ease;}
+    .progress-fill{height:100%;background:linear-gradient(90deg,#9A4320,#2D6A4F);border-radius:999px;transition:width .2s ease;}
     .portal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}
     .lesson-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--surface);cursor:pointer;}
     .lesson-row.locked{opacity:.65;cursor:not-allowed;}
@@ -208,7 +210,18 @@ function renderPortalHtml(): string {
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark">LP</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <defs><clipPath id="lp-portal-c"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+            <g clip-path="url(#lp-portal-c)">
+              <rect width="100" height="100" fill="#9A4320"/>
+              <g transform="translate(50 50) scale(0.9) translate(-57 -54)">
+                <path d="M23 19h12.5v39c0 3 1.4 4.4 4.2 4.4h1.8v11h-4.6C28.2 73.4 23 68 23 58.6V19Z" fill="#ffffff"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M46 35h12v5.3c3.1-3.9 7.5-6.3 12.9-6.3 11 0 18.9 8.6 18.9 20.6S81.9 75.2 70.9 75.2c-5.2 0-9.5-2-12.5-5.4V112H46V35Zm22 10.4c-5.8 0-9.8 4-9.8 9.2s4 9.2 9.8 9.2 9.6-4 9.6-9.2-3.8-9.2-9.6-9.2Z" fill="#ffffff"/>
+              </g>
+            </g>
+          </svg>
+        </div>
         <div>
           <div id="portal-brand-name">LeadPulse Portal</div>
           <div class="muted" style="font-size:.72rem;font-weight:500;">Courses &amp; Member Library</div>
@@ -419,15 +432,15 @@ export function createLmsPublicRouter() {
       res.type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Certificate Verification — LeadPulse</title>
-<style>body{font-family:-apple-system,Segoe UI,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;}
-.card{max-width:560px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:28px;text-align:center;box-shadow:0 6px 24px rgba(15,23,42,.07);}
-.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#059669;font-weight:700;font-size:.82rem;margin-bottom:12px;}</style>
+<style>body{font-family:-apple-system,Segoe UI,sans-serif;background:#F6F2EB;color:#191614;padding:40px 16px;}
+.card{max-width:560px;margin:0 auto;background:#FDFCF9;border:1px solid #E5DDD2;border-radius:16px;padding:28px;text-align:center;box-shadow:0 6px 24px rgba(25,22,20,.08);}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#E6F1EC;color:#2D6A4F;font-weight:700;font-size:.82rem;margin-bottom:12px;}</style>
 </head><body><div class="card"><div class="badge">✓ Verified Completion Certificate</div>
 <h1 style="margin:6px 0;">${escHtml(cert.recipientName)}</h1>
-<p style="color:#475569;">Successfully completed</p>
-<h2 style="margin:4px 0 18px;color:#2563eb;">${escHtml(cert.courseTitle)}</h2>
-<p style="font-size:.85rem;color:#334155;">Issued: <strong>${escHtml(cert.issuedAt.toISOString().slice(0, 10))}</strong></p>
-<p style="font-size:.78rem;color:#64748b;word-break:break-all;">Code: <code>${escHtml(cert.verificationCode)}</code><br/>SHA-256: <code>${escHtml(cert.pdfSha256)}</code></p>
+<p style="color:#59504A;">Successfully completed</p>
+<h2 style="margin:4px 0 18px;color:#9A4320;">${escHtml(cert.courseTitle)}</h2>
+<p style="font-size:.85rem;color:#59504A;">Issued: <strong>${escHtml(cert.issuedAt.toISOString().slice(0, 10))}</strong></p>
+<p style="font-size:.78rem;color:#6B6057;word-break:break-all;">Code: <code>${escHtml(cert.verificationCode)}</code><br/>SHA-256: <code>${escHtml(cert.pdfSha256)}</code></p>
 </div></body></html>`);
     } catch (err) {
       next(err);

@@ -80,7 +80,7 @@ function renderCalendarsView() {
             <div class="cal-item ${active ? 'active' : ''}" data-cal-id="${esc(c.id)}">
               <div class="row-inline" style="justify-content:space-between;">
                 <strong style="display:inline-flex;align-items:center;gap:6px;">
-                  <span style="width:10px;height:10px;border-radius:999px;background:${esc(c.color || '#2563eb')};display:inline-block;"></span>
+                  <span style="width:10px;height:10px;border-radius:999px;background:${esc(c.color || '#9A4320')};display:inline-block;"></span>
                   ${esc(c.name)}
                 </strong>
                 <span class="pill pill-blue">${esc(c.calendarType.replace('_', ' '))}</span>
@@ -447,7 +447,7 @@ export function initCalendarsModule(ctx) {
       intakeFormId: f.intakeFormId.value || null,
       depositAmountCents: Math.round(Number(f.depositDollars.value || 0) * 100),
       autoConference: f.autoConference.value,
-      color: f.color.value || '#2563eb',
+      color: f.color.value || '#9A4320',
     };
     const submitBtn = f.querySelector('button[type="submit"]');
     const run = async () => {

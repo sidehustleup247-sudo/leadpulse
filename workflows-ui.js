@@ -135,7 +135,7 @@ function renderCanvas() {
 
   const nodesHtml = nodes
     .map((n) => {
-      const color = NODE_COLORS[n.type] || '#2563eb';
+      const color = NODE_COLORS[n.type] || '#9A4320';
       const selected = n.id === wfState.selectedNodeId;
       const sub =
         n.type === 'trigger'

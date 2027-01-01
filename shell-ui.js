@@ -15,7 +15,7 @@ function applyThemeMode(mode) {
   document.documentElement.setAttribute('data-theme-mode', safeMode);
   document.documentElement.classList.toggle('dark', resolved === 'dark');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#141916' : '#1f6b45');
+  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#1B1613' : '#9A4320');
   try {
     localStorage.setItem(THEME_STORAGE_KEY, safeMode);
     localStorage.setItem('leadpulse-theme', safeMode);

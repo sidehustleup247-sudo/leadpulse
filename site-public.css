@@ -1,12 +1,12 @@
 /* LeadPulse Public Published Sites Stylesheet (ZERO admin CSS!) */
 :root {
-  --lp-primary: #1f6b45;
-  --lp-secondary: #121714;
-  --lp-accent: #6cc796;
-  --lp-bg: #f3f6f4;
-  --lp-surface: #ffffff;
-  --lp-text: #121714;
-  --lp-muted: #4b554e;
+  --lp-primary: #9A4320;
+  --lp-secondary: #191614;
+  --lp-accent: #2D6A4F;
+  --lp-bg: #F6F2EB;
+  --lp-surface: #FDFCF9;
+  --lp-text: #191614;
+  --lp-muted: #59504A;
   --lp-font-heading: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --lp-font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --lp-btn-radius: 10px;
@@ -77,7 +77,7 @@ body.lps-body {
 
 .lps-pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
 .lps-plan { background: var(--lp-surface); border: 1px solid rgba(15,23,42,.1); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; gap: 12px; position: relative; transition: transform var(--dur-med) var(--ease-out), box-shadow var(--dur-med) var(--ease-out); }
-.lps-plan-hi { border: 2px solid var(--lp-primary); box-shadow: 0 14px 36px rgba(31,107,69,.18); transform: translateY(-4px); }
+.lps-plan-hi { border: 2px solid var(--lp-primary); box-shadow: 0 14px 36px rgba(154,67,32,.18); transform: translateY(-4px); }
 .lps-plan-hi::before { content: 'Most Popular'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--lp-primary); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 3px 12px; border-radius: 999px; letter-spacing: 0.02em; }
 .lps-plan-feats li::before { content: '✓ '; color: var(--lp-primary); font-weight: 800; }
 .lps-btn { transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out); }
@@ -110,7 +110,7 @@ body.lps-body {
 .lps-blog-card h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .lps-blog-card h2 a { color: var(--lp-secondary); text-decoration: none; }
 .lps-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.lps-tags span { background: rgba(31,107,69,.09); color: var(--lp-primary); font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.lps-tags span { background: rgba(154,67,32,.10); color: var(--lp-primary); font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
 .lps-back-link { display: inline-block; margin-bottom: 12px; color: var(--lp-primary); text-decoration: none; font-weight: 600; }
 
 /* Footer */
