@@ -2,7 +2,17 @@
 // Zero external dependencies; preserves all existing element IDs and module contracts.
 
 const SIDEBAR_STORAGE_KEY = 'lp_sidebar_collapsed';
+const MORE_TOOLS_STORAGE_KEY = 'lp_more_tools_open';
 const THEME_STORAGE_KEY = 'lp_theme_mode';
+
+function workspaceInitials(name) {
+  const words = String(name || 'LeadPulse')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return (words[0] || 'LP').slice(0, 2).toUpperCase();
+}
 
 function resolveTheme(mode) {
   return mode === 'dark' ? 'dark' : 'light';
@@ -16,6 +26,11 @@ function applyThemeMode(mode) {
   document.documentElement.classList.toggle('dark', resolved === 'dark');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#121110' : '#B45023');
+  const cycleBtn = document.getElementById('btn-theme-cycle');
+  if (cycleBtn) {
+    cycleBtn.title = resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    cycleBtn.setAttribute('aria-label', cycleBtn.title);
+  }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, safeMode);
     localStorage.setItem('leadpulse-theme', safeMode);
@@ -42,25 +57,27 @@ export function emptyStateHtml({ icon = '', title, body, ctaHtml = '' }) {
 window.__lpEmptyState = emptyStateHtml;
 
 export const VIEW_META = {
-  analytics: { group: 'Overview', title: 'Analytics & Reports' },
-  builder: { group: 'Growth', title: 'Funnel Builder' },
-  live: { group: 'Growth', title: 'Live Funnel' },
-  sites: { group: 'Growth', title: 'Websites & Blog' },
-  finder: { group: 'Sales', title: 'B2B Lead Finder' },
-  crm: { group: 'Sales', title: 'Leads CRM' },
-  calendars: { group: 'Sales', title: 'Calendars' },
-  inbox: { group: 'Engage', title: 'Inbox' },
-  email: { group: 'Engage', title: 'Email Marketing' },
-  calls: { group: 'Engage', title: 'Calls & Tracking' },
-  reviews: { group: 'Engage', title: 'Reviews & Reputation' },
-  workflows: { group: 'Automate', title: 'Workflows' },
-  docs: { group: 'Automate', title: 'Docs & Invoices' },
-  courses: { group: 'Learn', title: 'Courses' },
-  communities: { group: 'Learn', title: 'Communities' },
-  platform: { group: 'Settings', title: 'Platform & Settings' },
+  home: { group: '', title: 'Welcome to LeadPulse', subtitle: '· Everything you need to capture and close leads', navTab: 'home', subnav: null },
+  crm: { group: 'Leads & CRM', title: 'Contacts', navTab: 'crm', subnav: 'crm' },
+  finder: { group: 'Leads & CRM', title: 'B2B Lead Finder', navTab: 'crm', subnav: 'crm' },
+  builder: { group: 'Funnels & Sites', title: 'Funnel Builder', navTab: 'builder', subnav: 'funnels' },
+  live: { group: 'Funnels & Sites', title: 'Live Preview', navTab: 'builder', subnav: 'funnels' },
+  sites: { group: 'Funnels & Sites', title: 'Websites & Blog', navTab: 'builder', subnav: 'funnels' },
+  inbox: { group: 'Inbox', title: 'Messages', navTab: 'inbox', subnav: 'inbox' },
+  email: { group: 'Inbox', title: 'Email Marketing', navTab: 'inbox', subnav: 'inbox' },
+  calls: { group: 'Inbox', title: 'Calls & Tracking', navTab: 'inbox', subnav: 'inbox' },
+  reviews: { group: 'Inbox', title: 'Reviews & Reputation', navTab: 'inbox', subnav: 'inbox' },
+  calendars: { group: 'Workspace', title: 'Calendar', navTab: 'calendars', subnav: null },
+  workflows: { group: 'Workspace', title: 'Automations', navTab: 'workflows', subnav: null },
+  analytics: { group: 'More Tools', title: 'Analytics & Reports', navTab: 'analytics', subnav: null },
+  docs: { group: 'More Tools', title: 'Docs & Invoices', navTab: 'docs', subnav: null },
+  courses: { group: 'Courses & Community', title: 'Courses', navTab: 'courses', subnav: 'learn' },
+  communities: { group: 'Courses & Community', title: 'Communities', navTab: 'courses', subnav: 'learn' },
+  platform: { group: 'Settings', title: 'Platform & Settings', navTab: 'platform', subnav: null },
 };
 
-export const STATS_VISIBLE_TABS = new Set(['analytics', 'builder', 'crm', 'finder']);
+// Show legacy #stats-row only on Analytics so Home and operational views stay calm and uncluttered.
+export const STATS_VISIBLE_TABS = new Set(['analytics']);
 
 function svgIcon(paths) {
   return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -101,44 +118,93 @@ function fuzzyScore(query, target) {
   return total;
 }
 
+export function syncGroupSubnavActive(tabName, crmSubTab = null) {
+  const activeCrm = crmSubTab || document.querySelector('.crm-subtab.active')?.getAttribute('data-crm-tab') || 'contacts';
+  document.querySelectorAll('.group-subnav-btn').forEach((btn) => {
+    const tgt = btn.getAttribute('data-group-target');
+    const cSub = btn.getAttribute('data-group-crm-tab');
+    const isAct = cSub ? tabName === 'crm' && activeCrm === cSub : tgt === tabName;
+    btn.classList.toggle('active', isAct);
+    if (isAct) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+}
+
 export function syncShellChrome(tabName) {
-  const meta = VIEW_META[tabName] || { group: 'Workspace', title: 'LeadPulse' };
+  const meta = VIEW_META[tabName] || { group: 'Workspace', title: 'LeadPulse', navTab: tabName, subnav: null };
+  const isHome = tabName === 'home';
   const grpEl = document.getElementById('topbar-group');
+  const sepEl = document.getElementById('topbar-sep');
   const titleEl = document.getElementById('topbar-title');
-  if (grpEl) grpEl.textContent = meta.group;
-  if (titleEl) titleEl.textContent = meta.title;
+  const subEl = document.getElementById('topbar-subtitle');
+  const homeActions = document.getElementById('topbar-home-actions');
+  const authTrigger = document.getElementById('btn-open-auth-modal');
+
+  if (grpEl) {
+    grpEl.textContent = meta.group || '';
+    grpEl.classList.toggle('hidden', !meta.group || isHome);
+  }
+  if (sepEl) sepEl.classList.toggle('hidden', !meta.group || isHome);
+  if (titleEl) {
+    if (tabName === 'crm') {
+      const sub = document.querySelector('.crm-subtab.active')?.getAttribute('data-crm-tab') || 'contacts';
+      const labels = { contacts: 'Contacts', pipeline: 'Pipeline Kanban', companies: 'Companies', settings: 'Settings' };
+      titleEl.textContent = labels[sub] || 'Contacts';
+    } else {
+      titleEl.textContent = meta.title;
+    }
+  }
+  if (subEl) {
+    subEl.textContent = meta.subtitle || '';
+    subEl.classList.toggle('hidden', !meta.subtitle);
+  }
+  if (homeActions) homeActions.classList.toggle('hidden', !isHome);
+  if (authTrigger) authTrigger.classList.toggle('hidden', isHome);
 
   // Contextual global KPI cards (#stats-row)
   document.getElementById('stats-row')?.classList.toggle('hidden', !STATS_VISIBLE_TABS.has(tabName));
 
-  // Sidebar active + aria-current="page"
-  document.querySelectorAll('.sidebar-item[data-tab]').forEach((btn) => {
-    const isActive = btn.dataset.tab === tabName;
+  // Shared group sub-navigation bars
+  document.querySelectorAll('.group-subnav').forEach((nav) => {
+    const id = nav.id.replace('group-subnav-', '');
+    nav.classList.toggle('hidden', meta.subnav !== id);
+  });
+  syncGroupSubnavActive(tabName);
+
+  // Sidebar active + aria-current="page" (maps grouped sub-pages to parent row)
+  const navTab = meta.navTab || tabName;
+  document.querySelectorAll('.sidebar-item[data-tab], .sidebar-footer-icon-btn[data-tab]').forEach((btn) => {
+    const isActive = btn.dataset.tab === navTab;
     btn.classList.toggle('active', isActive);
     if (isActive) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
 
   // Mobile bottom nav active sync
+  const mobMatch = navTab === 'finder' ? 'crm' : navTab;
   document.querySelectorAll('#mobile-bottom-nav [data-mob-tab]').forEach((btn) => {
-    btn.classList.toggle('active', btn.getAttribute('data-mob-tab') === tabName);
+    btn.classList.toggle('active', btn.getAttribute('data-mob-tab') === mobMatch);
   });
 }
 
 export function syncSidebarAuthMirror(session) {
   const dot = document.getElementById('sidebar-ws-dot');
+  const initialsEl = document.getElementById('sidebar-ws-initials');
   const label = document.getElementById('sidebar-ws-label');
-  const sub = document.getElementById('sidebar-ws-sub');
-  if (!dot || !label || !sub) return;
+  const subText = document.querySelector('#sidebar-ws-sub span');
+  if (!label) return;
   if (!session) {
-    dot.classList.remove('online');
+    dot?.classList.remove('online');
+    if (initialsEl) initialsEl.textContent = 'LP';
     label.textContent = 'Sign In';
-    sub.textContent = 'Account & Workspace';
+    if (subText) subText.textContent = 'Switch workspace';
     return;
   }
-  dot.classList.add('online');
-  label.textContent = session.activeWorkspace?.name || 'Workspace';
-  sub.textContent = session.user?.email || session.activeWorkspace?.role || 'Signed in';
+  const wsName = session.activeWorkspace?.name || 'Workspace';
+  dot?.classList.add('online');
+  if (initialsEl) initialsEl.textContent = workspaceInitials(wsName);
+  label.textContent = wsName;
+  if (subText) subText.textContent = 'Switch workspace';
 }
 
 export function initAppShell({ switchTab, escapeHtml }) {
@@ -176,7 +242,33 @@ export function initAppShell({ switchTab, escapeHtml }) {
     applyCollapsed(next);
   });
 
-  // 1b. Light / Dark Theme Switcher (exact match to leadpulse-app)
+  // 1a. Collapsible "More Tools" accordion (persisted in localStorage)
+  const moreToggle = document.getElementById('btn-more-tools-toggle');
+  const morePanel = document.getElementById('more-tools-panel');
+  function applyMoreOpen(open) {
+    if (!moreToggle || !morePanel) return;
+    moreToggle.setAttribute('aria-expanded', String(open));
+    morePanel.classList.toggle('hidden', !open);
+    try {
+      localStorage.setItem(MORE_TOOLS_STORAGE_KEY, open ? '1' : '0');
+    } catch {}
+  }
+  try {
+    const storedMore = localStorage.getItem(MORE_TOOLS_STORAGE_KEY);
+    if (storedMore === '0' || storedMore === '1') {
+      applyMoreOpen(storedMore === '1');
+    } else {
+      applyMoreOpen(window.innerWidth >= 1024);
+    }
+  } catch {
+    applyMoreOpen(true);
+  }
+  moreToggle?.addEventListener('click', () => {
+    const isOpen = moreToggle.getAttribute('aria-expanded') === 'true';
+    applyMoreOpen(!isOpen);
+  });
+
+  // 1b. Light / Dark Theme Switcher
   let currentThemeMode = 'light';
   try {
     const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem('leadpulse-theme');
@@ -194,6 +286,90 @@ export function initAppShell({ switchTab, escapeHtml }) {
   document.getElementById('btn-theme-cycle')?.addEventListener('click', () => {
     currentThemeMode = currentThemeMode === 'dark' ? 'light' : 'dark';
     applyThemeMode(currentThemeMode);
+  });
+
+  // 1c. Shared contextual group sub-navigation bars
+  document.querySelectorAll('.group-subnav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-group-target');
+      const crmSub = btn.getAttribute('data-group-crm-tab');
+      if (target === 'crm' && crmSub) {
+        switchTab('crm');
+        document.querySelector(`.crm-subtab[data-crm-tab="${crmSub}"]`)?.click();
+        syncGroupSubnavActive('crm', crmSub);
+        const titleEl = document.getElementById('topbar-title');
+        const labels = { contacts: 'Contacts', pipeline: 'Pipeline Kanban', companies: 'Companies', settings: 'Settings' };
+        if (titleEl) titleEl.textContent = labels[crmSub] || 'Contacts';
+      } else if (target) {
+        switchTab(target);
+      }
+    });
+  });
+
+  // Keep shared strip synced if something clicks an inner .crm-subtab directly
+  document.querySelectorAll('.crm-subtab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sub = btn.getAttribute('data-crm-tab');
+      if (sub) {
+        syncGroupSubnavActive('crm', sub);
+        const titleEl = document.getElementById('topbar-title');
+        const labels = { contacts: 'Contacts', pipeline: 'Pipeline Kanban', companies: 'Companies', settings: 'Settings' };
+        if (titleEl && !document.getElementById('view-crm')?.classList.contains('hidden')) {
+          titleEl.textContent = labels[sub] || 'Contacts';
+        }
+      }
+    });
+  });
+
+  // 1d. Home Topbar Quick Actions & Action Cards
+  document.getElementById('btn-home-find-leads')?.addEventListener('click', () => switchTab('finder'));
+  document.getElementById('btn-home-new-funnel')?.addEventListener('click', () => {
+    switchTab('builder');
+    setTimeout(() => document.getElementById('quick-category-input')?.focus(), 60);
+  });
+  document.querySelectorAll('[data-home-go]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-home-go');
+      const crmSub = btn.getAttribute('data-home-crm-tab');
+      if (target === 'crm' && crmSub) {
+        switchTab('crm');
+        document.querySelector(`.crm-subtab[data-crm-tab="${crmSub}"]`)?.click();
+        syncGroupSubnavActive('crm', crmSub);
+      } else if (target) {
+        switchTab(target);
+      }
+    });
+  });
+
+  // 1e. Funnel Builder 5-tab editor + Desktop/Mobile preview stage toggle
+  document.querySelectorAll('.builder-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-builder-tab');
+      document.querySelectorAll('.builder-tab-btn').forEach((b) => {
+        const act = b === btn;
+        b.classList.toggle('active', act);
+        b.setAttribute('aria-selected', String(act));
+      });
+      document.querySelectorAll('.builder-tab-pane').forEach((p) => {
+        p.classList.toggle('hidden', p.getAttribute('data-builder-pane') !== tab);
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-builder-vp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vp = btn.getAttribute('data-builder-vp');
+      const viewport = document.getElementById('builder-preview-viewport');
+      document.querySelectorAll('[data-builder-vp]').forEach((b) => {
+        const act = b === btn;
+        b.classList.toggle('active', act);
+        b.setAttribute('aria-pressed', String(act));
+      });
+      if (viewport) {
+        viewport.classList.toggle('is-mobile', vp === 'mobile');
+        viewport.classList.toggle('is-desktop', vp !== 'mobile');
+      }
+    });
   });
 
   // 2. Mobile slide-over drawer (<= 820px)
@@ -238,6 +414,8 @@ export function initAppShell({ switchTab, escapeHtml }) {
   const cmdkInput = document.getElementById('cmdk-input');
   const cmdkList = document.getElementById('cmdk-results');
   const cmdkTrigger = document.getElementById('btn-open-cmdk');
+  const cmdkMobileTrigger = document.getElementById('btn-open-cmdk-mobile');
+  const homeViewAllBtn = document.getElementById('btn-home-view-all');
   let cmdkOpener = null;
   let cmdkIndex = 0;
   let filteredItems = [];
@@ -377,15 +555,6 @@ export function initAppShell({ switchTab, escapeHtml }) {
       keywords: 'theme dark mode appearance slate night',
       run: () => { currentThemeMode = 'dark'; applyThemeMode('dark'); },
     },
-    {
-      id: 'act-theme-system',
-      kind: 'action',
-      group: 'Theme',
-      label: 'Theme: System',
-      hint: 'Appearance',
-      keywords: 'theme system auto os preference',
-      run: () => { currentThemeMode = 'system'; applyThemeMode('system'); },
-    },
   ];
 
   function renderCmdk() {
@@ -463,6 +632,8 @@ export function initAppShell({ switchTab, escapeHtml }) {
   }
 
   cmdkTrigger?.addEventListener('click', openCmdk);
+  cmdkMobileTrigger?.addEventListener('click', openCmdk);
+  homeViewAllBtn?.addEventListener('click', openCmdk);
   cmdkModal?.addEventListener('click', (e) => {
     if (e.target === cmdkModal) closeCmdk(true);
   });
@@ -550,6 +721,190 @@ async function safeJsonCount(url, extract) {
   } catch {
     return 0;
   }
+}
+
+export async function refreshHomeView({ store, switchTab, escapeHtml }) {
+  const esc = escapeHtml || ((s) => String(s ?? ''));
+  const wsId = store?.session?.activeWorkspace?.id || 'local';
+  const funnels = store?.getFunnels ? store.getFunnels() : [];
+  const leads = store?.getLeads ? store.getLeads() : [];
+  const realLeads = leads.filter((l) => !String(l.id || '').startsWith('sample-'));
+
+  let totalLeads = leads.length;
+  let openDeals = 0;
+  let unreadReplies = Number(document.getElementById('inbox-unread-badge')?.textContent || 0);
+  let activeFunnels = funnels.length;
+  let hasFunnelOrProspect = funnels.length > 4 || realLeads.length > 0;
+  let hasFollowUps = false;
+  let recentItems = realLeads.slice(0, 4).map((l) => ({
+    title: l.name || l.company || 'New lead',
+    meta: `${l.source || 'Lead'} · ${l.category || 'General'}`,
+    badge: l.status || 'New',
+  }));
+
+  if (store?.session) {
+    const [fnCnt, ctCnt, dealsCnt, finderCnt, calCnt, domCnt, wfCnt, convRes] = await Promise.all([
+      safeJsonCount('/api/funnels', (d) => (d.funnels || []).length),
+      safeJsonCount('/api/contacts?limit=1', (d) => d.total ?? (d.contacts || []).length),
+      safeJsonCount('/api/pipelines', (d) => (d.pipelines || []).reduce((acc, p) => acc + (p.opportunityCount || 0), 0)),
+      safeJsonCount('/api/finder/jobs', (d) => (d.jobs || []).length),
+      safeJsonCount('/api/calendars', (d) => (d.calendars || []).length),
+      safeJsonCount('/api/email/domains', (d) => (d.domains || []).length),
+      safeJsonCount('/api/workflows', (d) => (d.workflows || []).filter((w) => w.status === 'published').length),
+      fetch('/api/inbox/conversations?filter=all', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
+    if (ctCnt > 0) totalLeads = ctCnt;
+    openDeals = dealsCnt;
+    if (fnCnt > 0) activeFunnels = Math.max(activeFunnels, fnCnt);
+    if (convRes && Array.isArray(convRes.conversations)) {
+      unreadReplies = convRes.conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+      const badge = document.getElementById('inbox-unread-badge');
+      if (badge) {
+        badge.textContent = String(unreadReplies);
+        badge.classList.toggle('is-zero', unreadReplies <= 0);
+      }
+      if (recentItems.length === 0 && convRes.conversations.length > 0) {
+        recentItems = convRes.conversations.slice(0, 4).map((c) => ({
+          title: c.contact?.fullName || c.subject || 'Visitor message',
+          meta: c.lastMessagePreview || c.channel || 'Inbox',
+          badge: c.unreadCount > 0 ? `${c.unreadCount} unread` : c.channel || 'Chat',
+        }));
+      }
+    }
+    hasFunnelOrProspect = hasFunnelOrProspect || fnCnt > 0 || finderCnt > 0 || ctCnt > 0;
+    hasFollowUps = calCnt > 0 || domCnt > 0 || wfCnt > 0;
+  }
+
+  // Update At-a-glance 2x2 cards
+  const elLeads = document.getElementById('home-stat-leads');
+  const elLeadsHint = document.getElementById('home-stat-leads-hint');
+  if (elLeads) elLeads.textContent = String(totalLeads);
+  if (elLeadsHint) elLeadsHint.textContent = totalLeads > 0 ? 'Saved in CRM' : 'No leads yet';
+
+  const elDeals = document.getElementById('home-stat-deals');
+  const elDealsHint = document.getElementById('home-stat-deals-hint');
+  if (elDeals) elDeals.textContent = String(openDeals);
+  if (elDealsHint) elDealsHint.textContent = openDeals > 0 ? 'In pipeline' : 'Ready for pipeline';
+
+  const elUnread = document.getElementById('home-stat-unread');
+  const elUnreadHint = document.getElementById('home-stat-unread-hint');
+  if (elUnread) elUnread.textContent = String(unreadReplies);
+  if (elUnreadHint) elUnreadHint.textContent = unreadReplies > 0 ? 'Waiting in Inbox' : 'All caught up';
+
+  const elFunnels = document.getElementById('home-stat-funnels');
+  const elFunnelsHint = document.getElementById('home-stat-funnels-hint');
+  if (elFunnels) elFunnels.textContent = String(activeFunnels);
+  if (elFunnelsHint) elFunnelsHint.textContent = activeFunnels > 0 ? 'Draft ready' : 'Create your first';
+
+  // Update Recent Activity feed
+  const feedEl = document.getElementById('home-recent-activity');
+  if (feedEl) {
+    if (recentItems.length === 0) {
+      feedEl.innerHTML = `<div class="home-activity-empty">
+        <strong>Your recent activity will appear here</strong>
+        <span>As soon as a lead fills out a form, replies to a text, or books a call, you'll see it live in this feed.</span>
+      </div>`;
+    } else {
+      feedEl.innerHTML = `<div class="home-activity-list">${recentItems
+        .map(
+          (item) => `<div class="home-activity-row">
+            <div class="home-activity-copy">
+              <strong>${esc(item.title)}</strong>
+              <span>${esc(item.meta)}</span>
+            </div>
+            <span class="pill pill-slate">${esc(item.badge)}</span>
+          </div>`
+        )
+        .join('')}</div>`;
+    }
+  }
+
+  // Render 3-Step Quick Start Card (real data — zero fake checkmarks)
+  const mount = document.getElementById('home-quickstart-mount');
+  if (!mount) return;
+  const prefs = readChecklistPrefs(wsId);
+  if (prefs.homeDismissed) {
+    mount.innerHTML = '';
+    return;
+  }
+
+  const steps = [
+    {
+      num: 1,
+      title: 'Workspace ready',
+      desc: store?.session ? 'Your account, branding, and CRM pipeline are live.' : 'Sign in to sync your account, branding, and CRM.',
+      done: Boolean(store?.session),
+      ctaLabel: 'Sign in →',
+      onClick: () => document.getElementById('btn-open-auth-modal')?.click(),
+    },
+    {
+      num: 2,
+      title: 'Launch a funnel or find leads',
+      desc: 'Pick a ready-made template or search real local businesses in seconds.',
+      done: hasFunnelOrProspect,
+      ctaLabel: 'Open Funnels & Sites →',
+      onClick: () => switchTab('builder'),
+    },
+    {
+      num: 3,
+      title: 'Turn on follow-ups',
+      desc: 'Connect your email, SMS, or booking calendar so no lead slips away.',
+      done: hasFollowUps,
+      ctaLabel: 'Open Inbox & Settings →',
+      onClick: () => switchTab('inbox'),
+    },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  const nextIdx = steps.findIndex((s) => !s.done);
+  const pct = Math.round((doneCount / steps.length) * 100);
+  const checkSvg =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  mount.innerHTML = `
+    <div class="card home-qs-card" id="home-quickstart-card">
+      <div class="home-qs-head">
+        <div>
+          <h2>Get your first lead in 3 simple steps</h2>
+          <p>You can hide this checklist anytime once you're set up.</p>
+        </div>
+        <div class="home-qs-progress">
+          <span class="home-qs-count">${doneCount} of 3 done</span>
+          <div class="home-qs-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Quick start progress">
+            <div class="home-qs-fill${doneCount === 3 ? ' is-complete' : ''}" style="width:${pct}%;"></div>
+          </div>
+          ${doneCount === 3 ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-home-qs-hide">Hide</button>' : ''}
+        </div>
+      </div>
+      <div class="home-qs-grid">
+        ${steps
+          .map(
+            (s, idx) => `
+          <div class="home-qs-step${s.done ? ' is-done' : ''}${idx === nextIdx ? ' is-next' : ''}">
+            <div class="home-qs-step-top">
+              <span class="home-qs-num" aria-hidden="true">${s.done ? checkSvg : s.num}</span>
+              <strong>${esc(s.title)}</strong>
+            </div>
+            <p>${esc(s.desc)}</p>
+            ${
+              s.done
+                ? '<span class="home-qs-done-label">Completed</span>'
+                : `<button type="button" class="home-qs-link" data-qs-step="${idx}">${esc(s.ctaLabel)}</button>`
+            }
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>`;
+
+  mount.querySelector('#btn-home-qs-hide')?.addEventListener('click', () => {
+    writeChecklistPrefs(wsId, { ...prefs, homeDismissed: true });
+    mount.innerHTML = '';
+  });
+  mount.querySelectorAll('[data-qs-step]').forEach((btn) => {
+    btn.addEventListener('click', () => steps[Number(btn.getAttribute('data-qs-step'))]?.onClick());
+  });
 }
 
 export async function refreshSetupChecklist({ store, switchTab, escapeHtml }) {

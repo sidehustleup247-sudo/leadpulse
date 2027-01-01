@@ -29,7 +29,7 @@ import { initCoursesModule, refreshCoursesView } from './courses-ui.js';
 import { initCommunitiesModule, refreshCommunitiesView } from './communities-ui.js';
 import { initAnalyticsModule, refreshAnalyticsView } from './analytics-ui.js';
 import { initPlatformUi, refreshPlatformModal } from './platform-ui.js';
-import { initAppShell, refreshSetupChecklist, syncShellChrome, syncSidebarAuthMirror } from './shell-ui.js';
+import { initAppShell, refreshHomeView, refreshSetupChecklist, syncShellChrome, syncSidebarAuthMirror } from './shell-ui.js';
 import {
   clearFieldErrors,
   createDraftGuard,
@@ -41,7 +41,7 @@ import {
 } from './ui-feedback.js';
 
 const uiState = {
-  activeTab: 'builder',
+  activeTab: 'home',
   activeFunnelId: null,
   finderJobId: null,
   finderResults: [],
@@ -140,7 +140,9 @@ function switchTab(tabName) {
   });
   syncShellChrome(tabName);
 
-  if (tabName === 'live') {
+  if (tabName === 'home') {
+    void refreshHomeView({ store, switchTab, escapeHtml });
+  } else if (tabName === 'live') {
     renderLiveFunnelView();
   } else if (tabName === 'finder') {
     void refreshFinderHistory();
@@ -186,7 +188,12 @@ function updateStats() {
   document.getElementById('stat-inbound').textContent = inbound;
   document.getElementById('stat-outbound').textContent = outbound;
   document.getElementById('stat-funnels').textContent = funnels.length;
-  document.getElementById('crm-count').textContent = leads.length;
+  const crmCount = document.getElementById('crm-count');
+  if (crmCount) crmCount.textContent = leads.length;
+  const homeLeads = document.getElementById('home-stat-leads');
+  if (homeLeads && !store.session) homeLeads.textContent = String(leads.length);
+  const homeFunnels = document.getElementById('home-stat-funnels');
+  if (homeFunnels) homeFunnels.textContent = String(funnels.length);
 }
 
 // ==========================================
@@ -231,6 +238,8 @@ function syncEditorWithActiveFunnel() {
   document.getElementById('edit-cta').value = funnel.ctaText;
   document.getElementById('edit-color').value = funnel.accentColor || '#9A4320';
   document.getElementById('edit-webhook').value = funnel.webhookUrl || '';
+  const urlBar = document.getElementById('builder-preview-url');
+  if (urlBar) urlBar.textContent = `leadpulse.app/f/${funnel.slug || 'preview'}`;
 
   void syncFormsFromServer(funnel);
   renderFunnelChips();
@@ -740,6 +749,7 @@ function setupAuthModal() {
         if (uiState.activeTab === 'reviews') void refreshReviewsModal();
         if (uiState.activeTab === 'platform') void refreshPlatformModal();
         renderAuthState();
+        void refreshHomeView({ store, switchTab, escapeHtml });
         closeModal();
         showToast(`Signed in to ${json.activeWorkspace?.name || 'workspace'}`, { type: 'success' });
       } catch (err) {
@@ -797,6 +807,7 @@ function setupAuthModal() {
         if (uiState.activeTab === 'reviews') void refreshReviewsModal();
         if (uiState.activeTab === 'platform') void refreshPlatformModal();
         renderAuthState();
+        void refreshHomeView({ store, switchTab, escapeHtml });
         closeModal();
         showToast(`Workspace "${json.activeWorkspace?.name || 'LeadPulse'}" created!`, { type: 'success' });
       } catch (err) {
@@ -824,6 +835,7 @@ function setupAuthModal() {
     void refreshReviewsModal();
     void refreshPlatformModal();
     renderAuthState();
+    void refreshHomeView({ store, switchTab, escapeHtml });
     closeModal();
     showToast('Signed out');
   });
@@ -862,6 +874,7 @@ function setupAuthModal() {
     if (uiState.activeTab === 'reviews') void refreshReviewsModal();
     if (uiState.activeTab === 'platform') void refreshPlatformModal();
     renderAuthState();
+    void refreshHomeView({ store, switchTab, escapeHtml });
     closeModal();
     showToast(`Switched to ${json.activeWorkspace?.name || 'workspace'}`);
   });
@@ -1170,12 +1183,13 @@ async function bootstrap() {
   if (urlTab && document.getElementById(`view-${urlTab}`)) {
     switchTab(urlTab);
   } else {
-    syncShellChrome(uiState.activeTab);
+    switchTab(uiState.activeTab);
   }
 
   syncEditorWithActiveFunnel();
   updateStats();
   renderCrmTable();
+  void refreshHomeView({ store, switchTab, escapeHtml });
   if (store.session) {
     if (uiState.activeTab === 'finder') void refreshFinderHistory();
     if (uiState.activeTab === 'builder') void refreshFunnelsSuite();

@@ -22,7 +22,7 @@
       <div class="sidebar-brand">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="32" height="32" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 100 100" fill="none" aria-hidden="true">
               <defs><clipPath id="lp-brand-c"><circle cx="50" cy="50" r="50" /></clipPath></defs>
               <g clip-path="url(#lp-brand-c)">
                 <rect width="100" height="100" fill="#B45023" />
@@ -35,132 +35,100 @@
           </div>
           <div class="brand-copy">
             <div class="brand-name">LeadPulse</div>
-            <div class="brand-sub">Lead Generation Suite</div>
           </div>
         </div>
         <button type="button" class="icon-btn sidebar-collapse-btn" id="btn-sidebar-collapse" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
         </button>
         <button type="button" class="icon-btn sidebar-close-btn" id="btn-sidebar-close" aria-label="Close navigation menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <button type="button" class="cmdk-trigger sidebar-cmdk" id="btn-open-cmdk" aria-label="Quick jump to any tool (Ctrl+K)" title="Quick jump (Ctrl+K)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="cmdk-trigger-text">Quick jump...</span>
+          <kbd class="cmdk-kbd">Ctrl K</kbd>
         </button>
       </div>
 
       <nav class="sidebar-nav" aria-label="Primary Views">
         <div class="sidebar-group">
-          <div class="sidebar-group-label">Overview</div>
-          <button type="button" class="nav-tab sidebar-item" id="btn-open-analytics-tab" data-tab="analytics" data-tooltip="Analytics &amp; Reports" title="Analytics &amp; Reports" aria-label="Analytics &amp; Reports">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-            <span class="sidebar-label">Analytics &amp; Reports</span>
+          <button type="button" class="nav-tab sidebar-item active" id="nav-home-tab" data-tab="home" data-tooltip="Home" title="Home" aria-label="Home" aria-current="page">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span class="sidebar-label">Home</span>
           </button>
-        </div>
-
-        <div class="sidebar-group">
-          <div class="sidebar-group-label">Growth</div>
-          <button type="button" class="nav-tab sidebar-item active" data-tab="builder" data-tooltip="Funnel Builder" title="Funnel Builder" aria-label="Funnel Builder" aria-current="page">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-            <span class="sidebar-label">Funnel Builder</span>
+          <button type="button" class="nav-tab sidebar-item" data-tab="crm" data-tooltip="Leads &amp; CRM" title="Leads &amp; CRM" aria-label="Leads &amp; CRM">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="sidebar-label">Leads &amp; CRM</span>
           </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="live" data-tooltip="Live Funnel" title="Live Funnel" aria-label="Live Funnel">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
-            <span class="sidebar-label">Live Funnel</span>
+          <button type="button" class="nav-tab sidebar-item" data-tab="builder" data-tooltip="Funnels &amp; Sites" title="Funnels &amp; Sites" aria-label="Funnels &amp; Sites">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+            <span class="sidebar-label">Funnels &amp; Sites</span>
           </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="sites" data-tooltip="Websites &amp; Blog" title="Websites &amp; Blog" aria-label="Websites &amp; Blog">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-            <span class="sidebar-label">Websites &amp; Blog</span>
-          </button>
-        </div>
-
-        <div class="sidebar-group">
-          <div class="sidebar-group-label">Sales</div>
-          <button type="button" class="nav-tab sidebar-item" data-tab="finder" data-tooltip="B2B Lead Finder" title="B2B Lead Finder" aria-label="B2B Lead Finder">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span class="sidebar-label">B2B Lead Finder</span>
-          </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="crm" data-tooltip="Leads CRM" title="Leads CRM" aria-label="Leads CRM">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span class="sidebar-label">Leads CRM</span>
-            <span class="badge-count sidebar-badge" id="crm-count">0</span>
-          </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="calendars" data-tooltip="Calendars" title="Calendars" aria-label="Calendars">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-            <span class="sidebar-label">Calendars</span>
-          </button>
-        </div>
-
-        <div class="sidebar-group">
-          <div class="sidebar-group-label">Engage</div>
           <button type="button" class="nav-tab sidebar-item" data-tab="inbox" data-tooltip="Inbox" title="Inbox" aria-label="Inbox">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
             <span class="sidebar-label">Inbox</span>
-            <span class="badge-count sidebar-badge" id="inbox-unread-badge">0</span>
+            <span class="badge-count sidebar-badge is-zero" id="inbox-unread-badge">0</span>
           </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="email" data-tooltip="Email Marketing" title="Email Marketing" aria-label="Email Marketing">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-            <span class="sidebar-label">Email Marketing</span>
+          <button type="button" class="nav-tab sidebar-item" data-tab="calendars" data-tooltip="Calendar" title="Calendar" aria-label="Calendar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+            <span class="sidebar-label">Calendar</span>
           </button>
-          <button type="button" class="nav-tab sidebar-item" id="btn-open-calls-modal" data-tab="calls" data-tooltip="Calls &amp; Tracking" title="Calls &amp; Tracking" aria-label="Calls &amp; Tracking">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            <span class="sidebar-label">Calls &amp; Tracking</span>
-          </button>
-          <button type="button" class="nav-tab sidebar-item" id="btn-open-reviews-modal" data-tab="reviews" data-tooltip="Reviews &amp; Reputation" title="Reviews &amp; Reputation" aria-label="Reviews &amp; Reputation">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span class="sidebar-label">Reviews &amp; Reputation</span>
+          <button type="button" class="nav-tab sidebar-item" data-tab="workflows" data-tooltip="Automations" title="Automations" aria-label="Automations">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+            <span class="sidebar-label">Automations</span>
           </button>
         </div>
 
-        <div class="sidebar-group">
-          <div class="sidebar-group-label">Automate</div>
-          <button type="button" class="nav-tab sidebar-item" data-tab="workflows" data-tooltip="Workflows" title="Workflows" aria-label="Workflows">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
-            <span class="sidebar-label">Workflows</span>
-          </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="docs" data-tooltip="Docs &amp; Invoices" title="Docs &amp; Invoices" aria-label="Docs &amp; Invoices">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-            <span class="sidebar-label">Docs &amp; Invoices</span>
-          </button>
-        </div>
+        <div class="sidebar-divider" aria-hidden="true"></div>
 
-        <div class="sidebar-group">
-          <div class="sidebar-group-label">Learn</div>
-          <button type="button" class="nav-tab sidebar-item" data-tab="courses" data-tooltip="Courses" title="Courses" aria-label="Courses">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-            <span class="sidebar-label">Courses</span>
+        <div class="sidebar-group sidebar-more-group">
+          <button type="button" class="sidebar-accordion-toggle" id="btn-more-tools-toggle" aria-expanded="true" aria-controls="more-tools-panel">
+            <span class="sidebar-group-label">More Tools</span>
+            <svg class="sidebar-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <button type="button" class="nav-tab sidebar-item" data-tab="communities" data-tooltip="Communities" title="Communities" aria-label="Communities">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
-            <span class="sidebar-label">Communities</span>
-          </button>
+          <div id="more-tools-panel" class="sidebar-more-panel">
+            <button type="button" class="nav-tab sidebar-item" id="btn-open-analytics-tab" data-tab="analytics" data-tooltip="Analytics &amp; Reports" title="Analytics &amp; Reports" aria-label="Analytics &amp; Reports">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              <span class="sidebar-label">Analytics &amp; Reports</span>
+            </button>
+            <button type="button" class="nav-tab sidebar-item" data-tab="docs" data-tooltip="Docs &amp; Invoices" title="Docs &amp; Invoices" aria-label="Docs &amp; Invoices">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+              <span class="sidebar-label">Docs &amp; Invoices</span>
+            </button>
+            <button type="button" class="nav-tab sidebar-item" data-tab="courses" data-tooltip="Courses &amp; Community" title="Courses &amp; Community" aria-label="Courses &amp; Community">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+              <span class="sidebar-label">Courses &amp; Community</span>
+            </button>
+          </div>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="theme-switch" id="theme-switcher" role="group" aria-label="Theme mode">
-          <button type="button" class="theme-btn active" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-            <span>Light</span>
+        <div class="sidebar-footer-row">
+          <button type="button" class="sidebar-account-btn" id="sidebar-auth-trigger" title="Account &amp; Workspace" aria-label="Account &amp; Workspace">
+            <span class="sidebar-avatar" id="sidebar-ws-avatar" aria-hidden="true">
+              <span id="sidebar-ws-initials">LP</span>
+              <span class="ws-dot sidebar-avatar-dot" id="sidebar-ws-dot"></span>
+            </span>
+            <span class="sidebar-account-copy">
+              <span class="sidebar-ws-name" id="sidebar-ws-label">Sign In</span>
+              <small class="sidebar-ws-switch" id="sidebar-ws-sub"><span>Switch workspace</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></small>
+            </span>
           </button>
-          <button type="button" class="theme-btn" data-theme-choice="dark" title="Dark theme" aria-label="Dark theme" aria-pressed="false">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-            <span>Dark</span>
-          </button>
+
+          <div class="sidebar-footer-actions">
+            <button type="button" class="icon-btn sidebar-footer-icon-btn" id="btn-theme-cycle" title="Switch to dark mode" aria-label="Switch theme">
+              <svg class="icon-theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <svg class="icon-theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </button>
+            <button type="button" class="nav-tab icon-btn sidebar-footer-icon-btn" id="btn-open-platform-modal" data-tab="platform" data-tooltip="Settings" title="Settings &amp; Platform" aria-label="Settings &amp; Platform">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
-        <button type="button" class="icon-btn theme-cycle-btn" id="btn-theme-cycle" title="Switch theme (Light / Dark)" aria-label="Switch theme">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
-        </button>
-
-        <button type="button" class="nav-tab sidebar-item" id="btn-open-platform-modal" data-tab="platform" data-tooltip="Platform &amp; Settings" title="Platform &amp; Settings" aria-label="Platform &amp; Settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span class="sidebar-label">Platform &amp; Settings</span>
-        </button>
-
-        <button type="button" class="sidebar-account-btn" id="sidebar-auth-trigger" title="Account &amp; Workspace" aria-label="Account &amp; Workspace">
-          <span class="ws-dot" id="sidebar-ws-dot" aria-hidden="true"></span>
-          <span class="sidebar-account-copy">
-            <span id="sidebar-ws-label">Sign In</span>
-            <small id="sidebar-ws-sub">Account &amp; Workspace</small>
-          </span>
-        </button>
       </div>
     </aside>
 
@@ -169,23 +137,30 @@
         <div class="topbar-inner">
           <div class="topbar-left">
             <button type="button" class="icon-btn mobile-menu-btn" id="btn-mobile-menu" aria-expanded="false" aria-controls="app-sidebar" aria-label="Open navigation menu">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
             </button>
-            <div class="topbar-breadcrumb">
-              <span class="topbar-group" id="topbar-group">Growth</span>
-              <span class="topbar-sep" aria-hidden="true">/</span>
-              <span class="topbar-title" id="topbar-title">Funnel Builder</span>
+            <div class="topbar-breadcrumb" id="topbar-breadcrumb">
+              <span class="topbar-group" id="topbar-group"></span>
+              <span class="topbar-sep hidden" id="topbar-sep" aria-hidden="true">/</span>
+              <span class="topbar-title" id="topbar-title">Welcome to LeadPulse</span>
+              <span class="topbar-subtitle" id="topbar-subtitle">· Everything you need to capture and close leads</span>
             </div>
           </div>
 
           <div class="topbar-right">
-            <button type="button" class="cmdk-trigger" id="btn-open-cmdk" aria-label="Search or jump to any view (Ctrl+K)">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <span class="cmdk-trigger-text">Search or jump...</span>
-              <kbd class="cmdk-kbd">Ctrl+K</kbd>
+            <button type="button" class="icon-btn mobile-cmdk-btn" id="btn-open-cmdk-mobile" aria-label="Search or jump to any tool">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </button>
 
-            <button type="button" class="btn btn-secondary btn-sm workspace-trigger" id="btn-open-auth-modal">
+            <div class="topbar-home-actions" id="topbar-home-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-home-find-leads">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Find Leads</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-home-new-funnel">+ New Funnel</button>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-sm workspace-trigger hidden" id="btn-open-auth-modal">
               <span class="ws-dot" id="ws-status-dot" aria-hidden="true"></span>
               <span id="ws-trigger-label">Sign In</span>
             </button>
@@ -194,8 +169,173 @@
       </header>
 
       <main class="main-content">
-      <!-- KPI Summary (Click any card to open full Analytics & Reports tab) -->
-      <section class="stats-row" id="stats-row">
+      <!-- Contextual Group Sub-Navigation (single source of truth; zero duplicate IDs) -->
+      <nav class="group-subnav hidden" id="group-subnav-crm" aria-label="Leads &amp; CRM Sections">
+        <button type="button" class="group-subnav-btn active" data-group-target="crm" data-group-crm-tab="contacts">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span>Contacts</span>
+          <span class="badge-count subnav-badge" id="crm-count">0</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="crm" data-group-crm-tab="pipeline">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="6" height="14" x="4" y="5" rx="2"/><rect width="6" height="10" x="14" y="5" rx="2"/></svg>
+          <span>Pipeline Kanban</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="finder">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>B2B Lead Finder</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="crm" data-group-crm-tab="companies">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+          <span>Companies</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="crm" data-group-crm-tab="settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <nav class="group-subnav hidden" id="group-subnav-funnels" aria-label="Funnels &amp; Sites Sections">
+        <button type="button" class="group-subnav-btn active" data-group-target="builder">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+          <span>Funnel Builder</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="live">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          <span>Live Preview</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="sites">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+          <span>Websites &amp; Blog</span>
+        </button>
+      </nav>
+
+      <nav class="group-subnav hidden" id="group-subnav-inbox" aria-label="Inbox &amp; Channels Sections">
+        <button type="button" class="group-subnav-btn active" data-group-target="inbox">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span>Messages</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="email">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span>Email Marketing</span>
+        </button>
+        <button type="button" class="group-subnav-btn" id="btn-open-calls-modal" data-group-target="calls">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Calls &amp; Tracking</span>
+        </button>
+        <button type="button" class="group-subnav-btn" id="btn-open-reviews-modal" data-group-target="reviews">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Reviews</span>
+        </button>
+      </nav>
+
+      <nav class="group-subnav hidden" id="group-subnav-learn" aria-label="Courses &amp; Community Sections">
+        <button type="button" class="group-subnav-btn active" data-group-target="courses">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+          <span>Courses</span>
+        </button>
+        <button type="button" class="group-subnav-btn" data-group-target="communities">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          <span>Communities</span>
+        </button>
+      </nav>
+
+      <!-- VIEW 0: BEGINNER-FRIENDLY HOME -->
+      <section id="view-home" class="view-pane">
+        <div id="home-quickstart-mount"></div>
+
+        <div class="home-main-grid">
+          <div class="card home-panel">
+            <div class="home-panel-head">
+              <h2>What do you want to do first?</h2>
+              <button type="button" class="home-inline-link" id="btn-home-view-all">View all tools →</button>
+            </div>
+            <div class="home-action-list">
+              <button type="button" class="home-action-card" data-home-go="builder">
+                <span class="home-action-tile is-copper" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                </span>
+                <span class="home-action-copy">
+                  <strong>Create a lead capture funnel</strong>
+                  <span>Type any business type — get a quiz &amp; form ready to share in 60 seconds.</span>
+                </span>
+                <span class="home-action-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="home-action-card" data-home-go="finder">
+                <span class="home-action-tile is-sage" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <span class="home-action-copy">
+                  <strong>Find B2B leads near you</strong>
+                  <span>Search dentists, plumbers, cafés &amp; more on the live map and save to CRM.</span>
+                </span>
+                <span class="home-action-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="home-action-card" data-home-go="inbox">
+                <span class="home-action-tile" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                </span>
+                <span class="home-action-copy">
+                  <strong>Reply to messages &amp; calls</strong>
+                  <span>Keep web chat, email, SMS, calls, and reviews in one simple Inbox.</span>
+                </span>
+                <span class="home-action-arrow" aria-hidden="true">→</span>
+              </button>
+
+              <button type="button" class="home-action-card" data-home-go="workflows">
+                <span class="home-action-tile" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+                </span>
+                <span class="home-action-copy">
+                  <strong>Automate follow-ups &amp; bookings</strong>
+                  <span>Book meetings automatically and send timely email/SMS replies without lifting a finger.</span>
+                </span>
+                <span class="home-action-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card home-panel">
+            <div class="home-panel-head">
+              <h2>At a glance</h2>
+              <button type="button" class="home-inline-link" data-home-go="analytics">Open Analytics →</button>
+            </div>
+            <div class="home-glance-grid">
+              <button type="button" class="home-glance-card" data-home-go="crm">
+                <span class="home-glance-label">Total leads</span>
+                <strong class="home-glance-val" id="home-stat-leads">0</strong>
+                <span class="home-glance-hint" id="home-stat-leads-hint">No leads yet</span>
+              </button>
+              <button type="button" class="home-glance-card" data-home-go="crm" data-home-crm-tab="pipeline">
+                <span class="home-glance-label">Open deals</span>
+                <strong class="home-glance-val" id="home-stat-deals">0</strong>
+                <span class="home-glance-hint" id="home-stat-deals-hint">Ready for pipeline</span>
+              </button>
+              <button type="button" class="home-glance-card" data-home-go="inbox">
+                <span class="home-glance-label">Unread replies</span>
+                <strong class="home-glance-val" id="home-stat-unread">0</strong>
+                <span class="home-glance-hint" id="home-stat-unread-hint">In Inbox</span>
+              </button>
+              <button type="button" class="home-glance-card" data-home-go="builder">
+                <span class="home-glance-label">Active funnels</span>
+                <strong class="home-glance-val" id="home-stat-funnels">0</strong>
+                <span class="home-glance-hint" id="home-stat-funnels-hint">Draft ready</span>
+              </button>
+            </div>
+
+            <div class="home-activity-box" id="home-recent-activity">
+              <div class="home-activity-empty">
+                <strong>Your recent activity will appear here</strong>
+                <span>As soon as a lead fills out a form, replies to a text, or books a call, you'll see it live in this feed.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Summary (shown on Analytics only so Home & operational views stay calm) -->
+      <section class="stats-row hidden" id="stats-row">
         <div class="stat-card" data-open-analytics="true" style="cursor:pointer;" title="Open Analytics &amp; Reports">
           <div class="stat-label">Total Leads</div>
           <div class="stat-value" id="stat-total">0</div>
@@ -215,17 +355,17 @@
       </section>
 
       <!-- VIEW 1: INBOUND FUNNEL BUILDER -->
-      <section id="view-builder" class="view-pane">
+      <section id="view-builder" class="view-pane hidden">
         <div class="page-header">
           <div>
-            <h1>Dynamic Lead Funnel Builder</h1>
-            <p>Generate a high-converting qualification funnel for <strong>any category or industry</strong>, preview it live, and embed or share it.</p>
+            <h1>Funnel builder</h1>
+            <p>Generate a qualification funnel for any business type, customize it in tabs, and preview desktop or mobile live.</p>
           </div>
           <div class="row-inline">
             <span class="pill pill-amber" id="form-status-pill">Draft</span>
             <a class="btn btn-secondary btn-sm hidden" id="btn-open-hosted-form" href="#" target="_blank" rel="noopener noreferrer">Open /f/ Link ↗</a>
-            <button class="btn btn-secondary btn-sm" id="btn-publish-form">Publish Version</button>
-            <button class="btn btn-secondary" id="btn-open-live">Open Standalone Funnel</button>
+            <button class="btn btn-secondary btn-sm" id="btn-publish-form">Publish</button>
+            <button class="btn btn-primary btn-sm" id="btn-open-live">Open live preview</button>
           </div>
         </div>
 
@@ -247,145 +387,182 @@
         </div>
 
         <div class="grid-2">
-          <!-- Funnel Config Editor -->
-          <div class="card">
+          <!-- Funnel Config Editor (Tabbed to eliminate endless wall of inputs) -->
+          <div class="card builder-editor-card">
             <div class="card-title">
-              <span>Customize Funnel Copy & Qualification</span>
-              <button class="btn btn-secondary btn-sm" id="btn-delete-funnel" title="Delete current funnel">Delete</button>
+              <span>Customize funnel</span>
+              <button class="btn btn-ghost btn-sm" id="btn-delete-funnel" title="Delete current funnel">Delete</button>
+            </div>
+
+            <div class="builder-editor-tabs" role="tablist" aria-label="Funnel editor sections">
+              <button type="button" class="builder-tab-btn active" role="tab" aria-selected="true" data-builder-tab="copy">Copy</button>
+              <button type="button" class="builder-tab-btn" role="tab" aria-selected="false" data-builder-tab="questions">Questions</button>
+              <button type="button" class="builder-tab-btn" role="tab" aria-selected="false" data-builder-tab="design">Design</button>
+              <button type="button" class="builder-tab-btn" role="tab" aria-selected="false" data-builder-tab="webhooks">Webhooks</button>
+              <button type="button" class="builder-tab-btn" role="tab" aria-selected="false" data-builder-tab="embed">Embed</button>
             </div>
 
             <form id="funnel-editor-form" novalidate>
-              <div class="row-2">
-                <div class="field">
-                  <label for="edit-category">Category / Niche</label>
-                  <input type="text" id="edit-category" required />
+              <!-- Tab: Copy -->
+              <div class="builder-tab-pane" data-builder-pane="copy">
+                <div class="row-2">
+                  <div class="field">
+                    <label for="edit-category">Category / Niche</label>
+                    <input type="text" id="edit-category" required />
+                  </div>
+                  <div class="field">
+                    <label for="edit-brand">Brand Name</label>
+                    <input type="text" id="edit-brand" required />
+                  </div>
                 </div>
+
                 <div class="field">
-                  <label for="edit-brand">Brand Name</label>
-                  <input type="text" id="edit-brand" required />
+                  <label for="edit-offer">Offer / Lead Magnet Badge</label>
+                  <input type="text" id="edit-offer" />
                 </div>
-              </div>
 
-              <div class="field">
-                <label for="edit-offer">Offer / Lead Magnet Badge</label>
-                <input type="text" id="edit-offer" />
-              </div>
-
-              <div class="field">
-                <label for="edit-headline">Main Headline</label>
-                <input type="text" id="edit-headline" required />
-              </div>
-
-              <div class="field">
-                <label for="edit-subheadline">Subheadline</label>
-                <textarea id="edit-subheadline" rows="2"></textarea>
-              </div>
-
-              <div class="row-2">
                 <div class="field">
+                  <label for="edit-headline">Main Headline</label>
+                  <input type="text" id="edit-headline" required />
+                </div>
+
+                <div class="field">
+                  <label for="edit-subheadline">Subheadline</label>
+                  <textarea id="edit-subheadline" rows="2"></textarea>
+                </div>
+
+                <div class="field" style="margin-bottom:0;">
                   <label for="edit-cta">Submit Button Text</label>
                   <input type="text" id="edit-cta" />
                 </div>
+              </div>
+
+              <!-- Tab: Questions -->
+              <div class="builder-tab-pane hidden" data-builder-pane="questions">
                 <div class="field">
-                  <label for="edit-color">Accent Color</label>
-                  <input type="color" id="edit-color" style="height: 41px; padding: 4px; width: 100%; border: 1px solid var(--border); border-radius: 8px;" />
+                  <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                    <label style="margin:0;">Questions (15 types • Piping: <code>{{answer.key}}</code>)</label>
+                    <div class="row-inline" style="gap:6px;">
+                      <select id="new-field-type-select" style="width:auto;padding:5px 8px;font-size:0.78rem;">
+                        <option value="short_text">Short Text</option>
+                        <option value="long_text">Long Text</option>
+                        <option value="email">Email</option>
+                        <option value="phone">Phone (E.164)</option>
+                        <option value="number">Number</option>
+                        <option value="dropdown">Dropdown</option>
+                        <option value="radio">Radio</option>
+                        <option value="checkbox">Checkbox</option>
+                        <option value="image_choice">Image Choice</option>
+                        <option value="date_time">Date / Time</option>
+                        <option value="linear_scale">Linear Scale</option>
+                        <option value="nps">NPS (0–10)</option>
+                        <option value="star_rating">Star Rating</option>
+                        <option value="file_upload">File Upload</option>
+                        <option value="signature">Signature Pad</option>
+                      </select>
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-add-form-field">+ Add Field</button>
+                    </div>
+                  </div>
+                  <div id="questions-editor"></div>
+                </div>
+
+                <div class="field" style="margin-bottom:0;">
+                  <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
+                    <label style="margin:0;">Conditional Branching Rules</label>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-branch-rule">+ Branch Rule</button>
+                  </div>
+                  <div id="branch-rules-editor"></div>
                 </div>
               </div>
 
-              <div class="row-2">
-                <div class="field">
-                  <label for="edit-form-mode">Display Mode</label>
-                  <select id="edit-form-mode">
-                    <option value="quiz">Typeform Quiz (1 Q at a time + keys)</option>
-                    <option value="classic">Classic Form (all fields on 1 page)</option>
-                    <option value="survey">Multi-Page Survey (branching + piping)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="edit-submit-tags">Tags on Submit (comma-sep)</label>
-                  <input type="text" id="edit-submit-tags" value="Inbound" />
-                </div>
-              </div>
-
-              <div class="row-2">
-                <div class="field">
-                  <label for="edit-webhook">HMAC Webhook URL (optional)</label>
-                  <input type="url" id="edit-webhook" placeholder="https://hooks.zapier.com/..." />
-                </div>
-                <div class="field">
-                  <label for="edit-webhook-secret">Webhook Signing Secret (optional)</label>
-                  <input type="password" id="edit-webhook-secret" placeholder="Auto-generated if blank" />
-                </div>
-              </div>
-
-              <div class="row-inline" style="margin-bottom:14px;font-size:0.82rem;gap:14px;">
-                <label style="cursor:pointer;"><input type="checkbox" id="edit-turnstile-enabled" /> Cloudflare Turnstile bot check</label>
-                <label style="cursor:pointer;"><input type="checkbox" id="edit-auto-deal" /> Auto-create CRM Deal</label>
-                <label class="row-inline" style="gap:4px;">Deal $ <input type="number" id="edit-deal-value" value="1500" min="0" step="100" style="width:90px;padding:5px 8px;" /></label>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-test-form-webhook">Send Test Webhook</button>
-              </div>
-
-              <div class="field">
-                <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
-                  <label style="margin:0;">Dynamic Fields (15 Types • Piping: <code>{{answer.key}}</code>)</label>
-                  <div class="row-inline" style="gap:6px;">
-                    <select id="new-field-type-select" style="width:auto;padding:5px 8px;font-size:0.78rem;">
-                      <option value="short_text">Short Text</option>
-                      <option value="long_text">Long Text</option>
-                      <option value="email">Email</option>
-                      <option value="phone">Phone (E.164)</option>
-                      <option value="number">Number</option>
-                      <option value="dropdown">Dropdown</option>
-                      <option value="radio">Radio</option>
-                      <option value="checkbox">Checkbox</option>
-                      <option value="image_choice">Image Choice</option>
-                      <option value="date_time">Date / Time</option>
-                      <option value="linear_scale">Linear Scale</option>
-                      <option value="nps">NPS (0–10)</option>
-                      <option value="star_rating">Star Rating</option>
-                      <option value="file_upload">File Upload</option>
-                      <option value="signature">Signature Pad</option>
+              <!-- Tab: Design -->
+              <div class="builder-tab-pane hidden" data-builder-pane="design">
+                <div class="row-2">
+                  <div class="field">
+                    <label for="edit-form-mode">Display Mode</label>
+                    <select id="edit-form-mode">
+                      <option value="quiz">Typeform Quiz (1 Q at a time + keys)</option>
+                      <option value="classic">Classic Form (all fields on 1 page)</option>
+                      <option value="survey">Multi-Page Survey (branching + piping)</option>
                     </select>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-form-field">+ Add Field</button>
+                  </div>
+                  <div class="field">
+                    <label for="edit-color">Accent Color</label>
+                    <input type="color" id="edit-color" style="height: 36px; padding: 3px; width: 100%; border: 1px solid var(--border); border-radius: 8px;" />
                   </div>
                 </div>
-                <div id="questions-editor"></div>
+                <p class="muted" style="font-size:0.82rem;margin:0;">Switch between Desktop and Mobile in the framed preview stage on the right to see how visitors experience this layout.</p>
               </div>
 
-              <div class="field">
-                <div class="row-inline" style="justify-content:space-between;margin-bottom:6px;">
-                  <label style="margin:0;">Conditional Branching Rules</label>
-                  <button type="button" class="btn btn-secondary btn-sm" id="btn-add-branch-rule">+ Branch Rule</button>
+              <!-- Tab: Webhooks & CRM -->
+              <div class="builder-tab-pane hidden" data-builder-pane="webhooks">
+                <div class="row-2">
+                  <div class="field">
+                    <label for="edit-webhook">HMAC Webhook URL (optional)</label>
+                    <input type="url" id="edit-webhook" placeholder="https://hooks.zapier.com/..." />
+                  </div>
+                  <div class="field">
+                    <label for="edit-webhook-secret">Webhook Signing Secret (optional)</label>
+                    <input type="password" id="edit-webhook-secret" placeholder="Auto-generated if blank" />
+                  </div>
                 </div>
-                <div id="branch-rules-editor"></div>
+
+                <div class="field">
+                  <label for="edit-submit-tags">Tags on Submit (comma-separated)</label>
+                  <input type="text" id="edit-submit-tags" value="Inbound" />
+                </div>
+
+                <div class="row-inline" style="margin-bottom:14px;font-size:0.82rem;gap:14px;">
+                  <label style="cursor:pointer;"><input type="checkbox" id="edit-turnstile-enabled" /> Cloudflare Turnstile bot check</label>
+                  <label style="cursor:pointer;"><input type="checkbox" id="edit-auto-deal" /> Auto-create CRM Deal</label>
+                  <label class="row-inline" style="gap:4px;">Deal $ <input type="number" id="edit-deal-value" value="1500" min="0" step="100" style="width:90px;padding:5px 8px;" /></label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-test-form-webhook">Send Test Webhook</button>
+                </div>
+
+                <div style="border-top: 1px solid var(--border); padding-top: 14px;">
+                  <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+                    <span class="muted" style="font-weight:700;">Drop-Off Analytics &amp; Webhook Log</span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-form-analytics">Refresh</button>
+                  </div>
+                  <div id="form-analytics-panel"></div>
+                </div>
               </div>
 
-              <div class="row-inline" style="justify-content: space-between; margin-top: 16px;">
-                <button type="submit" class="btn btn-primary">Save Funnel Changes</button>
-                <button type="button" class="btn btn-secondary" id="btn-copy-share">Copy Share Link</button>
+              <!-- Tab: Embed & Share -->
+              <div class="builder-tab-pane hidden" data-builder-pane="embed">
+                <p class="muted" style="font-size:0.84rem;margin:0 0 10px;">Share your hosted link or embed this funnel on any website with automatic height resizing.</p>
+                <div style="margin-bottom:12px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-share">Copy Share Link</button>
+                </div>
+                <div class="muted" style="font-weight: 600; margin-bottom: 6px;">Hosted Link &amp; Auto-Resizing Embed (&lt;script&gt; / &lt;iframe&gt;):</div>
+                <div class="code-box" id="embed-code-box"></div>
+              </div>
+
+              <div class="builder-save-bar">
+                <button type="submit" class="btn btn-primary btn-sm">Save changes</button>
               </div>
             </form>
-
-            <div style="margin-top: 18px;">
-              <div class="muted" style="font-weight: 600; margin-bottom: 6px;">Hosted Link &amp; Auto-Resizing Embed (&lt;script&gt; / &lt;iframe&gt;):</div>
-              <div class="code-box" id="embed-code-box"></div>
-            </div>
-
-            <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px;">
-              <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
-                <span class="muted" style="font-weight:700;">Drop-Off Analytics &amp; Webhook Log</span>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-form-analytics">Refresh</button>
-              </div>
-              <div id="form-analytics-panel"></div>
-            </div>
           </div>
 
-          <!-- Live Interactive Preview -->
-          <div>
-            <div class="muted" style="font-weight: 700; margin-bottom: 10px; text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.05em;">
-              Interactive Preview (Try submitting a test lead!)
+          <!-- Framed Live Interactive Preview Stage (dot-grid backdrop + URL bar + Desktop/Mobile toggle) -->
+          <div class="preview-stage-card">
+            <div class="preview-stage-chrome">
+              <div class="preview-stage-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="preview-stage-url" id="builder-preview-url">leadpulse.app/f/preview</div>
+              <div class="preview-vp-switch" role="group" aria-label="Preview screen size">
+                <button type="button" class="preview-vp-btn active" data-builder-vp="desktop" title="Desktop preview" aria-label="Desktop preview" aria-pressed="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                </button>
+                <button type="button" class="preview-vp-btn" data-builder-vp="mobile" title="Mobile preview" aria-label="Mobile preview" aria-pressed="false">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+                </button>
+              </div>
             </div>
-            <div id="builder-preview-mount"></div>
+            <div class="preview-stage-canvas" id="builder-preview-stage">
+              <div class="preview-stage-viewport is-desktop" id="builder-preview-viewport">
+                <div id="builder-preview-mount"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -2053,24 +2230,24 @@
 
     <!-- Mobile PWA Bottom Navigation (<= 820px thumb-zone bar) -->
     <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
-      <button type="button" class="mob-tab" data-mob-tab="inbox">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-        <small>Inbox</small>
-      </button>
-      <button type="button" class="mob-tab" data-mob-tab="crm" data-mob-crm-tab="pipeline">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="6" height="14" x="4" y="5" rx="2"/><rect width="6" height="10" x="14" y="5" rx="2"/></svg>
-        <small>Pipelines</small>
+      <button type="button" class="mob-tab active" data-mob-tab="home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <small>Home</small>
       </button>
       <button type="button" class="mob-tab" data-mob-tab="crm" data-mob-crm-tab="contacts">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-        <small>Contacts</small>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <small>Leads</small>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="inbox">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <small>Inbox</small>
       </button>
       <button type="button" class="mob-tab" data-mob-tab="calendars">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
         <small>Calendar</small>
       </button>
       <button type="button" class="mob-tab" id="btn-mob-more" aria-expanded="false" aria-controls="app-sidebar">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
         <small>More</small>
       </button>
     </nav>

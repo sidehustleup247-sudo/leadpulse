@@ -228,7 +228,14 @@ async function loadConversations() {
   renderThreadList();
   const unreadTotal = state.conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   const badge = document.getElementById('inbox-unread-badge');
-  if (badge) badge.textContent = String(unreadTotal);
+  if (badge) {
+    badge.textContent = String(unreadTotal);
+    badge.classList.toggle('is-zero', unreadTotal <= 0);
+  }
+  const homeUnread = document.getElementById('home-stat-unread');
+  if (homeUnread) homeUnread.textContent = String(unreadTotal);
+  const homeUnreadHint = document.getElementById('home-stat-unread-hint');
+  if (homeUnreadHint) homeUnreadHint.textContent = unreadTotal > 0 ? 'Waiting in Inbox' : 'All caught up';
   if (state.activeId && !state.conversations.some((c) => c.id === state.activeId) && state.filter === 'all') {
     state.activeId = null;
     state.activeDetail = null;

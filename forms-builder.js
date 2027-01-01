@@ -440,6 +440,8 @@ export function renderPreviewAndSnippets() {
   if (!formsState.draft) return;
   const d = formsState.draft;
   const hostedUrl = `${window.location.origin}/f/${encodeURIComponent(d.slug || 'form')}`;
+  const previewUrlBar = document.getElementById('builder-preview-url');
+  if (previewUrlBar) previewUrlBar.textContent = `${window.location.host}/f/${d.slug || 'preview'}`;
   const embedScript = `<script src="${window.location.origin}/embed.js" data-form-slug="${d.slug || 'form'}" data-mode="inline" async></script>`;
   const iframeSnippet = `<iframe src="${hostedUrl}?embed=1" width="100%" height="620" style="border:none;border-radius:14px;"></iframe>`;
 
