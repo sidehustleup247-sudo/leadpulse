@@ -3585,3 +3585,46 @@ export const adLeadEvents = lpV2.table(
   },
   (t) => [uniqueIndex('ad_lead_events_ws_prov_lead_uniq').on(t.workspaceId, t.provider, t.externalLeadId)]
 );
+
+// ==========================================
+// STEP 8 OF 14: Multi-Gateway Payment Layer (Stripe, Razorpay, PayPal)
+// ==========================================
+
+export const paymentGateways = lpV2.table(
+  'payment_gateways',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'stripe' | 'razorpay' | 'paypal'
+    displayName: text('display_name').default('').notNull(),
+    mode: text('mode').default('test').notNull(), // 'test' | 'live'
+    currency: text('currency').default('USD').notNull(),
+    credentialsEncrypted: text('credentials_encrypted'),
+    applePayDomainsJson: jsonb('apple_pay_domains_json').$type<string[]>().default([]).notNull(),
+    isDefault: boolean('is_default').default(false).notNull(),
+    enabled: boolean('enabled').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('payment_gateways_ws_prov_mode_uniq').on(t.workspaceId, t.provider, t.mode)]
+);
+
+export const paymentWebhookEvents = lpV2.table(
+  'payment_webhook_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    eventId: text('event_id').notNull(),
+    eventType: text('event_type').notNull(),
+    normalizedEvent: text('normalized_event'),
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('payment_webhook_events_ws_prov_eid_uniq').on(t.workspaceId, t.provider, t.eventId)]
+);

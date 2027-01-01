@@ -22,6 +22,7 @@ export type DomainEventType =
   | 'funnel.published'
   | 'payment.succeeded'
   | 'payment.refunded'
+  | 'subscription.cancelled'
   | 'ab.winner_promoted'
   | 'site.created'
   | 'page.published'

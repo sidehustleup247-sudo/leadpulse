@@ -24,12 +24,15 @@ export async function refreshPlatformModal() {
   }
   try {
     const esc = platCtx.escapeHtml;
-    const [ov, dlq, tokensRes, vapidRes] = await Promise.all([
+    const [ov, dlq, tokensRes, vapidRes, gwRes] = await Promise.all([
       pApi('/api/platform/overview'),
       pApi('/api/platform/webhooks/dlq'),
       pApi('/api/mobile/push/tokens').catch(() => ({ tokens: [] })),
       fetch('/api/mobile/vapid-public-key').then((r) => r.json()).catch(() => ({ configured: false })),
+      pApi('/api/payments/gateways').catch(() => ({ gateways: [], supportedCurrencies: ['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'AED', 'JPY'] })),
     ]);
+    const gateways = gwRes.gateways || [];
+    const currencies = gwRes.supportedCurrencies || ['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'AED', 'JPY'];
     const allTokens = tokensRes.tokens || [];
     const activeTokens = allTokens.filter((t) => t.isActive !== false);
     const inactiveTokens = allTokens.length - activeTokens.length;
@@ -74,6 +77,60 @@ export async function refreshPlatformModal() {
           </div>
         </div>
         <div class="card" style="padding:12px;grid-column:1 / -1;">
+          <strong>Multi-Gateway Payments (Stripe + Apple/Google Pay · Razorpay UPI/INR · PayPal)</strong>
+          <div class="muted" style="font-size:0.74rem;margin:4px 0 8px;">
+            Webhooks: <code>${esc(location.origin)}/api/webhooks/stripe</code> · <code>/api/webhooks/razorpay</code> · <code>/api/webhooks/paypal</code>
+          </div>
+          <div id="plat-gw-list" style="margin-bottom:10px;">
+            ${gateways.length
+              ? gateways
+                  .map(
+                    (g) => `<div class="row-inline" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.78rem;flex-wrap:wrap;gap:6px;">
+                      <div>
+                        <strong>${esc(g.displayName || g.provider)}</strong>
+                        <span class="pill ${g.enabled ? 'pill-green' : 'pill-slate'}">${g.enabled ? 'Enabled' : 'Disabled'}</span>
+                        <span class="pill pill-slate">${esc(g.mode)}</span>
+                        ${g.isDefault ? '<span class="pill pill-blue">Default</span>' : ''}
+                        <span class="muted" style="font-variant-numeric:tabular-nums;margin-left:4px;">${esc(g.currency)} (${esc(g.sampleFormatted || '')})</span>
+                        ${g.provider === 'stripe' && (g.applePayDomains || []).length ? `<span class="muted"> · Apple Pay domains: ${g.applePayDomains.length}</span>` : ''}
+                      </div>
+                      <button type="button" class="btn btn-secondary btn-sm" data-del-gw="${esc(g.id)}">Remove</button>
+                    </div>`
+                  )
+                  .join('')
+              : '<div class="muted" style="font-size:0.76rem;">No gateways configured yet. Add Stripe, Razorpay, or PayPal below (credentials are AES-256-GCM encrypted).</div>'}
+          </div>
+          <form id="plat-gw-form">
+            <div class="row-2" style="margin-bottom:6px;">
+              <select name="provider">
+                <option value="stripe">Stripe (Cards · Apple Pay · Google Pay)</option>
+                <option value="razorpay">Razorpay (UPI · Cards · Netbanking · INR)</option>
+                <option value="paypal">PayPal (Orders v2 · Subscriptions)</option>
+              </select>
+              <select name="currency">
+                ${currencies.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <select name="mode"><option value="test">Test Mode</option><option value="live">Live Mode</option></select>
+              <input type="text" name="displayName" placeholder="Label (e.g. India Razorpay)" />
+            </div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" name="keyOrClientId" placeholder="Publishable / Key ID / PayPal Client ID" />
+              <input type="password" name="secret" autocomplete="off" placeholder="Secret Key / Key Secret / Client Secret" />
+            </div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="password" name="webhookSecret" autocomplete="off" placeholder="Webhook Secret or PayPal Webhook ID" />
+              <input type="text" name="applePayDomains" placeholder="Stripe Apple Pay domains (comma-sep)" />
+            </div>
+            <div class="row-inline" style="gap:12px;font-size:0.78rem;flex-wrap:wrap;">
+              <label><input type="checkbox" name="enabled" checked /> Enabled</label>
+              <label><input type="checkbox" name="isDefault" /> Set as Default</label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Gateway</button>
+            </div>
+          </form>
+        </div>
+        <div class="card" style="padding:12px;grid-column:1 / -1;">
           <strong>Mobile &amp; Push Notifications (FCM v1 · APNs HTTP/2 · VAPID Web Push)</strong>
           <div class="muted" style="font-size:0.76rem;margin-top:4px;">
             VAPID: <strong>${vapidRes?.configured ? 'Configured' : 'Unset'}</strong> ·
@@ -86,6 +143,53 @@ export async function refreshPlatformModal() {
           <div id="plat-push-status" class="muted" style="font-size:0.76rem;margin-top:8px;"></div>
         </div>
       </div>`;
+
+    document.getElementById('plat-gw-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      const provider = f.provider.value;
+      const keyVal = f.keyOrClientId.value.trim();
+      const secVal = f.secret.value.trim();
+      const whVal = f.webhookSecret.value.trim();
+      const domains = String(f.applePayDomains.value || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const credentials =
+        provider === 'stripe'
+          ? { publishableKey: keyVal || undefined, secretKey: secVal || undefined, webhookSecret: whVal || undefined }
+          : provider === 'razorpay'
+          ? { keyId: keyVal || undefined, keySecret: secVal || undefined, webhookSecret: whVal || undefined }
+          : { clientId: keyVal || undefined, clientSecret: secVal || undefined, webhookId: whVal || undefined };
+      try {
+        await pApi('/api/payments/gateways', {
+          method: 'POST',
+          body: JSON.stringify({
+            provider,
+            displayName: f.displayName.value.trim(),
+            mode: f.mode.value,
+            currency: f.currency.value,
+            isDefault: f.isDefault.checked,
+            enabled: f.enabled.checked,
+            applePayDomains: domains,
+            credentials,
+          }),
+        });
+        platCtx.showToast(`${provider} gateway saved (encrypted)!`, { type: 'success' });
+        await refreshPlatformModal();
+      } catch (err) {
+        platCtx.showToast(err, { type: 'error', context: 'saving payment gateway' });
+      }
+    });
+
+    box.querySelectorAll('[data-del-gw]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        try {
+          await pApi(`/api/payments/gateways/${btn.dataset.delGw}`, { method: 'DELETE' });
+          platCtx.showToast('Gateway removed');
+          await refreshPlatformModal();
+        } catch (err) {
+          platCtx.showToast(err, { type: 'error' });
+        }
+      })
+    );
 
     document.getElementById('plat-enable-web-push')?.addEventListener('click', async (e) => {
       const statusEl = document.getElementById('plat-push-status');

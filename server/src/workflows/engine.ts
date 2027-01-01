@@ -30,6 +30,7 @@ export const WORKFLOW_TRIGGER_TYPES = [
   'course.completed',
   'payment.succeeded',
   'payment.refunded',
+  'subscription.cancelled',
   'inbound.webhook',
   'manual',
 ] as const;
