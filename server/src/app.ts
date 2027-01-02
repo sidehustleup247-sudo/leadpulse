@@ -61,6 +61,7 @@ import { wireAffiliatePaymentListener } from './affiliates/service.js';
 import { createStorefrontAdminRouter, createStorefrontPublicRouter } from './routes/storefront.js';
 import { wireStorefrontOrderListener } from './storefront/service.js';
 import { createOutboundAdminRouter } from './routes/outbound.js';
+import { createDiscoveryAdminRouter } from './routes/discovery.js';
 import { createRetentionAdminRouter, createRetentionPublicRouter } from './routes/retention.js';
 import { createEnterpriseAdminRouter, createEnterprisePublicRouter } from './routes/enterprise.js';
 import { createCalendarsAdminRouter, createCalendarsPublicRouter } from './routes/calendars.js';
@@ -147,6 +148,7 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/storefront-ui.js': 'storefront-ui.js',
   '/storefront-public.js': 'storefront-public.js',
   '/outbound-ui.js': 'outbound-ui.js',
+  '/discovery-ui.js': 'discovery-ui.js',
   '/retention-ui.js': 'retention-ui.js',
   '/retention-public.js': 'retention-public.js',
   '/enterprise-ui.js': 'enterprise-ui.js',
@@ -1653,6 +1655,9 @@ export function createApp() {
 
   // Step 12 of 14: Outbound Sales Accelerators (Power Dialer, Multi-Inbox Rotation & Waterfall Enrichment)
   app.use('/api', createOutboundAdminRouter(apiRateLimit));
+
+  // Legal Social Lead Discovery & Public Business Footprint
+  app.use('/api', createDiscoveryAdminRouter(apiRateLimit));
 
   // Step 13 of 14: Webinars, Helpdesk Ticketing & Public Knowledge Base (AI-Bot Indexing Hook)
   app.use('/api', createRetentionAdminRouter(apiRateLimit));

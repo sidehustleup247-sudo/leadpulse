@@ -4450,3 +4450,119 @@ export const workspaceLocaleSettings = lpV2.table('workspace_locale_settings', {
   rtlEnabled: boolean('rtl_enabled').default(false).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ==========================================
+// Legal Social Lead Discovery & Public Business Footprint
+// ==========================================
+
+export const signalMonitors = lpV2.table('signal_monitors', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  keywordsJson: jsonb('keywords_json').$type<string[]>().default([]).notNull(),
+  hashtagsJson: jsonb('hashtags_json').$type<string[]>().default([]).notNull(),
+  excludedTermsJson: jsonb('excluded_terms_json').$type<string[]>().default([]).notNull(),
+  locationsJson: jsonb('locations_json').$type<string[]>().default([]).notNull(),
+  enabledSourcesJson: jsonb('enabled_sources_json').$type<string[]>().default(['hackernews']).notNull(),
+  schedule: text('schedule').default('manual').notNull(), // 'manual' | 'hourly' | 'daily'
+  active: boolean('active').default(true).notNull(),
+  lastRunAt: timestamp('last_run_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const intentSignals = lpV2.table(
+  'intent_signals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    monitorId: uuid('monitor_id').references(() => signalMonitors.id, { onDelete: 'set null' }),
+    sourcePlatform: text('source_platform').notNull(),
+    sourceMethod: text('source_method').notNull(), // 'official_api' | 'ad_library' | 'hashtag_api' | 'connected_page' | 'licensed_search'
+    externalId: text('external_id').notNull(),
+    authorHandle: text('author_handle').default('').notNull(),
+    sourceUrl: text('source_url').default('').notNull(),
+    snippet: text('snippet').default('').notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    matchedKeywordsJson: jsonb('matched_keywords_json').$type<string[]>().default([]).notNull(),
+    aiIntentScore: integer('ai_intent_score'),
+    aiIntentLabel: text('ai_intent_label'), // 'high_intent' | 'medium' | 'noise' | 'competitor'
+    aiReason: text('ai_reason').default('').notNull(),
+    aiDraftOutreach: text('ai_draft_outreach').default('').notNull(),
+    status: text('status').default('new').notNull(), // 'new' | 'saved' | 'dismissed' | 'promoted'
+    linkedProspectId: uuid('linked_prospect_id').references(() => prospects.id, { onDelete: 'set null' }),
+    linkedContactId: uuid('linked_contact_id').references(() => contacts.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('intent_signals_ws_platform_ext_uniq').on(t.workspaceId, t.sourcePlatform, t.externalId)]
+);
+
+export const socialHashtagQuota = lpV2.table(
+  'social_hashtag_quota',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    igUserId: text('ig_user_id').notNull(),
+    hashtag: text('hashtag').notNull(),
+    firstUsedAt: timestamp('first_used_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('social_hashtag_quota_ws_ig_tag_uniq').on(t.workspaceId, t.igUserId, t.hashtag)]
+);
+
+export const businessFootprints = lpV2.table(
+  'business_footprints',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    entityType: text('entity_type').notNull(), // 'prospect' | 'contact' | 'company'
+    entityId: uuid('entity_id').notNull(),
+    canonicalDomain: text('canonical_domain').default('').notNull(),
+    publicProfilesJson: jsonb('public_profiles_json')
+      .$type<Array<{ platform: string; url: string; handle: string; sourceUrl: string; fetchedAt: string }>>()
+      .default([])
+      .notNull(),
+    activeAdsCount: integer('active_ads_count').default(0).notNull(),
+    techStackJson: jsonb('tech_stack_json').$type<string[]>().default([]).notNull(),
+    publicContactsJson: jsonb('public_contacts_json')
+      .$type<Array<{ kind: 'email' | 'phone'; value: string; mxStatus?: string; sourceUrl: string }>>()
+      .default([])
+      .notNull(),
+    companySignalsJson: jsonb('company_signals_json')
+      .$type<Array<{ type: string; summary: string; sourceUrl?: string; fetchedAt: string }>>()
+      .default([])
+      .notNull(),
+    aiSummary: text('ai_summary').default('').notNull(),
+    aiIcebreaker: text('ai_icebreaker').default('').notNull(),
+    lastEnrichedAt: timestamp('last_enriched_at', { withTimezone: true }),
+    optOutFlag: boolean('opt_out_flag').default(false).notNull(),
+    optedOutAt: timestamp('opted_out_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('business_footprints_ws_entity_uniq').on(t.workspaceId, t.entityType, t.entityId)]
+);
+
+export const footprintSourcesLog = lpV2.table('footprint_sources_log', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  entityType: text('entity_type').notNull(), // 'prospect' | 'contact' | 'company'
+  entityId: uuid('entity_id').notNull(),
+  field: text('field').notNull(),
+  valuePreview: text('value_preview').default('').notNull(),
+  sourceProvider: text('source_provider').notNull(),
+  sourceUrl: text('source_url').default('').notNull(),
+  confidence: text('confidence').default('0.00').notNull(),
+  legalBasis: text('legal_basis').notNull(), // 'official_api' | 'ad_library' | 'public_business_info' | 'licensed_provider'
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
+});

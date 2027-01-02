@@ -47,6 +47,7 @@ export type DomainEventType =
   | 'ai.paused'
   | 'ai.resumed'
   | 'ad_lead.received'
+  | 'intent_signal.high'
   | 'social_post.published'
   | 'social_post.failed'
   | 'affiliate.signup'

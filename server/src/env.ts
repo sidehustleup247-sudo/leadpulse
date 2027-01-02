@@ -99,6 +99,18 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional().default(''),
   VAPID_PRIVATE_KEY: z.string().optional().default(''),
   VAPID_SUBJECT: z.string().optional().default(''),
+  // Optional legal social discovery API credentials (never fabricated when missing)
+  META_AD_LIBRARY_ACCESS_TOKEN: z.string().optional().default(''),
+  BRAVE_SEARCH_API_KEY: z.string().optional().default(''),
+  TAVILY_API_KEY: z.string().optional().default(''),
+  SERPAPI_API_KEY: z.string().optional().default(''),
+  YOUTUBE_API_KEY: z.string().optional().default(''),
+  REDDIT_CLIENT_ID: z.string().optional().default(''),
+  REDDIT_CLIENT_SECRET: z.string().optional().default(''),
+  REDDIT_USER_AGENT: z.string().optional().default('LeadPulseDiscovery/1.0 (+https://leadpulse-web.onrender.com)'),
+  X_BEARER_TOKEN: z.string().optional().default(''),
+  THREADS_ACCESS_TOKEN: z.string().optional().default(''),
+  PDL_API_KEY: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

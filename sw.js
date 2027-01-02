@@ -1,5 +1,5 @@
-const CACHE_NAME = 'leadpulse-pwa-v29';
-const SHELL_ASSETS = ['/', '/theme-init.js', '/ui-feedback.js', '/styles.css', '/app.js', '/finder.js', '/finder-map.js', '/shell-ui.js', '/pwa-mobile.js', '/ai-agent-ui.js', '/lead-ads-ui.js', '/social-planner-ui.js', '/affiliates-ui.js', '/storefront-ui.js', '/outbound-ui.js', '/retention-ui.js', '/enterprise-ui.js', '/manifest.webmanifest'];
+const CACHE_NAME = 'leadpulse-pwa-v30';
+const SHELL_ASSETS = ['/', '/theme-init.js', '/ui-feedback.js', '/styles.css', '/app.js', '/finder.js', '/finder-map.js', '/shell-ui.js', '/pwa-mobile.js', '/ai-agent-ui.js', '/lead-ads-ui.js', '/social-planner-ui.js', '/affiliates-ui.js', '/storefront-ui.js', '/outbound-ui.js', '/discovery-ui.js', '/retention-ui.js', '/enterprise-ui.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

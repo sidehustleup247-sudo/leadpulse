@@ -2,6 +2,8 @@
 // Contact 360° Drawer, Multi-Pipeline Kanban Board, Companies & Streaming CSV Import.
 // Uses existing LeadPulse styles.css tokens & stays inside Tab 4 ("4. Leads CRM").
 
+import { loadContactFootprint, refreshDiscoveryTab } from './discovery-ui.js';
+
 const crmState = {
   subTab: 'contacts', // contacts | pipeline | companies | settings
   contacts: [],
@@ -82,6 +84,7 @@ function setSubTab(name) {
   if (name === 'contacts') void loadContacts();
   else if (name === 'pipeline') void loadPipelinesAndOpps();
   else if (name === 'companies') void loadCompanies();
+  else if (name === 'discovery') void refreshDiscoveryTab();
   else if (name === 'settings') void loadSettingsData();
 }
 
@@ -519,6 +522,7 @@ async function openContact360(contactId) {
           .map((o) => `<div class="muted" style="margin-top:3px;">• ${esc(o.title)} — <strong>${money(o.valueCents, o.currency)}</strong> (${esc(o.stageName)})</div>`)
           .join('') || '<span class="muted">None yet</span>'}
       </div>`;
+    void loadContactFootprint(contactId, data.contact?.fullName || '');
 
     // Tasks
     const taskBox = document.getElementById('drawer-tasks-list');

@@ -23,6 +23,7 @@ import { initSocialPlannerModule, refreshSocialPlannerView } from './social-plan
 import { initAffiliatesModule, refreshAffiliatesView } from './affiliates-ui.js';
 import { initStorefrontModule, refreshStorefrontView } from './storefront-ui.js';
 import { initOutboundAccelerators, refreshOutboundAll } from './outbound-ui.js';
+import { initDiscoveryModule, refreshDiscoveryTab, loadContactFootprint } from './discovery-ui.js';
 import { initRetentionModule, refreshHelpdeskView, refreshKbView, refreshWebinarsView } from './retention-ui.js';
 import { initEnterpriseModule, refreshEnterprisePanel } from './enterprise-ui.js';
 import { initEmailModule, refreshEmailView } from './email-ui.js';
@@ -1181,6 +1182,7 @@ async function bootstrap() {
   initAffiliatesModule({ store, escapeHtml, showToast });
   initStorefrontModule({ store, escapeHtml, showToast });
   initOutboundAccelerators({ store, escapeHtml, showToast });
+  initDiscoveryModule({ store, escapeHtml, showToast });
   initRetentionModule({ store, escapeHtml, showToast });
   initEnterpriseModule({ store, escapeHtml, showToast });
   initEmailModule({ store, escapeHtml, showToast });
