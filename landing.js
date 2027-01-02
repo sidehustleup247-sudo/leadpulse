@@ -64,6 +64,45 @@
     btn.addEventListener('click', () => activateWbTab(btn.getAttribute('data-wb-tab')));
   });
 
+  // Jump links (hero margin signals + 12-module strip) scroll to #product and switch to that exact tab
+  $$('[data-jump-wb]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      const targetTab = el.getAttribute('data-jump-wb');
+      if (!targetTab) return;
+      e.preventDefault();
+      activateWbTab(targetTab);
+      document.getElementById('product')?.scrollIntoView({ behavior: REDUCED_MOTION ? 'instant' : 'smooth' });
+    });
+  });
+
+  // Gentle cursor parallax on hero margin signals (wide desktop only, respects reduced motion)
+  const heroEl = $('#top');
+  const signalEls = $$('.lpw-signal');
+  if (heroEl && signalEls.length && !REDUCED_MOTION) {
+    let pRaf = false;
+    let mx = 0;
+    let my = 0;
+    const applyParallax = () => {
+      pRaf = false;
+      signalEls.forEach((sig, idx) => {
+        const depth = idx % 2 === 0 ? 7 : 11;
+        const dir = idx < 2 ? 1 : -1;
+        sig.style.setProperty('--px', `${(mx * depth * dir).toFixed(1)}px`);
+        sig.style.setProperty('--py', `${(my * depth).toFixed(1)}px`);
+      });
+    };
+    heroEl.addEventListener('pointermove', (e) => {
+      const r = heroEl.getBoundingClientRect();
+      mx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+      my = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+      if (!pRaf) { pRaf = true; window.requestAnimationFrame(applyParallax); }
+    }, { passive: true });
+    heroEl.addEventListener('pointerleave', () => {
+      mx = 0; my = 0;
+      if (!pRaf) { pRaf = true; window.requestAnimationFrame(applyParallax); }
+    });
+  }
+
   // --- 1. Interactive CRM Pipeline ---
   const STAGES = [
     { id: 'new', label: 'New' },
@@ -408,18 +447,33 @@
     },
   ];
 
+  const TL_ORDER = ['capture', 'respond', 'close'];
+  let activeTlStage = 'capture';
+
+  function selectTimelineStage(stage) {
+    activeTlStage = TL_ORDER.includes(stage) ? stage : 'capture';
+    $$('[data-lc]').forEach((el) => {
+      const active = el.getAttribute('data-lc') === activeTlStage;
+      el.classList.toggle('is-active', active);
+      el.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    renderTimeline(activeTlStage);
+  }
+
   function renderTimeline(activeStage) {
     const panel = $('#lpw-timeline-panel');
     if (!panel) return;
     const meta = TL_STAGES[activeStage] || TL_STAGES.capture;
     const chipClass = meta.statusClass ? `lpw-status-chip ${meta.statusClass}` : 'lpw-pill-neutral';
+    const nextIdx = (TL_ORDER.indexOf(activeStage) + 1) % TL_ORDER.length;
+    const nextLabel = activeStage === 'close' ? 'Replay from start' : 'Next stage →';
     panel.innerHTML = `
       <div class="lpw-tl-head">
         <div class="lpw-tl-person">
           <div class="lpw-tl-avatar" aria-hidden="true">MP</div>
           <div>
             <strong>Maya Patel · Harbor Dental</strong>
-            <span>Sample contact · Deal value $4,200</span>
+            <span>Sample contact · Click any event to explore</span>
           </div>
         </div>
         <span class="${chipClass}">${meta.status}</span>
@@ -429,33 +483,46 @@
           const isMatch = ev.stage === activeStage;
           const cls = `lpw-tl-row ${isMatch ? 'is-active' : 'is-dim'}${ev.paid && isMatch ? ' is-paid' : ''}`;
           return `
-            <li class="${cls}">
-              <span class="lpw-tl-node">${ev.icon}</span>
-              <div class="lpw-tl-body">
-                <strong>${ev.title}</strong>
-                <span>${ev.meta}</span>
-              </div>
-              <time class="lpw-tl-time">${ev.time}</time>
+            <li>
+              <button type="button" class="${cls}" data-tl-stage="${ev.stage}">
+                <span class="lpw-tl-node">${ev.icon}</span>
+                <div class="lpw-tl-body">
+                  <strong>${ev.title}</strong>
+                  <span>${ev.meta}</span>
+                </div>
+                <time class="lpw-tl-time">${ev.time}</time>
+              </button>
             </li>
           `;
         }).join('')}
       </ol>
       <div class="lpw-tl-foot">
-        <span>Shared contact record · 6 events</span>
-        <strong>${meta.footRight}</strong>
+        <span>${meta.footRight}</span>
+        <div class="lpw-tl-actions">
+          <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" id="lpw-tl-next">${nextLabel}</button>
+        </div>
       </div>
     `;
+    $$('[data-tl-stage]', panel).forEach((rowBtn) => {
+      rowBtn.addEventListener('click', () => selectTimelineStage(rowBtn.getAttribute('data-tl-stage')));
+    });
+    $('#lpw-tl-next', panel)?.addEventListener('click', () => selectTimelineStage(TL_ORDER[nextIdx]));
   }
 
-  $$('[data-lc]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const stage = btn.getAttribute('data-lc') || 'capture';
-      $$('[data-lc]').forEach((el) => {
-        const active = el === btn;
-        el.classList.toggle('is-active', active);
-        el.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      renderTimeline(stage);
+  $$('[data-lc]').forEach((btn, idx) => {
+    btn.addEventListener('click', () => selectTimelineStage(btn.getAttribute('data-lc')));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const next = TL_ORDER[(idx + 1) % TL_ORDER.length];
+        selectTimelineStage(next);
+        $(`[data-lc="${next}"]`)?.focus();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const prev = TL_ORDER[(idx - 1 + TL_ORDER.length) % TL_ORDER.length];
+        selectTimelineStage(prev);
+        $(`[data-lc="${prev}"]`)?.focus();
+      }
     });
   });
   renderTimeline('capture');

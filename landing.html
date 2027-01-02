@@ -53,9 +53,33 @@
   </header>
 
   <main id="main-content">
-    <!-- SECTION 1: HERO (Full-Viewport Balanced Opening) -->
+    <!-- SECTION 1: HERO (Full-Viewport Balanced Opening + Quiet Edge Signals) -->
     <section class="lpw-hero" id="top">
+      <div class="lpw-hero-grid" aria-hidden="true"></div>
+      <!-- Subtle interactive margin signals (wide desktop >= 1240px; positioned against full viewport) -->
+      <div class="lpw-hero-signals" aria-label="Quick module shortcuts">
+        <button type="button" class="lpw-signal lpw-sig-l1" data-jump-wb="funnels">
+          <span class="lpw-sig-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+          <span><strong>Quiz funnel</strong><small>Sample · +1 new lead</small></span>
+        </button>
+
+        <button type="button" class="lpw-signal lpw-sig-l2" data-jump-wb="map">
+          <span class="lpw-sig-ico is-sage" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span><strong>Email verified</strong><small>MX valid · Score 94</small></span>
+        </button>
+
+        <button type="button" class="lpw-signal lpw-sig-r1" data-jump-wb="inbox">
+          <span class="lpw-sig-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <span><strong>WhatsApp reply</strong><small>AI draft ready</small></span>
+        </button>
+
+        <button type="button" class="lpw-signal lpw-sig-r2" data-jump-wb="analytics">
+          <span class="lpw-sig-ico is-sage" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+          <span><strong>Invoice paid</strong><small>$4,200 attributed</small></span>
+        </button>
+      </div>
       <div class="lpw-container lpw-hero-screen">
+
         <div class="lpw-hero-copy">
           <h1 class="lpw-h1">Capture, nurture, and close from one calm workspace.</h1>
           <p class="lpw-lead">
@@ -251,18 +275,18 @@
       <div class="lpw-container">
         <p class="lpw-strip-label">Twelve integrated modules inside one shared contact record</p>
         <div class="lpw-cap-grid">
-          <a href="#workflow">Funnels &amp; Sites</a>
-          <a href="#product">CRM &amp; Pipelines</a>
-          <a href="#discovery">B2B Map Finder</a>
-          <a href="#inbox-band">Unified Inbox</a>
+          <a href="#product" data-jump-wb="funnels">Funnels &amp; Sites</a>
+          <a href="#product" data-jump-wb="pipeline">CRM &amp; Pipelines</a>
+          <a href="#product" data-jump-wb="map">B2B Map Finder</a>
+          <a href="#product" data-jump-wb="inbox">Unified Inbox</a>
           <a href="#inbox-band">Email &amp; SMS</a>
           <a href="#inbox-band">WhatsApp &amp; DMs</a>
-          <a href="#inbox-band">AI Employees</a>
+          <a href="#product" data-jump-wb="inbox">AI Employees</a>
           <a href="#workflow">Calendars</a>
           <a href="#workflow">Automations</a>
           <a href="#closing-band">Call Tracking</a>
           <a href="#closing-band">Docs &amp; E-Sign</a>
-          <a href="#compare">Courses &amp; Store</a>
+          <a href="#product" data-jump-wb="analytics">Attribution</a>
         </div>
       </div>
     </section>
