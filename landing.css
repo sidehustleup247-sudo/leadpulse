@@ -385,7 +385,7 @@ code {
   padding: 5px 8px;
   border: 0;
   border-radius: 6px;
-  background: transparent;
+  background: var(--bg);
   color: var(--rail-label);
   font-size: 0.84rem;
   font-weight: 500;
@@ -408,12 +408,12 @@ code {
 .lpw-rl-dot.is-sage { background: var(--success); }
 .lpw-rail-label:hover .lpw-rl-dot { transform: scale(1.35); opacity: 1; }
 
-.lpw-rl-l1 { left: clamp(28px, 4vw, 72px); top: 20%; }
+.lpw-rl-l1 { left: clamp(28px, 4vw, 72px); top: 13%; }
 .lpw-rl-l2 { left: clamp(28px, 4vw, 72px); top: calc(50% - 34px); }
-.lpw-rl-l3 { left: clamp(28px, 4vw, 72px); bottom: 21%; }
-.lpw-rl-r1 { right: clamp(28px, 4vw, 72px); top: 20%; }
+.lpw-rl-l3 { left: clamp(28px, 4vw, 72px); bottom: 13%; }
+.lpw-rl-r1 { right: clamp(28px, 4vw, 72px); top: 13%; }
 .lpw-rl-r2 { right: clamp(28px, 4vw, 72px); top: calc(50% - 34px); }
-.lpw-rl-r3 { right: clamp(28px, 4vw, 72px); bottom: 21%; }
+.lpw-rl-r3 { right: clamp(28px, 4vw, 72px); bottom: 13%; }
 
 @media (max-width: 1220px) {
   .lpw-rails { display: none; }
