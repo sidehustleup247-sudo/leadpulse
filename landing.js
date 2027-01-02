@@ -501,7 +501,7 @@
   // --- Final Workspace Launch Handoff ---
   $('#lpw-final-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const qs = new URLSearchParams({ mode: 'signup' });
+    const qs = new URLSearchParams({ mode: 'signup', trial: '7d' });
     const ws = ($('#lpw-ws-input')?.value || '').trim();
     if (ws) qs.set('workspace', ws);
     window.location.href = `/login?${qs.toString()}`;
