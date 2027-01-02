@@ -44,8 +44,12 @@
   --border: #E2DED6;
   --border-strong: #CCC6BA;
   --text: #181512;
-  --text-muted: #57534E;
-  --text-subtle: #66605A;
+  --text-muted: #44403C;
+  --text-subtle: #524C46;
+  --rail-stroke: #A9A094;
+  --rail-stroke-opacity: 0.85;
+  --rail-label: #2F2A25;
+  --dim-opacity: 0.66;
   --btn-bg: #181512;
   --btn-bg-hover: #2C2723;
   --btn-text: #FFFFFF;
@@ -81,6 +85,10 @@
   --text: #F5F2EC;
   --text-muted: #C7C0B7;
   --text-subtle: #A39B91;
+  --rail-stroke: #403832;
+  --rail-stroke-opacity: 0.72;
+  --rail-label: #B5ADA2;
+  --dim-opacity: 0.45;
   --btn-bg: #F5F2EC;
   --btn-bg-hover: #FFFFFF;
   --btn-text: #11100E;
@@ -346,25 +354,25 @@ code {
 }
 .lpw-rail-line {
   fill: none;
-  stroke: var(--border-strong);
-  stroke-width: 1.1;
-  opacity: 0.72;
+  stroke: var(--rail-stroke);
+  stroke-width: 1.25;
+  opacity: var(--rail-stroke-opacity);
   transition: stroke 200ms ease, opacity 200ms ease, stroke-width 200ms ease;
 }
 .lpw-rail-line.is-lit {
   stroke: var(--accent);
   opacity: 1;
-  stroke-width: 1.6;
+  stroke-width: 1.8;
 }
 .lpw-rail-node {
   fill: var(--bg);
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
+  stroke: var(--rail-stroke);
+  stroke-width: 1.6;
 }
 .lpw-rail-node.is-sage { stroke: var(--success); }
 .lpw-rail-pulse {
   fill: var(--accent);
-  opacity: 0.85;
+  opacity: 0.92;
 }
 .lpw-rail-pulse.is-sage { fill: var(--success); }
 
@@ -378,8 +386,8 @@ code {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--text-subtle);
-  font-size: 0.82rem;
+  color: var(--rail-label);
+  font-size: 0.84rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   cursor: pointer;
@@ -1111,7 +1119,7 @@ code {
               background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lpw-tl-row:hover { opacity: 0.9; background: var(--surface-subtle); }
-.lpw-tl-row.is-dim { opacity: 0.45; }
+.lpw-tl-row.is-dim { opacity: var(--dim-opacity); }
 .lpw-tl-row.is-active { background: var(--surface-subtle); opacity: 1; }
 .lpw-tl-actions {
   display: inline-flex;
