@@ -53,31 +53,85 @@
   </header>
 
   <main id="main-content">
-    <!-- SECTION 1: HERO (Full-Viewport Balanced Opening + Quiet Edge Signals) -->
+    <!-- SECTION 1: HERO (Full-Viewport Balanced Opening + Architectural Signal Rails) -->
     <section class="lpw-hero" id="top">
       <div class="lpw-hero-grid" aria-hidden="true"></div>
-      <!-- Subtle interactive margin signals (wide desktop >= 1240px; positioned against full viewport) -->
-      <div class="lpw-hero-signals" aria-label="Quick module shortcuts">
-        <button type="button" class="lpw-signal lpw-sig-l1" data-jump-wb="funnels">
-          <span class="lpw-sig-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
-          <span><strong>Quiz funnel</strong><small>Sample · +1 new lead</small></span>
+
+      <!-- Integrated Architectural Flow Rails (wide desktop >= 1200px; hairline curves + bare clickable anchors) -->
+      <div class="lpw-rails" aria-label="Module flow shortcuts">
+        <svg class="lpw-rails-svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <!-- Left incoming hairline paths -->
+          <path id="lpw-p-l1" d="M-20 205 C140 205, 190 310, 325 340" class="lpw-rail-line" data-rail="funnels" />
+          <path id="lpw-p-l2" d="M-20 410 C120 410, 195 410, 305 410" class="lpw-rail-line" data-rail="map" />
+          <path id="lpw-p-l3" d="M-20 615 C140 615, 190 510, 325 480" class="lpw-rail-line" data-rail="inbox" />
+          <!-- Right outgoing hairline paths -->
+          <path id="lpw-p-r1" d="M1115 340 C1250 310, 1300 205, 1460 205" class="lpw-rail-line" data-rail="inbox" />
+          <path id="lpw-p-r2" d="M1135 410 C1245 410, 1320 410, 1460 410" class="lpw-rail-line" data-rail="pipeline" />
+          <path id="lpw-p-r3" d="M1115 480 C1250 510, 1300 615, 1460 615" class="lpw-rail-line" data-rail="analytics" />
+
+          <!-- Subtle terminal nodes near center -->
+          <circle cx="325" cy="340" r="3" class="lpw-rail-node" />
+          <circle cx="305" cy="410" r="3" class="lpw-rail-node" />
+          <circle cx="325" cy="480" r="3" class="lpw-rail-node" />
+          <circle cx="1115" cy="340" r="3" class="lpw-rail-node" />
+          <circle cx="1135" cy="410" r="3" class="lpw-rail-node" />
+          <circle cx="1115" cy="480" r="3" class="lpw-rail-node is-sage" />
+
+          <!-- Calm traveling data pulses (disabled automatically under prefers-reduced-motion) -->
+          <circle r="3.2" class="lpw-rail-pulse">
+            <animateMotion dur="5.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+              <mpath href="#lpw-p-l1" />
+            </animateMotion>
+          </circle>
+          <circle r="3.2" class="lpw-rail-pulse">
+            <animateMotion dur="6.4s" begin="1.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+              <mpath href="#lpw-p-l2" />
+            </animateMotion>
+          </circle>
+          <circle r="3.2" class="lpw-rail-pulse">
+            <animateMotion dur="5.4s" begin="0.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+              <mpath href="#lpw-p-l3" />
+            </animateMotion>
+          </circle>
+          <circle r="3.2" class="lpw-rail-pulse">
+            <animateMotion dur="6.0s" begin="2.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+              <mpath href="#lpw-p-r1" />
+            </animateMotion>
+          </circle>
+          <circle r="3.2" class="lpw-rail-pulse is-sage">
+            <animateMotion dur="5.6s" begin="0.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+              <mpath href="#lpw-p-r2" />
+            </animateMotion>
+          </circle>
+          <circle r="3.2" class="lpw-rail-pulse is-sage">
+            <animateMotion dur="6.8s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+              <mpath href="#lpw-p-r3" />
+            </animateMotion>
+          </circle>
+        </svg>
+
+        <!-- Bare clickable typography anchored directly on the hairlines (no floating white boxes!) -->
+        <button type="button" class="lpw-rail-label is-left lpw-rl-l1" data-jump-wb="funnels" data-rail-target="funnels">
+          <span class="lpw-rl-dot" aria-hidden="true"></span><span>Funnels</span>
+        </button>
+        <button type="button" class="lpw-rail-label is-left lpw-rl-l2" data-jump-wb="map" data-rail-target="map">
+          <span class="lpw-rl-dot" aria-hidden="true"></span><span>B2B Maps</span>
+        </button>
+        <button type="button" class="lpw-rail-label is-left lpw-rl-l3" data-jump-wb="inbox" data-rail-target="inbox">
+          <span class="lpw-rl-dot" aria-hidden="true"></span><span>Unified Inbox</span>
         </button>
 
-        <button type="button" class="lpw-signal lpw-sig-l2" data-jump-wb="map">
-          <span class="lpw-sig-ico is-sage" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
-          <span><strong>Email verified</strong><small>MX valid · Score 94</small></span>
+        <button type="button" class="lpw-rail-label is-right lpw-rl-r1" data-jump-wb="inbox" data-rail-target="inbox">
+          <span>AI Replies</span><span class="lpw-rl-dot" aria-hidden="true"></span>
         </button>
-
-        <button type="button" class="lpw-signal lpw-sig-r1" data-jump-wb="inbox">
-          <span class="lpw-sig-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-          <span><strong>WhatsApp reply</strong><small>AI draft ready</small></span>
+        <button type="button" class="lpw-rail-label is-right lpw-rl-r2" data-jump-wb="pipeline" data-rail-target="pipeline">
+          <span>Pipelines</span><span class="lpw-rl-dot is-sage" aria-hidden="true"></span>
         </button>
-
-        <button type="button" class="lpw-signal lpw-sig-r2" data-jump-wb="analytics">
-          <span class="lpw-sig-ico is-sage" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
-          <span><strong>Invoice paid</strong><small>$4,200 attributed</small></span>
+        <button type="button" class="lpw-rail-label is-right lpw-rl-r3" data-jump-wb="analytics" data-rail-target="analytics">
+          <span>Attribution</span><span class="lpw-rl-dot is-sage" aria-hidden="true"></span>
         </button>
       </div>
+
       <div class="lpw-container lpw-hero-screen">
 
         <div class="lpw-hero-copy">

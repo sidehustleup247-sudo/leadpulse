@@ -75,33 +75,17 @@
     });
   });
 
-  // Gentle cursor parallax on hero margin signals (wide desktop only, respects reduced motion)
-  const heroEl = $('#top');
-  const signalEls = $$('.lpw-signal');
-  if (heroEl && signalEls.length && !REDUCED_MOTION) {
-    let pRaf = false;
-    let mx = 0;
-    let my = 0;
-    const applyParallax = () => {
-      pRaf = false;
-      signalEls.forEach((sig, idx) => {
-        const depth = idx % 2 === 0 ? 7 : 11;
-        const dir = idx < 2 ? 1 : -1;
-        sig.style.setProperty('--px', `${(mx * depth * dir).toFixed(1)}px`);
-        sig.style.setProperty('--py', `${(my * depth).toFixed(1)}px`);
-      });
+  // Highlight matching SVG hairline when hovering any bare rail anchor
+  $$('[data-rail-target]').forEach((btn) => {
+    const key = btn.getAttribute('data-rail-target');
+    const toggle = (on) => {
+      $$(`[data-rail="${key}"]`).forEach((p) => p.classList.toggle('is-lit', on));
     };
-    heroEl.addEventListener('pointermove', (e) => {
-      const r = heroEl.getBoundingClientRect();
-      mx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
-      my = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
-      if (!pRaf) { pRaf = true; window.requestAnimationFrame(applyParallax); }
-    }, { passive: true });
-    heroEl.addEventListener('pointerleave', () => {
-      mx = 0; my = 0;
-      if (!pRaf) { pRaf = true; window.requestAnimationFrame(applyParallax); }
-    });
-  }
+    btn.addEventListener('pointerenter', () => toggle(true));
+    btn.addEventListener('pointerleave', () => toggle(false));
+    btn.addEventListener('focus', () => toggle(true));
+    btn.addEventListener('blur', () => toggle(false));
+  });
 
   // --- 1. Interactive CRM Pipeline ---
   const STAGES = [
