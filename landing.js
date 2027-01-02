@@ -64,7 +64,7 @@
     btn.addEventListener('click', () => activateWbTab(btn.getAttribute('data-wb-tab')));
   });
 
-  // Jump links (hero margin signals + 12-module strip) scroll to #product and switch to that exact tab
+  // Jump links (hero directory + 12-module strip) scroll to #product and switch to that exact tab
   $$('[data-jump-wb]').forEach((el) => {
     el.addEventListener('click', (e) => {
       const targetTab = el.getAttribute('data-jump-wb');
@@ -73,18 +73,6 @@
       activateWbTab(targetTab);
       document.getElementById('product')?.scrollIntoView({ behavior: REDUCED_MOTION ? 'instant' : 'smooth' });
     });
-  });
-
-  // Highlight matching SVG hairline when hovering any bare rail anchor
-  $$('[data-rail-target]').forEach((btn) => {
-    const key = btn.getAttribute('data-rail-target');
-    const toggle = (on) => {
-      $$(`[data-rail="${key}"]`).forEach((p) => p.classList.toggle('is-lit', on));
-    };
-    btn.addEventListener('pointerenter', () => toggle(true));
-    btn.addEventListener('pointerleave', () => toggle(false));
-    btn.addEventListener('focus', () => toggle(true));
-    btn.addEventListener('blur', () => toggle(false));
   });
 
   // --- 1. Interactive CRM Pipeline ---

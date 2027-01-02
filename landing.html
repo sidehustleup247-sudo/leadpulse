@@ -53,71 +53,54 @@
   </header>
 
   <main id="main-content">
-    <!-- SECTION 1: HERO (Full-Viewport Balanced Opening + Architectural Signal Rails) -->
+    <!-- SECTION 1: HERO (Clean Architectural 3-Column Hairline Frame) -->
     <section class="lpw-hero" id="top">
-      <div class="lpw-hero-grid" aria-hidden="true"></div>
-
-      <!-- Integrated Architectural Flow Rails (wide desktop >= 1200px; hairline curves + bare clickable anchors) -->
-      <div class="lpw-rails" aria-label="Module flow shortcuts">
-        <svg class="lpw-rails-svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <!-- Left incoming hairline paths -->
-          <path id="lpw-p-l1" d="M-20 205 C140 205, 190 310, 325 340" class="lpw-rail-line" data-rail="funnels" />
-          <path id="lpw-p-l2" d="M-20 410 C120 410, 195 410, 305 410" class="lpw-rail-line" data-rail="map" />
-          <path id="lpw-p-l3" d="M-20 615 C140 615, 190 510, 325 480" class="lpw-rail-line" data-rail="inbox" />
-          <!-- Right outgoing hairline paths -->
-          <path id="lpw-p-r1" d="M1115 340 C1250 310, 1300 205, 1460 205" class="lpw-rail-line" data-rail="inbox" />
-          <path id="lpw-p-r2" d="M1135 410 C1245 410, 1320 410, 1460 410" class="lpw-rail-line" data-rail="pipeline" />
-          <path id="lpw-p-r3" d="M1115 480 C1250 510, 1300 615, 1460 615" class="lpw-rail-line" data-rail="analytics" />
-
-          <!-- Subtle stationary terminal nodes near center -->
-          <circle cx="325" cy="340" r="3" class="lpw-rail-node" />
-          <circle cx="305" cy="410" r="3" class="lpw-rail-node" />
-          <circle cx="325" cy="480" r="3" class="lpw-rail-node" />
-          <circle cx="1115" cy="340" r="3" class="lpw-rail-node" />
-          <circle cx="1135" cy="410" r="3" class="lpw-rail-node" />
-          <circle cx="1115" cy="480" r="3" class="lpw-rail-node is-sage" />
-        </svg>
-
-        <!-- Bare clickable typography anchored directly on the hairlines (no floating white boxes!) -->
-        <button type="button" class="lpw-rail-label is-left lpw-rl-l1" data-jump-wb="funnels" data-rail-target="funnels">
-          <span class="lpw-rl-dot" aria-hidden="true"></span><span>Funnels</span>
-        </button>
-        <button type="button" class="lpw-rail-label is-left lpw-rl-l2" data-jump-wb="map" data-rail-target="map">
-          <span class="lpw-rl-dot" aria-hidden="true"></span><span>B2B Maps</span>
-        </button>
-        <button type="button" class="lpw-rail-label is-left lpw-rl-l3" data-jump-wb="inbox" data-rail-target="inbox">
-          <span class="lpw-rl-dot" aria-hidden="true"></span><span>Unified Inbox</span>
-        </button>
-
-        <button type="button" class="lpw-rail-label is-right lpw-rl-r1" data-jump-wb="inbox" data-rail-target="inbox">
-          <span>AI Replies</span><span class="lpw-rl-dot" aria-hidden="true"></span>
-        </button>
-        <button type="button" class="lpw-rail-label is-right lpw-rl-r2" data-jump-wb="pipeline" data-rail-target="pipeline">
-          <span>Pipelines</span><span class="lpw-rl-dot is-sage" aria-hidden="true"></span>
-        </button>
-        <button type="button" class="lpw-rail-label is-right lpw-rl-r3" data-jump-wb="analytics" data-rail-target="analytics">
-          <span>Attribution</span><span class="lpw-rl-dot is-sage" aria-hidden="true"></span>
-        </button>
-      </div>
-
-      <div class="lpw-container lpw-hero-screen">
-
-        <div class="lpw-hero-copy">
-          <h1 class="lpw-h1">Capture, nurture, and close from one calm workspace.</h1>
-          <p class="lpw-lead">
-            LeadPulse brings funnels, local B2B discovery, CRM pipelines, unified messaging, AI follow-ups, booking calendars, and revenue attribution into one cohesive platform.
-          </p>
-          <div class="lpw-hero-actions">
-            <a href="/login?mode=signup&amp;trial=7d" class="lpw-btn lpw-btn-primary lpw-btn-lg">Start 7-day free trial</a>
-            <a href="#product" class="lpw-btn lpw-btn-secondary lpw-btn-lg">Explore interactive preview</a>
+      <div class="lpw-hero-frame">
+        <!-- Left architectural margin: calm factual pillars -->
+        <aside class="lpw-hero-col lpw-hero-col-left" aria-label="Platform foundations">
+          <div class="lpw-pillar">
+            <strong>Shared record</strong>
+            <span>One contact from first click to paid invoice</span>
           </div>
-          <p class="lpw-hero-note">7-day free trial · No credit card required · Google sign-in ready</p>
+          <div class="lpw-pillar">
+            <strong>Five attribution models</strong>
+            <span>Revenue reconciles cleanly to 100%</span>
+          </div>
+          <div class="lpw-pillar">
+            <strong>Tenant isolation</strong>
+            <span>Row-level security &amp; encrypted keys</span>
+          </div>
+        </aside>
+
+        <!-- Center stage: calm hero copy & primary actions -->
+        <div class="lpw-hero-center">
+          <div class="lpw-hero-copy">
+            <h1 class="lpw-h1">Capture, nurture, and close from one calm workspace.</h1>
+            <p class="lpw-lead">
+              LeadPulse brings funnels, local B2B discovery, CRM pipelines, unified messaging, AI follow-ups, booking calendars, and revenue attribution into one cohesive platform.
+            </p>
+            <div class="lpw-hero-actions">
+              <a href="/login?mode=signup&amp;trial=7d" class="lpw-btn lpw-btn-primary lpw-btn-lg">Start 7-day free trial</a>
+              <a href="#product" class="lpw-btn lpw-btn-secondary lpw-btn-lg">Explore interactive preview</a>
+            </div>
+            <p class="lpw-hero-note">7-day free trial · No credit card required · Google sign-in ready</p>
+          </div>
+
+          <a href="#product" class="lpw-scroll-cue" aria-label="Scroll to interactive product preview">
+            <span>Interactive preview</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </a>
         </div>
 
-        <a href="#product" class="lpw-scroll-cue" aria-label="Scroll to interactive product preview">
-          <span>Interactive preview</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </a>
+        <!-- Right architectural margin: quiet interactive module directory -->
+        <nav class="lpw-hero-col lpw-hero-col-right" aria-label="Jump to interactive module">
+          <span class="lpw-col-heading">Inside the preview</span>
+          <button type="button" class="lpw-dir-link" data-jump-wb="pipeline"><span>CRM Pipeline</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+          <button type="button" class="lpw-dir-link" data-jump-wb="inbox"><span>Inbox &amp; AI</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+          <button type="button" class="lpw-dir-link" data-jump-wb="map"><span>B2B Map</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+          <button type="button" class="lpw-dir-link" data-jump-wb="funnels"><span>Funnels</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+          <button type="button" class="lpw-dir-link" data-jump-wb="analytics"><span>Attribution</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+        </nav>
       </div>
     </section>
 
