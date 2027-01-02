@@ -106,10 +106,11 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/landing.html': 'landing.html',
   '/landing.css': 'landing.css',
   '/landing.js': 'landing.js',
-  '/landing-textures.js': 'landing-textures.js',
-  '/landing-world.js': 'landing-world.js',
-  '/vendor/three/three.module.js': 'vendor/three/three.module.js',
-  '/vendor/three/three.core.js': 'vendor/three/three.core.js',
+  '/vendor/fonts/instrument-sans-latin.woff2': 'vendor/fonts/instrument-sans-latin.woff2',
+  '/vendor/fonts/instrument-sans-latin-ext.woff2': 'vendor/fonts/instrument-sans-latin-ext.woff2',
+  '/vendor/fonts/inter-latin.woff2': 'vendor/fonts/inter-latin.woff2',
+  '/vendor/fonts/inter-latin-ext.woff2': 'vendor/fonts/inter-latin-ext.woff2',
+  '/vendor/images/studio-desk.jpg': 'vendor/images/studio-desk.jpg',
   '/vendor/maplibre-gl-csp.js': 'vendor/maplibre/maplibre-gl-csp.js',
   '/vendor/maplibre-gl-csp-worker.js': 'vendor/maplibre/maplibre-gl-csp-worker.js',
   '/vendor/maplibre-gl.css': 'vendor/maplibre/maplibre-gl.css',
@@ -161,6 +162,11 @@ const MIME_BY_EXT: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
 };
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days

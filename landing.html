@@ -3,21 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LeadPulse — From One Screen on the Moon to Every Room on Earth</title>
-  <meta name="description" content="Take a nighttime 3D journey from the Moon shelter into LeadPulse's 7 illuminated floors uniting funnels, CRM, B2B maps, unified inbox, AI agents, workflows, courses, and analytics." />
-  <meta name="theme-color" content="#05070B" />
+  <title>LeadPulse — One calm workspace for leads, conversations, and revenue</title>
+  <meta name="description" content="Capture leads with funnels and local B2B maps, reply across email, SMS, WhatsApp, and social DMs with AI assistance, book calendars, send proposals, and measure revenue attribution from one workspace." />
+  <meta name="theme-color" content="#F4F3F0" id="lpw-theme-meta" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon-192.svg" />
+  <link rel="preload" href="/vendor/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/vendor/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/landing.css" />
 </head>
-<body class="lpj-body">
-  <!-- Minimal Sticky Floating Glass Navbar -->
-  <header class="lpj-nav" id="lpj-nav">
-    <div class="lpj-nav-inner">
-      <a href="#top" class="lpj-brand" id="lpj-brand-top" aria-label="LeadPulse back to Moon">
-        <svg width="28" height="28" viewBox="0 0 100 100" fill="none" aria-hidden="true" class="lpj-brand-svg">
-          <defs><clipPath id="lp-j-c"><circle cx="50" cy="50" r="50" /></clipPath></defs>
-          <g clip-path="url(#lp-j-c)">
+<body class="lpw-body">
+  <a class="lpw-skip" href="#main-content">Skip to main content</a>
+
+  <!-- Minimal Sticky Navigation -->
+  <header class="lpw-nav" id="lpw-nav">
+    <div class="lpw-container lpw-nav-inner">
+      <a href="#top" class="lpw-brand" aria-label="LeadPulse home">
+        <svg width="28" height="28" viewBox="0 0 100 100" fill="none" aria-hidden="true" class="lpw-brand-mark">
+          <defs><clipPath id="lpw-logo-c"><circle cx="50" cy="50" r="50" /></clipPath></defs>
+          <g clip-path="url(#lpw-logo-c)">
             <rect width="100" height="100" fill="#B45023" />
             <g transform="translate(50 50) scale(0.9) translate(-57 -54)">
               <path d="M23 19h12.5v39c0 3 1.4 4.4 4.2 4.4h1.8v11h-4.6C28.2 73.4 23 68 23 58.6V19Z" fill="#ffffff" />
@@ -25,323 +30,527 @@
             </g>
           </g>
         </svg>
-        <span>LeadPulse</span>
+        <span class="lpw-brand-name">LeadPulse</span>
       </a>
 
-      <nav class="lpj-nav-links" aria-label="Journey sections">
-        <button type="button" class="lpj-nav-link" data-jump-progress="0">Journey</button>
-        <button type="button" class="lpj-nav-link" data-jump-progress="0.50">Rooms</button>
-        <button type="button" class="lpj-nav-link" data-jump-progress="1.00">Get Access</button>
+      <nav class="lpw-nav-links" aria-label="Primary navigation">
+        <a href="#product">Product</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#compare">Stack</a>
+        <a href="#architecture">Security</a>
+        <a href="#editions">Editions</a>
       </nav>
 
-      <div class="lpj-nav-actions">
-        <button type="button" class="lpj-btn lpj-btn-sound" id="lpj-sound-btn" aria-pressed="false" title="Toggle subtle dive sound">Sound Off</button>
-        <button type="button" class="lpj-btn lpj-btn-skip" id="lpj-skip-intro">Skip Intro</button>
-        <a href="/login" class="lpj-btn lpj-btn-ghost">Log in</a>
-        <a href="/login?mode=signup" class="lpj-btn lpj-btn-ivory">
-          <span>Start Free</span>
-          <span aria-hidden="true">→</span>
-        </a>
+      <div class="lpw-nav-actions">
+        <button type="button" class="lpw-icon-btn" id="lpw-theme-btn" aria-label="Switch color theme" title="Switch Light or Dark theme">
+          <svg class="lpw-ico-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="lpw-ico-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+        <a href="/login" class="lpw-btn lpw-btn-quiet lpw-nav-login">Log in</a>
+        <a href="/login?mode=signup" class="lpw-btn lpw-btn-primary">Start free</a>
       </div>
     </div>
   </header>
 
-  <!-- Fixed Full-Viewport 3D WebGL2 Canvas Stage -->
-  <div id="top" class="lpj-stage-wrap">
-    <canvas id="lpj-canvas" class="lpj-canvas" aria-hidden="true"></canvas>
-    <div class="lpj-scrim" aria-hidden="true"></div>
-
-    <!-- Cinematic Transition Layers: Cobalt Atmosphere Wash + Anamorphic Sunrise Flare + Crosshair Targeting Brackets + Tear Sparks -->
-    <div class="lpj-atmos-wash" id="lpj-atmos-wash" aria-hidden="true"></div>
-    <div class="lpj-anamorphic-flare" id="lpj-flare" aria-hidden="true"></div>
-    <div class="lpj-crosshairs hidden" id="lpj-crosshairs" aria-hidden="true">
-      <span class="lpj-ch ch-tl"></span><span class="lpj-ch ch-tr"></span>
-      <span class="lpj-ch ch-bl"></span><span class="lpj-ch ch-br"></span>
-    </div>
-    <div class="lpj-blueprint-watermark hidden" id="lpj-blueprint-wm" aria-hidden="true">FLOOR 01</div>
-    <div class="lpj-pulse-flash" id="lpj-pulse-flash" aria-hidden="true"></div>
-
-    <!-- Right-Edge Orbital Altitude Tick Scale (visible Beat 2–4 like WebLove!) -->
-    <aside class="lpj-altitude hidden" id="lpj-altitude" aria-hidden="true">
-      <div class="lpj-alt-ticks">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <div class="lpj-alt-readout">
-        <strong id="lpj-alt-km">4,383</strong>
-        <small>KM TO EARTH</small>
-      </div>
-    </aside>
-
-    <!-- Subtle top-right live flight telemetry -->
-    <div class="lpj-telemetry" id="lpj-telemetry" aria-hidden="true">
-      <span class="lpj-tel-dot"></span>
-      <span id="lpj-tel-label">MOON SHELTER · ORBIT 00</span>
-    </div>
-
-    <!-- BEAT 1: MOON SHELTER HERO + INTERACTIVE TEAR-TO-ENTER PASS -->
-    <section class="lpj-overlay lpj-hero-overlay" id="lpj-beat-hero" aria-label="Moon Shelter opening">
-      <div class="lpj-hero-inner">
-        <div class="lpj-eyebrow">
-          <span class="lpj-eyebrow-dot" aria-hidden="true"></span>
-          <span>NIGHT SHIFT · GLOBAL REVENUE ENGINE</span>
+  <main id="main-content">
+    <!-- SECTION 1: HERO + INTERACTIVE WORKBENCH -->
+    <section class="lpw-hero" id="top">
+      <div class="lpw-container">
+        <div class="lpw-hero-copy">
+          <h1 class="lpw-h1">Capture, nurture, and close from one calm workspace.</h1>
+          <p class="lpw-lead">
+            LeadPulse brings funnels, local B2B discovery, CRM pipelines, unified messaging, AI follow-ups, booking calendars, and revenue attribution into one cohesive platform.
+          </p>
+          <div class="lpw-hero-actions">
+            <a href="/login?mode=signup" class="lpw-btn lpw-btn-primary lpw-btn-lg">Start free workspace</a>
+            <a href="#product" class="lpw-btn lpw-btn-secondary lpw-btn-lg">Explore interactive preview</a>
+          </div>
+          <p class="lpw-hero-note">No credit card required · Google sign-in ready · Light &amp; Dark mode built in</p>
         </div>
-        <h1 class="lpj-hero-h1">
-          <span>EVERY LEAD.</span>
-          <span class="is-copper">EVERYWHERE.</span>
-        </h1>
-        <p class="lpj-hero-sub">
-          From one quiet screen on the Moon to seven illuminated floors on Earth — every funnel, map pin, message, AI call, workflow, and closed deal in one workspace.
-        </p>
 
-        <!-- Signature WebLove Interactive Tear-to-Enter Mini-Ticket -->
-        <div class="lpj-tear-wrap" id="lpj-tear-wrap">
-          <div class="lpj-tear-ticket" id="lpj-tear-ticket" role="group" aria-label="Tear ticket to launch">
-            <div class="lpj-tear-left">
-              <span class="lpj-tear-k">BOARDING PASS · NO. 001</span>
-              <strong>MOON → EARTH DIVE</strong>
+        <!-- Live Interactive LeadPulse Workbench Showcase -->
+        <div class="lpw-stage" id="product" aria-label="Interactive LeadPulse workspace preview">
+          <div class="lpw-workbench" id="lpw-workbench">
+            <!-- Mock Window Chrome -->
+            <div class="lpw-wb-bar">
+              <div class="lpw-wb-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="lpw-wb-tabs" role="tablist" aria-label="Workspace modules">
+                <button type="button" class="lpw-wb-tab is-active" role="tab" aria-selected="true" data-wb-tab="pipeline">CRM Pipeline</button>
+                <button type="button" class="lpw-wb-tab" role="tab" aria-selected="false" data-wb-tab="inbox">Inbox &amp; AI</button>
+                <button type="button" class="lpw-wb-tab" role="tab" aria-selected="false" data-wb-tab="map">B2B Map</button>
+                <button type="button" class="lpw-wb-tab" role="tab" aria-selected="false" data-wb-tab="funnels">Funnels</button>
+                <button type="button" class="lpw-wb-tab" role="tab" aria-selected="false" data-wb-tab="analytics">Attribution</button>
+              </div>
+              <div class="lpw-wb-status" id="lpw-wb-status">Sample workspace</div>
             </div>
-            <div class="lpj-tear-seam" aria-hidden="true">
-              <span class="lpj-tear-sparks" id="lpj-tear-sparks"></span>
-            </div>
-            <button type="button" class="lpj-tear-stub" id="lpj-tear-btn" aria-label="Drag or click to tear ticket and launch">
-              <span>TEAR TO</span>
-              <strong>ENTER →</strong>
-            </button>
-          </div>
-          <div class="lpj-tear-hint">Drag right or click the stub — or click <strong>Let's Get Started</strong> below</div>
-        </div>
 
-        <div class="lpj-hero-ctas">
-          <button type="button" class="lpj-btn lpj-btn-start" id="lpj-btn-get-started">
-            <span>Let's Get Started</span>
-            <span aria-hidden="true">→</span>
-          </button>
-          <div class="lpj-hero-secondary">
-            <button type="button" class="lpj-text-link" id="lpj-scroll-hint">Scroll to explore ↓</button>
-            <span aria-hidden="true" class="lpj-sep-dot">·</span>
-            <button type="button" class="lpj-text-link" data-jump-progress="0.50">Skip to rooms</button>
-          </div>
-        </div>
-      </div>
-    </section>
+            <div class="lpw-wb-shell">
+              <!-- Faithful LeadPulse Left Sidebar -->
+              <aside class="lpw-wb-sidebar" aria-label="Preview navigation">
+                <div class="lpw-wb-ws">
+                  <svg width="20" height="20" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                    <defs><clipPath id="lpw-wb-c"><circle cx="50" cy="50" r="50" /></clipPath></defs>
+                    <g clip-path="url(#lpw-wb-c)">
+                      <rect width="100" height="100" fill="#B45023" />
+                      <g transform="translate(50 50) scale(0.9) translate(-57 -54)">
+                        <path d="M23 19h12.5v39c0 3 1.4 4.4 4.2 4.4h1.8v11h-4.6C28.2 73.4 23 68 23 58.6V19Z" fill="#fff" />
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M46 35h12v5.3c3.1-3.9 7.5-6.3 12.9-6.3 11 0 18.9 8.6 18.9 20.6S81.9 75.2 70.9 75.2c-5.2 0-9.5-2-12.5-5.4V112H46V35Zm22 10.4c-5.8 0-9.8 4-9.8 9.2s4 9.2 9.8 9.2 9.6-4 9.6-9.2-3.8-9.2-9.6-9.2Z" fill="#fff" />
+                      </g>
+                    </g>
+                  </svg>
+                  <span>Northstar Agency</span>
+                </div>
 
-    <!-- BEAT 2–4: TRANSITION CAPTION OVERLAY -->
-    <div class="lpj-overlay lpj-transit-overlay hidden" id="lpj-beat-transit" aria-live="polite">
-      <div class="lpj-transit-pill" id="lpj-transit-pill">MOON → EARTH DESCENT</div>
-      <h2 class="lpj-transit-title" id="lpj-transit-title">ACCELERATING TOWARD EARTH</h2>
-      <p class="lpj-transit-copy" id="lpj-transit-copy">Leaving the lunar shelter behind — locking onto live cities, pipelines, and revenue.</p>
-    </div>
+                <div class="lpw-wb-nav-list">
+                  <button type="button" class="lpw-wb-nav-item is-active" data-wb-tab="pipeline">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Leads &amp; CRM</span>
+                  </button>
+                  <button type="button" class="lpw-wb-nav-item" data-wb-tab="inbox">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                    <span>Inbox &amp; AI</span>
+                    <em class="lpw-wb-count">3</em>
+                  </button>
+                  <button type="button" class="lpw-wb-nav-item" data-wb-tab="map">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>B2B Map</span>
+                  </button>
+                  <button type="button" class="lpw-wb-nav-item" data-wb-tab="funnels">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    <span>Funnels</span>
+                  </button>
+                  <button type="button" class="lpw-wb-nav-item" data-wb-tab="analytics">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    <span>Attribution</span>
+                  </button>
+                </div>
 
-    <!-- BEAT 5–11: ROOM CALLOUT HUD (Left dark-glass SECTION 111 overlay) -->
-    <aside class="lpj-overlay lpj-room-hud hidden" id="lpj-room-hud" aria-live="polite" aria-label="LeadPulse floor spotlight">
-      <div class="lpj-room-card">
-        <div class="lpj-room-meta">
-          <span class="lpj-floor-badge" id="lpj-room-floor">FLOOR 01 / 07</span>
-          <span class="lpj-room-accent-dot" id="lpj-room-dot" aria-hidden="true"></span>
-        </div>
-        <h2 class="lpj-room-title" id="lpj-room-title">Funnels &amp; Websites</h2>
-        <p class="lpj-room-desc" id="lpj-room-desc">
-          Build high-converting funnels, surveys &amp; sites in minutes — no extra tools.
-        </p>
-        <div class="lpj-climax-badge hidden" id="lpj-climax-badge">● DEAL WON · +$48,900 · SEALED</div>
-        <div class="lpj-replaces-pill" id="lpj-room-replaces">
-          Replaces: ClickFunnels · Leadpages · Wix
-        </div>
-        <div class="lpj-room-actions">
-          <div class="lpj-prev-next">
-            <button type="button" class="lpj-ctrl-btn" id="lpj-room-prev" aria-label="Previous floor">← Prev</button>
-            <button type="button" class="lpj-ctrl-btn" id="lpj-room-next" aria-label="Next floor">Next →</button>
-          </div>
-          <a href="/login" class="lpj-btn lpj-btn-copper" id="lpj-room-cta">
-            <span>Try this feature</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
-      </div>
-    </aside>
-
-    <!-- BEAT 12: FINALE — SPLIT HOLOGRAPHIC 3D ACCESS PASS + EDITION CHECKOUT PANEL -->
-    <section class="lpj-overlay lpj-finale-overlay hidden" id="lpj-beat-finale" aria-label="Claim your LeadPulse workspace pass">
-      <div class="lpj-finale-backdrop-type" aria-hidden="true" id="lpj-bg-word">ALL-ACCESS</div>
-      <div class="lpj-bokeh-layer" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
-
-      <div class="lpj-finale-grid">
-        <!-- Left: Double-Bordered 3D Flippable Holographic Foil Ticket -->
-        <div class="lpj-finale-left">
-          <div class="lpj-ticket-scene">
-            <div class="lpj-ticket-flipper" id="lpj-ticket-flipper">
-              <!-- FRONT -->
-              <article class="lpj-ticket lpj-ticket-front" id="lpj-ticket" aria-label="Live LeadPulse Access Pass">
-                <div class="lpj-ticket-glare" aria-hidden="true"></div>
-                <div class="lpj-ticket-main">
-                  <div class="lpj-ticket-top">
-                    <span class="lpj-ticket-brand">
-                      <svg width="20" height="20" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-                        <defs><clipPath id="lp-jp-c"><circle cx="50" cy="50" r="50" /></clipPath></defs>
-                        <g clip-path="url(#lp-jp-c)">
-                          <rect width="100" height="100" fill="#B45023" />
-                          <g transform="translate(50 50) scale(0.9) translate(-57 -54)">
-                            <path d="M23 19h12.5v39c0 3 1.4 4.4 4.2 4.4h1.8v11h-4.6C28.2 73.4 23 68 23 58.6V19Z" fill="#ffffff" />
-                            <path fill-rule="evenodd" clip-rule="evenodd" d="M46 35h12v5.3c3.1-3.9 7.5-6.3 12.9-6.3 11 0 18.9 8.6 18.9 20.6S81.9 75.2 70.9 75.2c-5.2 0-9.5-2-12.5-5.4V112H46V35Zm22 10.4c-5.8 0-9.8 4-9.8 9.2s4 9.2 9.8 9.2 9.6-4 9.6-9.2-3.8-9.2-9.6-9.2Z" fill="#ffffff" />
-                          </g>
-                        </g>
-                      </svg>
-                      <span>LEADPULSE · PASS</span>
-                    </span>
-                    <span class="lpj-holo-seal" id="lpj-holo-seal" title="Verified holographic foil seal" aria-hidden="true"></span>
+                <div class="lpw-wb-side-foot">
+                  <div class="lpw-wb-side-metric">
+                    <span>Closed value</span>
+                    <strong id="lpw-wb-won-total">$32,400</strong>
                   </div>
+                </div>
+              </aside>
 
-                  <div class="lpj-ticket-mid-split">
-                    <div class="lpj-ticket-copy">
-                      <div class="lpj-ticket-k">ISSUED TO</div>
-                      <div class="lpj-ticket-holder" id="lpj-pass-holder">YOUR WORKSPACE</div>
-                      <div class="lpj-ticket-email" id="lpj-pass-email-out">you@company.com</div>
-                      <div class="lpj-ticket-edition-tag" id="lpj-pass-edition-tag">GROWTH EDITION · 7 FLOORS</div>
+              <!-- Active Preview Panel Area -->
+              <div class="lpw-wb-main">
+                <!-- Panel 1: CRM Pipeline -->
+                <div class="lpw-wb-panel is-active" data-wb-panel="pipeline" role="tabpanel">
+                  <div class="lpw-panel-head">
+                    <div>
+                      <strong>Sales pipeline</strong>
+                      <span>Click any deal to advance it toward closed revenue.</span>
                     </div>
-                    <!-- Live Duotone Snapshot Inset -->
-                    <canvas id="lpj-ticket-inset" class="lpj-ticket-inset" width="240" height="150" aria-hidden="true"></canvas>
+                    <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" id="lpw-reset-pipeline">Reset demo</button>
                   </div>
+                  <div class="lpw-kanban" id="lpw-kanban"></div>
+                </div>
 
-                  <div class="lpj-ticket-meta">
-                    <div><span>REPLACES</span><strong>$1,600+/MO</strong></div>
-                    <div><span>FEES</span><strong class="is-sage">NONE</strong></div>
-                    <div><span>SERIAL</span><strong id="lpj-pass-serial">#LP-00482</strong></div>
+                <!-- Panel 2: Unified Inbox & AI -->
+                <div class="lpw-wb-panel" data-wb-panel="inbox" role="tabpanel" hidden>
+                  <div class="lpw-panel-head">
+                    <div>
+                      <strong>Unified inbox</strong>
+                      <span>Web chat, SMS, WhatsApp, email, and social DMs in one thread.</span>
+                    </div>
+                    <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" id="lpw-ai-pause-btn" aria-pressed="false">AI active</button>
+                  </div>
+                  <div class="lpw-inbox-demo">
+                    <div class="lpw-thread-list" id="lpw-thread-list"></div>
+                    <div class="lpw-thread-view">
+                      <div class="lpw-thread-head" id="lpw-thread-head"></div>
+                      <div class="lpw-messages" id="lpw-messages"></div>
+                      <div class="lpw-composer">
+                        <textarea id="lpw-reply-input" rows="2" placeholder="Write a reply or draft with AI..."></textarea>
+                        <div class="lpw-composer-actions">
+                          <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" id="lpw-draft-ai-btn">Draft with AI</button>
+                          <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-primary" id="lpw-send-reply-btn">Send reply</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div class="lpj-ticket-perf" aria-hidden="true"></div>
-                <div class="lpj-ticket-stub">
-                  <span class="lpj-stub-k">ADMIT ONE</span>
-                  <strong class="lpj-stub-num">07</strong>
-                  <div class="lpj-stub-floors">FLOORS 01–07</div>
-                  <div class="lpj-barcode" aria-hidden="true"></div>
-                  <span class="lpj-stub-serial" id="lpj-stub-serial">LP-00482</span>
-                </div>
-              </article>
 
-              <!-- BACK (revealed on TURN IT OVER click!) -->
-              <div class="lpj-ticket lpj-ticket-back" aria-hidden="true">
-                <div class="lpj-ticket-back-body">
-                  <span class="lpj-ticket-k">INCLUDED IN EVERY WORKSPACE</span>
-                  <h3>All 7 Illuminated Floors</h3>
-                  <ul class="lpj-back-list">
-                    <li>01 · Funnels, Forms &amp; Websites</li>
-                    <li>02 · CRM, Pipelines &amp; B2B Map Finder</li>
-                    <li>03 · Unified Inbox, WhatsApp &amp; Social DMs</li>
-                    <li>04 · 24/7 AI Agent &amp; Voice Receptionist</li>
-                    <li>05 · Workflows &amp; DST-Safe Calendars</li>
-                    <li>06 · Courses, Community &amp; Storefront</li>
-                    <li>07 · Attribution, Calls &amp; SHA-256 E-Sign</li>
-                  </ul>
-                  <div class="lpj-back-stamp">VALID · ZERO HIDDEN FEES</div>
+                <!-- Panel 3: B2B Map Finder -->
+                <div class="lpw-wb-panel" data-wb-panel="map" role="tabpanel" hidden>
+                  <div class="lpw-panel-head">
+                    <div>
+                      <strong>Local business finder</strong>
+                      <span>Discover clinics, home services, and agencies directly on the map.</span>
+                    </div>
+                    <span class="lpw-pill-neutral" id="lpw-map-saved-count">1 saved to CRM</span>
+                  </div>
+                  <div class="lpw-map-demo">
+                    <div class="lpw-map-canvas" id="lpw-map-canvas">
+                      <svg viewBox="0 0 640 310" class="lpw-map-svg" aria-label="Sample city street map">
+                        <rect width="640" height="310" class="lpw-map-land" />
+                        <path d="M-20 220 C120 180, 210 265, 360 215 S560 150, 670 190 L670 235 C550 205, 410 250, 290 275 S90 245, -20 268 Z" class="lpw-map-water" />
+                        <g class="lpw-map-roads">
+                          <path d="M0 72 L640 58" />
+                          <path d="M0 138 L640 124" />
+                          <path d="M0 196 L640 176" />
+                          <path d="M96 0 L122 310" />
+                          <path d="M238 0 L256 310" />
+                          <path d="M390 0 L372 310" />
+                          <path d="M528 0 L506 310" />
+                          <path d="M0 28 L640 278" class="lpw-map-arterial" />
+                        </g>
+                        <rect x="132" y="84" width="96" height="44" rx="4" class="lpw-map-park" />
+                        <rect x="404" y="68" width="104" height="48" rx="4" class="lpw-map-block" />
+                        <rect x="266" y="144" width="94" height="40" rx="4" class="lpw-map-block" />
+                      </svg>
+                      <div class="lpw-map-pins" id="lpw-map-pins"></div>
+                    </div>
+                    <div class="lpw-map-card" id="lpw-map-card"></div>
+                  </div>
+                </div>
+
+                <!-- Panel 4: Funnels & Forms -->
+                <div class="lpw-wb-panel" data-wb-panel="funnels" role="tabpanel" hidden>
+                  <div class="lpw-panel-head">
+                    <div>
+                      <strong>Qualification funnel</strong>
+                      <span>Multi-step forms route qualified leads straight to booking.</span>
+                    </div>
+                    <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" id="lpw-funnel-reset">Restart</button>
+                  </div>
+                  <div class="lpw-funnel-demo" id="lpw-funnel-demo"></div>
+                </div>
+
+                <!-- Panel 5: Revenue Attribution -->
+                <div class="lpw-wb-panel" data-wb-panel="analytics" role="tabpanel" hidden>
+                  <div class="lpw-panel-head">
+                    <div>
+                      <strong>Revenue attribution</strong>
+                      <span>All five models reconcile to 100% of closed revenue ($48,900).</span>
+                    </div>
+                  </div>
+                  <div class="lpw-attr-controls" id="lpw-attr-controls" role="group" aria-label="Attribution model"></div>
+                  <div class="lpw-attr-bars" id="lpw-attr-bars"></div>
                 </div>
               </div>
             </div>
           </div>
+          <p class="lpw-stage-caption">Interactive preview populated with sample workspace records. Every button above works locally in your browser.</p>
+        </div>
+      </div>
+    </section>
 
-          <button type="button" class="lpj-ctrl-btn lpj-flip-btn" id="lpj-flip-ticket">↻ Turn it over</button>
+    <!-- SECTION 2: QUIET CAPABILITY INDEX -->
+    <section class="lpw-index-strip" aria-label="Included platform modules">
+      <div class="lpw-container">
+        <p class="lpw-strip-label">Twelve integrated modules inside one shared contact record</p>
+        <div class="lpw-cap-grid">
+          <a href="#workflow">Funnels &amp; Sites</a>
+          <a href="#product">CRM &amp; Pipelines</a>
+          <a href="#discovery">B2B Map Finder</a>
+          <a href="#inbox-band">Unified Inbox</a>
+          <a href="#inbox-band">Email &amp; SMS</a>
+          <a href="#inbox-band">WhatsApp &amp; DMs</a>
+          <a href="#inbox-band">AI Employees</a>
+          <a href="#workflow">Calendars</a>
+          <a href="#workflow">Automations</a>
+          <a href="#closing-band">Call Tracking</a>
+          <a href="#closing-band">Docs &amp; E-Sign</a>
+          <a href="#compare">Courses &amp; Store</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: EDITORIAL STUDIO PHOTO + LIFECYCLE -->
+    <section class="lpw-section" id="workflow">
+      <div class="lpw-container lpw-split lpw-split-photo">
+        <div class="lpw-photo-frame">
+          <img src="/vendor/images/studio-desk.jpg" width="1376" height="768" loading="lazy" alt="Minimalist sunlit travertine desk with a closed dark laptop, ceramic espresso cup, linen notebook, and brushed bronze pen" />
+        </div>
+        <div class="lpw-split-copy">
+          <h2 class="lpw-h2">One clean timeline from first click to paid invoice.</h2>
+          <p class="lpw-body-copy">
+            Most sales stacks break between tools: a form fills in one app, replies live in another, and revenue reporting never matches the bank deposit. LeadPulse stores every event against the same contact and workspace.
+          </p>
+
+          <div class="lpw-lifecycle" id="lpw-lifecycle" role="tablist" aria-label="Customer lifecycle stages">
+            <button type="button" class="lpw-lc-item is-active" role="tab" aria-selected="true" data-lc="capture">
+              <strong>Capture</strong>
+              <span>Funnels, quizzes, custom domains, lead ads, and B2B map search create enriched records automatically.</span>
+            </button>
+            <button type="button" class="lpw-lc-item" role="tab" aria-selected="false" data-lc="respond">
+              <strong>Respond</strong>
+              <span>Route SMS, email, WhatsApp, DMs, and calls into one inbox with AI drafts, quiet-hours checks, and booking links.</span>
+            </button>
+            <button type="button" class="lpw-lc-item" role="tab" aria-selected="false" data-lc="close">
+              <strong>Close &amp; measure</strong>
+              <span>Collect e-signatures, accept Stripe, Razorpay, or PayPal payments, and reconcile campaigns across five models.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: DEEP DIVE A — DISCOVERY & ENRICHMENT -->
+    <section class="lpw-section lpw-section-tinted" id="discovery">
+      <div class="lpw-container lpw-split">
+        <div class="lpw-split-copy">
+          <h2 class="lpw-h2">Find local accounts and verify contacts without spreadsheets.</h2>
+          <p class="lpw-body-copy">
+            Search businesses visually by category and city, then run waterfall verification across website crawls, DNS MX checks, and optional provider keys. Existing manual edits are never overwritten.
+          </p>
+          <ul class="lpw-plain-list">
+            <li>Filter prospects by category, rating, and email status</li>
+            <li>Sequential power dialer with DNC suppression and quiet hours</li>
+            <li>Direct one-click handoff into CRM pipelines and sequences</li>
+          </ul>
         </div>
 
-        <!-- Right: Clean Edition Selector + Live Form (WebLove ending frame!) -->
-        <div class="lpj-finale-right">
-          <div class="lpj-eyebrow">
-            <span class="lpj-eyebrow-dot is-sage" aria-hidden="true"></span>
-            <span>ALL 7 FLOORS · ONLINE 24/7</span>
-          </div>
-          <h2 class="lpj-finale-h2">
-            7 FLOORS. 15+ TOOLS.<br /><span>ONE WORKSPACE.</span>
-          </h2>
-
-          <div class="lpj-editions" role="radiogroup" aria-label="Choose workspace edition">
-            <button type="button" class="lpj-edition-card" data-edition="STARTER" data-edition-label="STARTER EDITION · FREE TRIAL" role="radio" aria-checked="false">
-              <strong>STARTER</strong>
-              <span class="is-gold">INCLUDED</span>
-            </button>
-            <button type="button" class="lpj-edition-card is-selected" data-edition="GROWTH" data-edition-label="GROWTH EDITION · 7 FLOORS" role="radio" aria-checked="true">
-              <strong>GROWTH</strong>
-              <span class="is-sage">POPULAR</span>
-            </button>
-            <button type="button" class="lpj-edition-card" data-edition="AGENCY" data-edition-label="AGENCY EDITION · UNLIMITED" role="radio" aria-checked="false">
-              <strong>AGENCY</strong>
-              <span class="is-gold">FULL SCALE</span>
-            </button>
-          </div>
-
-          <form id="lpj-pass-form" class="lpj-pass-form" novalidate>
-            <label for="lpj-input-biz" class="lpj-sr-only">Workspace or business name</label>
-            <input id="lpj-input-biz" name="workspace" type="text" maxlength="42" placeholder="Name on pass (e.g. Apex Solar)" autocomplete="organization" />
-            <label for="lpj-input-email" class="lpj-sr-only">Work email</label>
-            <input id="lpj-input-email" name="email" type="email" inputmode="email" placeholder="you@company.com" autocomplete="email" />
-            <div class="lpj-summary-row">
-              <span>Replaced Stack</span><strong>$1,600+/mo</strong>
+        <div class="lpw-surface-panel">
+          <div class="lpw-panel-head lpw-panel-head-tight">
+            <strong>Prospect verification</strong>
+            <div class="lpw-filter-pills" role="group" aria-label="Filter prospects by status">
+              <button type="button" class="lpw-filter-pill is-active" data-enrich-filter="all">All</button>
+              <button type="button" class="lpw-filter-pill" data-enrich-filter="valid">Valid</button>
+              <button type="button" class="lpw-filter-pill" data-enrich-filter="risky">Risky</button>
             </div>
-            <div class="lpj-summary-row">
-              <span>Platform Setup Fees</span><strong class="is-sage">NONE</strong>
+          </div>
+          <div class="lpw-table-wrap">
+            <table class="lpw-table">
+              <thead>
+                <tr><th>Company</th><th>Contact</th><th>Status</th><th class="is-num">Score</th></tr>
+              </thead>
+              <tbody id="lpw-enrich-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: DEEP DIVE B — UNIFIED INBOX & AI -->
+    <section class="lpw-section" id="inbox-band">
+      <div class="lpw-container lpw-split lpw-split-reverse">
+        <div class="lpw-surface-panel lpw-inbox-summary">
+          <div class="lpw-channel-matrix">
+            <div class="lpw-ch-row is-on">
+              <span><strong>WhatsApp Business</strong><small>24h service window &amp; approved templates</small></span>
+              <span class="lpw-state-dot is-ok">Live</span>
             </div>
-            <button type="submit" class="lpj-btn lpj-btn-copper lpj-pass-submit">
-              <span>Launch Free Workspace</span>
-              <span aria-hidden="true">→</span>
-            </button>
+            <div class="lpw-ch-row is-on">
+              <span><strong>SMS &amp; MMS</strong><small>A2P tracker, STOP/START &amp; quiet hours</small></span>
+              <span class="lpw-state-dot is-ok">Live</span>
+            </div>
+            <div class="lpw-ch-row is-on">
+              <span><strong>Instagram &amp; Facebook DMs</strong><small>Story replies &amp; comment-to-DM workflows</small></span>
+              <span class="lpw-state-dot is-ok">Live</span>
+            </div>
+            <div class="lpw-ch-row is-on">
+              <span><strong>Voice AI &amp; Tracking</strong><small>Recording disclosure, DNI &amp; warm transfer</small></span>
+              <span class="lpw-state-dot is-ok">Live</span>
+            </div>
+            <div class="lpw-ch-row">
+              <span><strong>LinkedIn &amp; TikTok DMs</strong><small>Adapter ready pending partner API approval</small></span>
+              <span class="lpw-state-dot">Adapter ready</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lpw-split-copy">
+          <h2 class="lpw-h2">Every customer message, grounded AI, and instant human handoff.</h2>
+          <p class="lpw-body-copy">
+            Connect your own knowledge docs and let the workspace AI draft answers or book open calendar slots automatically. Whenever a lead asks for a human or a teammate replies, automation pauses on that thread right away.
+          </p>
+          <ul class="lpw-plain-list">
+            <li>Built-in opt-out enforcement across SMS and WhatsApp</li>
+            <li>Support ticket conversion with SLA breach timers</li>
+            <li>Bring OpenAI, Gemini, or Anthropic keys encrypted per workspace</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: DEEP DIVE C — PROPOSALS, PAYMENTS & ATTRIBUTION -->
+    <section class="lpw-section lpw-section-tinted" id="closing-band">
+      <div class="lpw-container lpw-split">
+        <div class="lpw-split-copy">
+          <h2 class="lpw-h2">Go from signed proposal to collected revenue without switching apps.</h2>
+          <p class="lpw-body-copy">
+            Build proposals with merge fields and line items, gather sequential signatures with SHA-256 verification and audit trails, and trigger invoices across Stripe, Razorpay, or PayPal the moment a document closes.
+          </p>
+          <div class="lpw-step-controls" role="group" aria-label="Closing handoff preview">
+            <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary is-selected" data-deal-step="0">Proposal sent</button>
+            <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" data-deal-step="1">Document sealed</button>
+            <button type="button" class="lpw-btn lpw-btn-sm lpw-btn-secondary" data-deal-step="2">Invoice paid</button>
+          </div>
+        </div>
+
+        <div class="lpw-surface-panel lpw-closing-card" id="lpw-closing-card"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: INTERACTIVE STACK CONSOLIDATION LEDGER -->
+    <section class="lpw-section" id="compare">
+      <div class="lpw-container">
+        <div class="lpw-section-head">
+          <h2 class="lpw-h2">See what consolidating your stack looks like.</h2>
+          <p class="lpw-body-copy">Select the standalone tools your team typically runs today. Figures reflect common entry-to-team monthly estimates for comparison.</p>
+        </div>
+
+        <div class="lpw-calc-grid">
+          <div class="lpw-calc-list" id="lpw-calc-list"></div>
+          <aside class="lpw-calc-summary">
+            <span class="lpw-calc-k">Typical standalone estimate</span>
+            <strong class="lpw-calc-total" id="lpw-calc-monthly">$0<span>/mo</span></strong>
+            <p class="lpw-calc-annual" id="lpw-calc-annual">$0 estimated per year across 0 tools</p>
+            <div class="lpw-calc-rule"></div>
+            <p class="lpw-calc-alt">All selected workflows live inside one shared LeadPulse workspace with unified billing and permissions.</p>
+            <a href="/login?mode=signup" class="lpw-btn lpw-btn-primary lpw-btn-full">Create free workspace</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: ARCHITECTURE & SECURITY LEDGER -->
+    <section class="lpw-section lpw-section-tinted" id="architecture">
+      <div class="lpw-container">
+        <div class="lpw-section-head">
+          <h2 class="lpw-h2">Engineered for multi-tenant teams and client agencies.</h2>
+          <p class="lpw-body-copy">Production fundamentals ship under the hood so you can run client accounts with clear isolation and predictable operations.</p>
+        </div>
+
+        <dl class="lpw-spec-grid">
+          <div>
+            <dt>Row-level tenant isolation</dt>
+            <dd>Every workspace table enforces PostgreSQL Row-Level Security so contacts, threads, and payouts stay strictly separated across tenants.</dd>
+          </div>
+          <div>
+            <dt>Isolated custom-domain hosting</dt>
+            <dd>Published funnels, websites, and storefronts serve separately from admin authentication cookies to prevent cross-origin session leaks.</dd>
+          </div>
+          <div>
+            <dt>Encrypted secrets &amp; TOTP 2FA</dt>
+            <dd>OAuth credentials and gateway keys are encrypted at rest. Teams can require authenticator-app 2FA with single-use recovery codes.</dd>
+          </div>
+          <div>
+            <dt>Snapshots &amp; white-label portals</dt>
+            <dd>Clone niche blueprints across client workspaces with ID remapping, custom branding, member portals, and affiliate dashboards.</dd>
+          </div>
+          <div>
+            <dt>Installable web &amp; mobile apps</dt>
+            <dd>Offline-ready PWA plus a single neutral React Native app that loads each client's logo, colors, tabs, and terminology after sign-in.</dd>
+          </div>
+          <div>
+            <dt>Compliance &amp; open API</dt>
+            <dd>Built-in data export archives, cascading erasure jobs, signed webhooks, audit logs, and an OpenAPI specification at <code>/api/openapi.json</code>.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- SECTION 9: EDITIONS & CLOSING -->
+    <section class="lpw-section" id="editions">
+      <div class="lpw-container">
+        <div class="lpw-section-head">
+          <h2 class="lpw-h2">Start simple. Expand when your team is ready.</h2>
+          <p class="lpw-body-copy">Every edition shares the same calm interface and database. Choose the scope that fits your current stage.</p>
+        </div>
+
+        <div class="lpw-plans">
+          <article class="lpw-plan">
+            <h3>Starter</h3>
+            <p class="lpw-plan-desc">For solo founders launching their first funnel, booking link, and CRM pipeline.</p>
+            <ul>
+              <li>Funnels, forms &amp; custom domain sites</li>
+              <li>CRM contacts, pipeline &amp; B2B finder</li>
+              <li>Booking calendars &amp; unified inbox</li>
+            </ul>
+            <a href="/login?mode=signup&amp;plan=starter" class="lpw-btn lpw-btn-secondary lpw-btn-full">Start with Starter</a>
+          </article>
+
+          <article class="lpw-plan lpw-plan-featured">
+            <div class="lpw-plan-top">
+              <h3>Growth</h3>
+              <span class="lpw-plan-tag">Recommended</span>
+            </div>
+            <p class="lpw-plan-desc">For growing teams running paid traffic, multi-channel follow-up, and automated closing.</p>
+            <ul>
+              <li>Everything in Starter, plus AI employees</li>
+              <li>Email, SMS, WhatsApp &amp; social DM workflows</li>
+              <li>Proposals, e-signatures, courses &amp; attribution</li>
+            </ul>
+            <a href="/login?mode=signup&amp;plan=growth" class="lpw-btn lpw-btn-primary lpw-btn-full">Start with Growth</a>
+          </article>
+
+          <article class="lpw-plan">
+            <h3>Agency</h3>
+            <p class="lpw-plan-desc">For operators managing multiple client workspaces, snapshots, and custom branding.</p>
+            <ul>
+              <li>Multi-workspace rollup &amp; blueprint snapshots</li>
+              <li>White-label portals, mobile branding &amp; rebilling</li>
+              <li>TOTP 2FA enforcement, SSO &amp; OpenAPI access</li>
+            </ul>
+            <a href="/login?mode=signup&amp;plan=agency" class="lpw-btn lpw-btn-secondary lpw-btn-full">Start with Agency</a>
+          </article>
+        </div>
+
+        <!-- Grounded Final CTA -->
+        <div class="lpw-final-cta">
+          <div>
+            <h2 class="lpw-h2">Ready for a quieter revenue stack?</h2>
+            <p class="lpw-body-copy">Name your workspace and open the real app in under a minute.</p>
+          </div>
+          <form class="lpw-final-form" id="lpw-final-form" novalidate>
+            <label for="lpw-ws-input" class="lpw-sr-only">Workspace name</label>
+            <input id="lpw-ws-input" name="workspace" type="text" maxlength="48" placeholder="Workspace name (e.g. Harbor Studio)" autocomplete="organization" />
+            <button type="submit" class="lpw-btn lpw-btn-primary lpw-btn-lg">Launch workspace</button>
           </form>
-
-          <footer class="lpj-finale-footer">
-            <a href="/login">Log in</a>
-            <span aria-hidden="true">·</span>
-            <a href="/help">Explore Help Center</a>
-            <span aria-hidden="true">·</span>
-            <button type="button" class="lpj-text-link" id="lpj-back-to-moon">Back to Moon ↑</button>
-          </footer>
         </div>
       </div>
     </section>
-
-    <!-- Persistent Miniature White Progress Stub (bottom-center-right, fills live!) -->
-    <button type="button" class="lpj-mini-stub" id="lpj-mini-stub" title="Jump to Access Pass finale" aria-label="Live journey pass progress">
-      <span class="lpj-ms-slot is-done" id="lpj-ms-moon">MOON</span>
-      <span class="lpj-ms-sep" aria-hidden="true"></span>
-      <span class="lpj-ms-slot" id="lpj-ms-floor">FL —</span>
-      <span class="lpj-ms-sep" aria-hidden="true"></span>
-      <span class="lpj-ms-slot" id="lpj-ms-pass">PASS</span>
-    </button>
-
-    <!-- Bottom Left Compact Room Dots -->
-    <div class="lpj-dots-bar" id="lpj-dots-bar" role="navigation" aria-label="Jump to journey scene">
-      <button type="button" class="lpj-dot is-active" data-dot-idx="0" title="Moon Shelter" aria-label="Moon Shelter"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="1" title="Floor 01 — Funnels & Websites" aria-label="Floor 01 Funnels"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="2" title="Floor 02 — CRM & Lead Finder" aria-label="Floor 02 CRM"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="3" title="Floor 03 — Inbox & Social DMs" aria-label="Floor 03 Inbox"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="4" title="Floor 04 — 24/7 AI & Voice" aria-label="Floor 04 AI Agent"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="5" title="Floor 05 — Workflows & Calendars" aria-label="Floor 05 Workflows"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="6" title="Floor 06 — Courses, Community & Store" aria-label="Floor 06 Courses"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="7" title="Floor 07 — Analytics & E-Sign" aria-label="Floor 07 Analytics"></button>
-      <button type="button" class="lpj-dot" data-dot-idx="8" title="Skyline Finale & Access Pass" aria-label="Skyline Finale"></button>
-    </div>
-
-    <div class="lpj-progress-track" aria-hidden="true">
-      <div class="lpj-progress-fill" id="lpj-progress-fill"></div>
-    </div>
-  </div>
-
-  <div class="lpj-scroll-runway" id="lpj-scroll-runway" aria-hidden="true"></div>
-
-  <!-- Reduced-Motion / Non-WebGL Static Storyboard -->
-  <main class="lpj-static-mode hidden" id="lpj-static-mode" aria-label="LeadPulse guided tour (static view)">
-    <section class="lpj-static-hero">
-      <div class="lpj-eyebrow">
-        <span class="lpj-eyebrow-dot" aria-hidden="true"></span>
-        <span>NIGHT SHIFT · GLOBAL REVENUE ENGINE</span>
-      </div>
-      <h1 class="lpj-hero-h1"><span>EVERY LEAD.</span><span class="is-copper">EVERYWHERE.</span></h1>
-      <p class="lpj-hero-sub">All 7 illuminated LeadPulse floors — explore every module cleanly without motion effects.</p>
-      <div class="lpj-hero-ctas">
-        <a href="/login?mode=signup" class="lpj-btn lpj-btn-ivory">Launch Free Workspace →</a>
-        <a href="/login" class="lpj-btn lpj-btn-ghost">Log in</a>
-      </div>
-    </section>
-    <div class="lpj-static-grid" id="lpj-static-rooms"></div>
   </main>
 
-  <script src="/landing.js" type="module"></script>
+  <!-- Minimal Footer -->
+  <footer class="lpw-footer">
+    <div class="lpw-container lpw-footer-inner">
+      <div class="lpw-footer-brand">
+        <a href="#top" class="lpw-brand">
+          <svg width="24" height="24" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <defs><clipPath id="lpw-foot-c"><circle cx="50" cy="50" r="50" /></clipPath></defs>
+            <g clip-path="url(#lpw-foot-c)">
+              <rect width="100" height="100" fill="#B45023" />
+              <g transform="translate(50 50) scale(0.9) translate(-57 -54)">
+                <path d="M23 19h12.5v39c0 3 1.4 4.4 4.2 4.4h1.8v11h-4.6C28.2 73.4 23 68 23 58.6V19Z" fill="#ffffff" />
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M46 35h12v5.3c3.1-3.9 7.5-6.3 12.9-6.3 11 0 18.9 8.6 18.9 20.6S81.9 75.2 70.9 75.2c-5.2 0-9.5-2-12.5-5.4V112H46V35Zm22 10.4c-5.8 0-9.8 4-9.8 9.2s4 9.2 9.8 9.2 9.6-4 9.6-9.2-3.8-9.2-9.6-9.2Z" fill="#ffffff" />
+              </g>
+            </g>
+          </svg>
+          <span class="lpw-brand-name">LeadPulse</span>
+        </a>
+        <p>Unified lead generation, messaging, automation, and revenue attribution.</p>
+      </div>
+
+      <div class="lpw-footer-cols">
+        <div>
+          <strong>Product</strong>
+          <a href="#product">Interactive preview</a>
+          <a href="#discovery">Lead discovery</a>
+          <a href="#inbox-band">Inbox &amp; AI</a>
+          <a href="#compare">Stack estimator</a>
+        </div>
+        <div>
+          <strong>Workspace</strong>
+          <a href="/login">Log in</a>
+          <a href="/login?mode=signup">Create account</a>
+          <a href="/portal">Member portal</a>
+          <a href="/affiliates">Partner portal</a>
+        </div>
+        <div>
+          <strong>Resources</strong>
+          <a href="/help">Help center</a>
+          <a href="/api/openapi.json">OpenAPI spec</a>
+          <a href="#architecture">Security &amp; RLS</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/landing.js" defer></script>
 </body>
 </html>

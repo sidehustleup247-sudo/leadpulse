@@ -1,591 +1,509 @@
-// LeadPulse /welcome — WebLove-matched Moon-to-Earth 3D Journey Controller
-// Features: Tear-to-Enter w/ amber sparks & optional Web Audio, Altitude telemetry + anamorphic flare,
-// Cobalt atmosphere wash, radial city speed-line warp, architectural wireframe snap, live miniature progress stub,
-// dynamic CanvasTexture workspace sync, Floor 07 climax glow, and flippable iridescent holographic foil Access Pass.
+(() => {
+  'use strict';
 
-import * as THREE from '/vendor/three/three.module.js';
-import { createLeadPulseScreenCanvas, createLeadPulseScreenTexture } from './landing-textures.js';
-import { createJourneyWorld } from './landing-world.js';
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const THEME_KEY = 'lp_theme_mode';
 
-const REDUCED_MOTION =
-  typeof window !== 'undefined' &&
-  window.matchMedia &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const fmtUsd = (n) => '$' + Math.round(n).toLocaleString('en-US');
 
-const ROOMS = [
-  { floor: 'FLOOR 01 / 07', short: 'FL 01', wm: 'FLOOR 01', title: 'Funnels & Websites', desc: 'Build high-converting funnels, surveys & sites in minutes — no extra tools.', replaces: 'ClickFunnels · Leadpages · Wix', accent: '#DF8A5B', progress: 0.50, screenId: 'room_1', tel: 'FLOOR 01 · FUNNELS & SITES' },
-  { floor: 'FLOOR 02 / 07', short: 'FL 02', wm: 'FLOOR 02', title: 'CRM & B2B Lead Finder', desc: 'Find local B2B prospects on a live map, score leads & close deals in one pipeline.', replaces: 'HubSpot · ActiveCampaign · Apollo', accent: '#43A678', progress: 0.571, screenId: 'room_2', tel: 'FLOOR 02 · CRM & MAP FINDER' },
-  { floor: 'FLOOR 03 / 07', short: 'FL 03', wm: 'FLOOR 03', title: 'Unified Inbox & Social DMs', desc: 'Every text, email, WhatsApp & DM together in one calm real-time inbox.', replaces: 'Podium · Skipio · Mailchimp', accent: '#DF8A5B', progress: 0.643, screenId: 'room_3', tel: 'FLOOR 03 · UNIFIED INBOX' },
-  { floor: 'FLOOR 04 / 07', short: 'FL 04', wm: 'FLOOR 04', title: '24/7 AI Agent & Voice Receptionist', desc: 'AI answers chats & phone calls 24/7 and books qualified leads while you sleep.', replaces: '24/7 Receptionist · Call Bots', accent: '#43A678', progress: 0.714, screenId: 'room_4', tel: 'FLOOR 04 · AI NIGHT SHIFT' },
-  { floor: 'FLOOR 05 / 07', short: 'FL 05', wm: 'FLOOR 05', title: 'Workflows & Calendars', desc: 'Connect calendars and drag-and-drop automations so every follow-up fires on time.', replaces: 'Calendly · Keap · Zapier', accent: '#DF8A5B', progress: 0.786, screenId: 'room_5', tel: 'FLOOR 05 · WORKFLOWS & CAL' },
-  { floor: 'FLOOR 06 / 07', short: 'FL 06', wm: 'FLOOR 06', title: 'Courses, Community & Store', desc: 'Sell courses, run thriving communities & ship products from one branded portal.', replaces: 'Kajabi · Skool · Shopify', accent: '#43A678', progress: 0.857, screenId: 'room_6', tel: 'FLOOR 06 · PORTAL & STORE' },
-  { floor: 'FLOOR 07 / 07', short: 'FL 07', wm: 'FLOOR 07', title: 'Analytics, Calls & E-Sign Penthouse', desc: 'Track every ad dollar, automate reviews, sign contracts & prove ROI in real time.', replaces: 'AgencyAnalytics · CallRail · DocuSign · Birdeye', accent: '#FFC978', progress: 0.929, screenId: 'room_7', tel: 'FLOOR 07 · PENTHOUSE SUITE' },
-];
-
-const DOT_PROGRESS = [0, 0.50, 0.571, 0.643, 0.714, 0.786, 0.857, 0.929, 1.0];
-
-function hashSerial(str) {
-  let h = 482;
-  const s = String(str || '').trim().toUpperCase();
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 99999;
-  return `LP-${String(Math.max(100, h)).padStart(5, '0')}`;
-}
-
-// Gentle optional Web Audio dive chime (only unlocked by user gesture / Sound button)
-let audioCtx = null;
-let soundEnabled = false;
-function playCue(freq = 260, dur = 0.28, slideTo = 120) {
-  if (!soundEnabled) return;
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') void audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
-    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + dur + 0.02);
-  } catch {}
-}
-
-function drawInsetSnapshot(canvasEl) {
-  if (!canvasEl) return;
-  const ctx = canvasEl.getContext('2d');
-  if (!ctx) return;
-  const src = createLeadPulseScreenCanvas('room_7');
-  ctx.drawImage(src, 0, 0, canvasEl.width, canvasEl.height);
-}
-
-function initAccessPass(onWorkspaceChange) {
-  const ticket = document.getElementById('lpj-ticket');
-  const flipper = document.getElementById('lpj-ticket-flipper');
-  const flipBtn = document.getElementById('lpj-flip-ticket');
-  const form = document.getElementById('lpj-pass-form');
-  const bizInput = document.getElementById('lpj-input-biz');
-  const emailInput = document.getElementById('lpj-input-email');
-  const holderOut = document.getElementById('lpj-pass-holder');
-  const emailOut = document.getElementById('lpj-pass-email-out');
-  const editionOut = document.getElementById('lpj-pass-edition-tag');
-  const serialOut = document.getElementById('lpj-pass-serial');
-  const stubOut = document.getElementById('lpj-stub-serial');
-  const bgWord = document.getElementById('lpj-bg-word');
-  const editionBtns = Array.from(document.querySelectorAll('.lpj-edition-card'));
-
-  drawInsetSnapshot(document.getElementById('lpj-ticket-inset'));
-
-  let wsTimer = null;
-  const sync = () => {
-    const biz = (bizInput?.value || '').trim();
-    const em = (emailInput?.value || '').trim();
-    const serial = hashSerial(biz || em || 'LeadPulse');
-    if (holderOut) holderOut.textContent = biz ? biz.toUpperCase() : 'YOUR WORKSPACE';
-    if (emailOut) emailOut.textContent = em || 'you@company.com';
-    if (serialOut) serialOut.textContent = `#${serial}`;
-    if (stubOut) stubOut.textContent = serial;
-    if (typeof onWorkspaceChange === 'function') {
-      clearTimeout(wsTimer);
-      wsTimer = setTimeout(() => onWorkspaceChange(biz || 'LeadPulse'), 240);
-    }
-  };
-  bizInput?.addEventListener('input', sync);
-  emailInput?.addEventListener('input', sync);
-  sync();
-
-  // Edition cards (mirror WebLove Mobile / Paper / Collector selector!)
-  editionBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      editionBtns.forEach((b) => {
-        const sel = b === btn;
-        b.classList.toggle('is-selected', sel);
-        b.setAttribute('aria-checked', sel ? 'true' : 'false');
-      });
-      if (editionOut) editionOut.textContent = btn.dataset.editionLabel || 'GROWTH EDITION · 7 FLOORS';
-      if (bgWord) bgWord.textContent = btn.dataset.edition || 'ALL-ACCESS';
-      playCue(420, 0.14, 540);
-    });
-  });
-
-  // 3D Flip ("Turn it over")
-  flipBtn?.addEventListener('click', () => {
-    const flipped = flipper?.classList.toggle('is-flipped');
-    if (flipBtn) flipBtn.textContent = flipped ? '↻ Front of pass' : '↻ Turn it over';
-    playCue(310, 0.18, 220);
-  });
-
-  // Mouse-tilt foil + iridescent rainbow seal tracking
-  if (ticket && !REDUCED_MOTION) {
-    let raf = null;
-    let st = { rx: 0, ry: 0, mx: 50, my: 40 };
-    const apply = () => {
-      ticket.style.setProperty('--rx', `${st.rx.toFixed(2)}deg`);
-      ticket.style.setProperty('--ry', `${st.ry.toFixed(2)}deg`);
-      ticket.style.setProperty('--mx', `${st.mx.toFixed(1)}%`);
-      ticket.style.setProperty('--my', `${st.my.toFixed(1)}%`);
-      const seal = document.getElementById('lpj-holo-seal');
-      if (seal) seal.style.setProperty('--holo-angle', `${(st.mx * 3.6).toFixed(1)}deg`);
-      raf = null;
-    };
-    ticket.addEventListener('pointermove', (e) => {
-      const r = ticket.getBoundingClientRect();
-      const px = (e.clientX - r.left) / Math.max(1, r.width);
-      const py = (e.clientY - r.top) / Math.max(1, r.height);
-      st = { rx: -(py - 0.5) * 10, ry: (px - 0.5) * 12, mx: px * 100, my: py * 100 };
-      if (!raf) raf = window.requestAnimationFrame(apply);
-    });
-    ticket.addEventListener('pointerleave', () => {
-      st = { rx: 0, ry: 0, mx: 50, my: 40 };
-      if (!raf) raf = window.requestAnimationFrame(apply);
-    });
+  // --- Theme toggle (syncs with theme-init.js, /login, and app workspace) ---
+  function applyTheme(mode) {
+    document.documentElement.setAttribute('data-theme', mode);
+    document.documentElement.setAttribute('data-theme-mode', mode);
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+    const meta = $('#lpw-theme-meta');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0E0D0C' : '#F4F3F0');
+    const btn = $('#lpw-theme-btn');
+    if (btn) btn.setAttribute('aria-label', mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    try { localStorage.setItem(THEME_KEY, mode); } catch {}
   }
 
-  form?.addEventListener('submit', (e) => {
+  $('#lpw-theme-btn')?.addEventListener('click', () => {
+    const curr = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    applyTheme(curr === 'dark' ? 'light' : 'dark');
+  });
+
+  // --- Sticky header hairline + gentle scroll-linked workbench settle ---
+  const nav = $('#lpw-nav');
+  const wb = $('#lpw-workbench');
+  let scrollRaf = false;
+
+  function onScrollFrame() {
+    scrollRaf = false;
+    const y = window.scrollY || 0;
+    nav?.classList.toggle('is-scrolled', y > 8);
+    if (wb && !REDUCED_MOTION) {
+      const progress = Math.max(0, Math.min(1, y / 420));
+      const rx = (1 - progress) * 2.2;
+      const ty = (1 - progress) * 8;
+      wb.style.setProperty('--wb-rx', `${rx.toFixed(2)}deg`);
+      wb.style.setProperty('--wb-ty', `${ty.toFixed(1)}px`);
+    }
+  }
+  window.addEventListener('scroll', () => {
+    if (!scrollRaf) { scrollRaf = true; window.requestAnimationFrame(onScrollFrame); }
+  }, { passive: true });
+  onScrollFrame();
+
+  // --- Workbench Tab Switching (top bar + sidebar stay in sync) ---
+  function activateWbTab(tabId) {
+    $$('[data-wb-tab]').forEach((btn) => {
+      const active = btn.getAttribute('data-wb-tab') === tabId;
+      btn.classList.toggle('is-active', active);
+      if (btn.getAttribute('role') === 'tab') btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    $$('[data-wb-panel]').forEach((panel) => {
+      const active = panel.getAttribute('data-wb-panel') === tabId;
+      panel.hidden = !active;
+      panel.classList.toggle('is-active', active);
+    });
+  }
+  $$('[data-wb-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => activateWbTab(btn.getAttribute('data-wb-tab')));
+  });
+
+  // --- 1. Interactive CRM Pipeline ---
+  const STAGES = [
+    { id: 'new', label: 'New' },
+    { id: 'qualified', label: 'Qualified' },
+    { id: 'proposal', label: 'Proposal' },
+    { id: 'won', label: 'Won' },
+  ];
+  const INITIAL_DEALS = [
+    { id: 'd1', name: 'Harbor Dental Group', contact: 'Maya Patel', value: 4200, stage: 'new' },
+    { id: 'd2', name: 'Solstice Roofing', contact: 'Daniel Kim', value: 8600, stage: 'qualified' },
+    { id: 'd3', name: 'Northgate Physio', contact: 'Priya Nair', value: 5800, stage: 'qualified' },
+    { id: 'd4', name: 'Beacon Legal LLP', contact: 'Hannah Ortiz', value: 14500, stage: 'proposal' },
+    { id: 'd5', name: 'Crestline HVAC', contact: 'Omar Hassan', value: 18400, stage: 'won' },
+    { id: 'd6', name: 'Alder Med Spa', contact: 'Rachel Lin', value: 14000, stage: 'won' },
+  ];
+  let deals = INITIAL_DEALS.map((d) => ({ ...d }));
+
+  function renderPipeline() {
+    const root = $('#lpw-kanban');
+    if (!root) return;
+    root.innerHTML = '';
+    for (const st of STAGES) {
+      const items = deals.filter((d) => d.stage === st.id);
+      const col = document.createElement('div');
+      col.className = 'lpw-col';
+      const head = document.createElement('div');
+      head.className = 'lpw-col-head';
+      head.innerHTML = `<span>${st.label}</span><em>${items.length}</em>`;
+      col.appendChild(head);
+
+      for (const d of items) {
+        const nextIdx = STAGES.findIndex((s) => s.id === d.stage) + 1;
+        const nextStage = STAGES[nextIdx];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'lpw-deal' + (d.stage === 'won' ? ' is-won' : '');
+        card.innerHTML = `
+          <strong>${d.name}</strong>
+          <span class="lpw-deal-meta"><span>${d.contact}</span><b>${fmtUsd(d.value)}</b></span>
+          ${nextStage ? `<span class="lpw-deal-hint">Move to ${nextStage.label} →</span>` : '<span class="lpw-deal-hint" style="color:var(--success-text);">Closed won</span>'}
+        `;
+        card.addEventListener('click', () => {
+          if (!nextStage) return;
+          d.stage = nextStage.id;
+          renderPipeline();
+        });
+        col.appendChild(card);
+      }
+      root.appendChild(col);
+    }
+    const won = deals.filter((d) => d.stage === 'won').reduce((sum, d) => sum + d.value, 0);
+    const totalEl = $('#lpw-wb-won-total');
+    if (totalEl) totalEl.textContent = fmtUsd(won);
+  }
+  $('#lpw-reset-pipeline')?.addEventListener('click', () => {
+    deals = INITIAL_DEALS.map((d) => ({ ...d }));
+    renderPipeline();
+  });
+  renderPipeline();
+
+  // --- 2. Interactive Unified Inbox & AI Draft ---
+  const THREADS = [
+    {
+      id: 't1', name: 'Maya Patel', channel: 'WhatsApp', time: '2m ago',
+      messages: [
+        { out: false, text: 'Hi — can we book a quick call Thursday afternoon to walk through pricing?' },
+      ],
+      aiDraft: 'Hi Maya, Thursday works well. I have 2:00 PM or 4:15 PM open — which fits your schedule better?',
+    },
+    {
+      id: 't2', name: 'Daniel Kim', channel: 'SMS', time: '14m ago',
+      messages: [
+        { out: false, text: 'Got the proposal link. Does it include the automated missed-call text-back?' },
+      ],
+      aiDraft: 'Yes, missed-call text-back is included right out of the box with no extra plugin needed. Happy to activate it once you sign.',
+    },
+    {
+      id: 't3', name: 'Priya Nair', channel: 'Instagram DM', time: '41m ago',
+      messages: [
+        { out: false, text: 'Commented "GUIDE" on your reel — can you send over the local SEO checklist?' },
+        { out: true, text: 'Sent you the checklist link right here. Want to review your clinic listing together?' },
+      ],
+      aiDraft: 'No rush at all — whenever you have five minutes, let me know your clinic city and I will prepare a quick snapshot.',
+    },
+  ];
+  let activeThreadId = 't1';
+  let aiPaused = false;
+  let draftTimer = null;
+
+  function renderInbox() {
+    const listEl = $('#lpw-thread-list');
+    const headEl = $('#lpw-thread-head');
+    const msgEl = $('#lpw-messages');
+    if (!listEl || !headEl || !msgEl) return;
+    listEl.innerHTML = '';
+    for (const t of THREADS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lpw-thread-btn' + (t.id === activeThreadId ? ' is-active' : '');
+      const last = t.messages[t.messages.length - 1];
+      btn.innerHTML = `<strong>${t.name}</strong><span>${t.channel} · ${t.time}</span><small>${last ? last.text : ''}</small>`;
+      btn.addEventListener('click', () => {
+        activeThreadId = t.id;
+        $('#lpw-reply-input').value = '';
+        renderInbox();
+      });
+      listEl.appendChild(btn);
+    }
+    const curr = THREADS.find((t) => t.id === activeThreadId) || THREADS[0];
+    headEl.innerHTML = `<strong>${curr.name}</strong><span>${curr.channel} · ${aiPaused ? 'Human takeover' : 'AI assist ready'}</span>`;
+    msgEl.innerHTML = '';
+    for (const m of curr.messages) {
+      const bubble = document.createElement('div');
+      bubble.className = 'lpw-msg ' + (m.out ? 'is-out' : 'is-in');
+      bubble.textContent = m.text;
+      msgEl.appendChild(bubble);
+    }
+    msgEl.scrollTop = msgEl.scrollHeight;
+  }
+
+  $('#lpw-ai-pause-btn')?.addEventListener('click', (e) => {
+    aiPaused = !aiPaused;
+    e.currentTarget.textContent = aiPaused ? 'AI paused' : 'AI active';
+    e.currentTarget.setAttribute('aria-pressed', aiPaused ? 'true' : 'false');
+    renderInbox();
+  });
+
+  $('#lpw-draft-ai-btn')?.addEventListener('click', () => {
+    const input = $('#lpw-reply-input');
+    const curr = THREADS.find((t) => t.id === activeThreadId) || THREADS[0];
+    if (!input) return;
+    window.clearInterval(draftTimer);
+    if (REDUCED_MOTION) { input.value = curr.aiDraft; return; }
+    let i = 0;
+    input.value = '';
+    draftTimer = window.setInterval(() => {
+      i += 4;
+      input.value = curr.aiDraft.slice(0, i);
+      if (i >= curr.aiDraft.length) window.clearInterval(draftTimer);
+    }, 18);
+  });
+
+  $('#lpw-send-reply-btn')?.addEventListener('click', () => {
+    const input = $('#lpw-reply-input');
+    const txt = (input?.value || '').trim();
+    if (!txt) return;
+    const curr = THREADS.find((t) => t.id === activeThreadId) || THREADS[0];
+    curr.messages.push({ out: true, text: txt });
+    curr.time = 'Just now';
+    aiPaused = true;
+    const pauseBtn = $('#lpw-ai-pause-btn');
+    if (pauseBtn) { pauseBtn.textContent = 'AI paused'; pauseBtn.setAttribute('aria-pressed', 'true'); }
+    input.value = '';
+    renderInbox();
+  });
+  renderInbox();
+
+  // --- 3. Interactive B2B Map ---
+  const PINS = [
+    { id: 'p1', name: 'Harbor Dental', cat: 'Dentistry', rating: '4.9', email: 'Verified', city: 'Downtown', x: 26, y: 38, saved: true },
+    { id: 'p2', name: 'Oakwood Roofing', cat: 'Home Services', rating: '4.8', email: 'Verified', city: 'Westside', x: 54, y: 29, saved: false },
+    { id: 'p3', name: 'Alder Physio', cat: 'Healthcare', rating: '4.7', email: 'MX check', city: 'Midtown', x: 74, y: 55, saved: false },
+    { id: 'p4', name: 'Kestrel Studio', cat: 'Architecture', rating: '5.0', email: 'Verified', city: 'Riverfront', x: 39, y: 69, saved: false },
+  ];
+  let activePinId = 'p2';
+
+  function renderMap() {
+    const pinsEl = $('#lpw-map-pins');
+    const cardEl = $('#lpw-map-card');
+    const countEl = $('#lpw-map-saved-count');
+    if (!pinsEl || !cardEl) return;
+    pinsEl.innerHTML = '';
+    for (const p of PINS) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'lpw-pin' + (p.id === activePinId ? ' is-active' : '') + (p.saved ? ' is-saved' : '');
+      el.style.left = `${p.x}%`;
+      el.style.top = `${p.y}%`;
+      el.textContent = p.name;
+      el.addEventListener('click', () => { activePinId = p.id; renderMap(); });
+      pinsEl.appendChild(el);
+    }
+    const curr = PINS.find((p) => p.id === activePinId) || PINS[0];
+    cardEl.innerHTML = `
+      <div>
+        <h4>${curr.name}</h4>
+        <p>${curr.cat} · ${curr.city}</p>
+        <div class="lpw-map-kv">
+          <div><span>Public rating</span><strong>${curr.rating} / 5</strong></div>
+          <div><span>Email check</span><strong>${curr.email}</strong></div>
+          <div><span>CRM status</span><strong>${curr.saved ? 'Saved' : 'Not saved'}</strong></div>
+        </div>
+      </div>
+      <button type="button" class="lpw-btn ${curr.saved ? 'lpw-btn-secondary' : 'lpw-btn-primary'} lpw-btn-full" id="lpw-save-pin-btn">
+        ${curr.saved ? 'Saved in CRM' : 'Save to CRM'}
+      </button>
+    `;
+    $('#lpw-save-pin-btn')?.addEventListener('click', () => {
+      curr.saved = true;
+      renderMap();
+    });
+    const savedCount = PINS.filter((p) => p.saved).length;
+    if (countEl) countEl.textContent = `${savedCount} saved to CRM`;
+  }
+  renderMap();
+
+  // --- 4. Interactive Funnel Quiz ---
+  let funnelStep = 0;
+  let funnelGoal = '';
+  let funnelTeam = '';
+  const FUNNEL_STEPS = [
+    { q: 'What is your top priority this quarter?', opts: ['Generate inbound leads', 'Speed up inbox replies', 'Replace scattered tools'] },
+    { q: 'How many people handle follow-up?', opts: ['Just me', '2 to 5 teammates', '6 or more'] },
+  ];
+
+  function renderFunnel() {
+    const root = $('#lpw-funnel-demo');
+    if (!root) return;
+    const pct = funnelStep === 0 ? 35 : funnelStep === 1 ? 70 : 100;
+    if (funnelStep >= 2) {
+      root.innerHTML = `
+        <div class="lpw-funnel-progress"><span style="width:100%"></span></div>
+        <h4 class="lpw-funnel-q">Lead qualified and routed automatically.</h4>
+        <p class="lpw-body-copy" style="margin-top:0;">Selected priority: <strong>${funnelGoal}</strong> · Team size: <strong>${funnelTeam}</strong>. In the real app, this triggers SMS/email follow-up and offers open booking times immediately.</p>
+        <div><a href="/login?mode=signup" class="lpw-btn lpw-btn-primary">Build a real funnel</a></div>
+      `;
+      return;
+    }
+    const curr = FUNNEL_STEPS[funnelStep];
+    root.innerHTML = `
+      <div class="lpw-funnel-progress"><span style="width:${pct}%"></span></div>
+      <h4 class="lpw-funnel-q">${curr.q}</h4>
+      <div class="lpw-funnel-opts"></div>
+    `;
+    const optsWrap = $('.lpw-funnel-opts', root);
+    curr.opts.forEach((label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lpw-funnel-opt';
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        if (funnelStep === 0) funnelGoal = label;
+        else funnelTeam = label;
+        funnelStep += 1;
+        renderFunnel();
+      });
+      optsWrap.appendChild(b);
+    });
+  }
+  $('#lpw-funnel-reset')?.addEventListener('click', () => { funnelStep = 0; funnelGoal = ''; funnelTeam = ''; renderFunnel(); });
+  renderFunnel();
+
+  // --- 5. Five-Model Attribution (each model reconciles to exact 100% = $48,900) ---
+  const TOTAL_REV = 48900;
+  const ATTR_MODELS = {
+    'First-Touch':    { 'Google Ads': 42, 'Meta Ads': 28, 'Organic Search': 20, 'Email & SMS': 10 },
+    'Last-Touch':     { 'Google Ads': 24, 'Meta Ads': 16, 'Organic Search': 18, 'Email & SMS': 42 },
+    'Linear':         { 'Google Ads': 28, 'Meta Ads': 24, 'Organic Search': 22, 'Email & SMS': 26 },
+    'Time-Decay':     { 'Google Ads': 20, 'Meta Ads': 18, 'Organic Search': 24, 'Email & SMS': 38 },
+    'Position 40/20/40': { 'Google Ads': 36, 'Meta Ads': 22, 'Organic Search': 16, 'Email & SMS': 26 },
+  };
+  let activeModel = 'Position 40/20/40';
+
+  function renderAttribution() {
+    const ctrl = $('#lpw-attr-controls');
+    const bars = $('#lpw-attr-bars');
+    if (!ctrl || !bars) return;
+    ctrl.innerHTML = '';
+    Object.keys(ATTR_MODELS).forEach((name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lpw-btn lpw-btn-sm lpw-btn-secondary' + (name === activeModel ? ' is-selected' : '');
+      b.textContent = name;
+      b.addEventListener('click', () => { activeModel = name; renderAttribution(); });
+      ctrl.appendChild(b);
+    });
+    const dist = ATTR_MODELS[activeModel];
+    bars.innerHTML = '';
+    Object.entries(dist).forEach(([channel, pct]) => {
+      const amount = (TOTAL_REV * pct) / 100;
+      const row = document.createElement('div');
+      row.className = 'lpw-attr-row';
+      row.innerHTML = `
+        <span>${channel}</span>
+        <div class="lpw-attr-track"><div class="lpw-attr-fill" style="width:${pct}%"></div></div>
+        <span class="lpw-attr-val">${fmtUsd(amount)}<small>${pct}%</small></span>
+      `;
+      bars.appendChild(row);
+    });
+  }
+  renderAttribution();
+
+  // --- Lifecycle tabs in Studio section ---
+  $$('[data-lc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $$('[data-lc]').forEach((el) => {
+        const active = el === btn;
+        el.classList.toggle('is-active', active);
+        el.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    });
+  });
+
+  // --- Deep Dive A: Enrichment Table Filter ---
+  const PROSPECTS = [
+    { company: 'Harbor Dental Group', contact: 'maya@harbordental.example', status: 'valid', label: 'Valid', score: 94 },
+    { company: 'Solstice Roofing', contact: 'ops@solsticeroof.example', status: 'valid', label: 'Valid', score: 89 },
+    { company: 'Alder Physio Clinic', contact: 'hello@alderphysio.example', status: 'risky', label: 'Catch-all', score: 62 },
+    { company: 'Beacon Legal LLP', contact: 'intake@beaconlegal.example', status: 'valid', label: 'Valid', score: 91 },
+    { company: 'Crestline HVAC', contact: 'dispatch@crestline.example', status: 'risky', label: 'MX retry', score: 58 },
+  ];
+  let enrichFilter = 'all';
+
+  function renderEnrichment() {
+    const body = $('#lpw-enrich-body');
+    if (!body) return;
+    const rows = enrichFilter === 'all' ? PROSPECTS : PROSPECTS.filter((p) => p.status === enrichFilter);
+    body.innerHTML = rows.map((p) => `
+      <tr>
+        <td><strong>${p.company}</strong></td>
+        <td style="color:var(--text-subtle);">${p.contact}</td>
+        <td><span class="lpw-status-chip ${p.status === 'valid' ? 'is-valid' : 'is-risky'}">${p.label}</span></td>
+        <td class="is-num">${p.score}</td>
+      </tr>
+    `).join('');
+  }
+  $$('[data-enrich-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      enrichFilter = btn.getAttribute('data-enrich-filter');
+      $$('[data-enrich-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderEnrichment();
+    });
+  });
+  renderEnrichment();
+
+  // --- Deep Dive C: Proposal -> Sealed -> Invoice Paid ---
+  const DEAL_STATES = [
+    {
+      title: 'Q1 Growth Retainer — Proposal',
+      sub: 'Awaiting client signature · Sequential signers',
+      badge: 'Sent',
+      badgeClass: 'is-risky',
+      footLeft: 'Verification',
+      footRight: 'Single-use link ready',
+    },
+    {
+      title: 'Q1 Growth Retainer — Signed Agreement',
+      sub: 'Audit trail recorded · PDF hash verified',
+      badge: 'SHA-256 sealed',
+      badgeClass: 'is-valid',
+      footLeft: 'Next action',
+      footRight: 'Invoice created automatically',
+    },
+    {
+      title: 'Invoice #1042 — Collected',
+      sub: 'Stripe · Razorpay · PayPal gateways supported',
+      badge: 'Paid',
+      badgeClass: 'is-valid',
+      footLeft: 'Workflows fired',
+      footRight: 'Receipt sent · Revenue attributed',
+    },
+  ];
+  function renderClosing(idx) {
+    const card = $('#lpw-closing-card');
+    if (!card) return;
+    const s = DEAL_STATES[idx] || DEAL_STATES[0];
+    card.innerHTML = `
+      <div class="lpw-doc-head">
+        <div><strong>${s.title}</strong><span>${s.sub}</span></div>
+        <span class="lpw-status-chip ${s.badgeClass}">${s.badge}</span>
+      </div>
+      <div class="lpw-doc-lines">
+        <div class="lpw-doc-line"><span>Funnel &amp; CRM setup</span><span>$1,800</span></div>
+        <div class="lpw-doc-line"><span>Multi-channel automation</span><span>$1,400</span></div>
+        <div class="lpw-doc-line"><span>Monthly reporting &amp; support</span><span>$900</span></div>
+        <div class="lpw-doc-line is-total"><span>Total</span><span>$4,100</span></div>
+      </div>
+      <div class="lpw-doc-foot">
+        <span>${s.footLeft}</span>
+        <strong>${s.footRight}</strong>
+      </div>
+    `;
+  }
+  $$('[data-deal-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-deal-step') || '0');
+      $$('[data-deal-step]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+      renderClosing(idx);
+    });
+  });
+  renderClosing(0);
+
+  // --- Stack Consolidation Estimator ---
+  const STACK_TOOLS = [
+    { id: 'funnels', name: 'Funnel builder', est: 147, on: true },
+    { id: 'crm', name: 'CRM & pipeline', est: 90, on: true },
+    { id: 'email', name: 'Email & SMS', est: 99, on: true },
+    { id: 'inbox', name: 'WhatsApp & DM inbox', est: 79, on: true },
+    { id: 'cal', name: 'Booking calendar', est: 24, on: true },
+    { id: 'calls', name: 'Call tracking', est: 45, on: false },
+    { id: 'ai', name: 'AI chat & voice', est: 99, on: false },
+    { id: 'esign', name: 'Docs & e-sign', est: 40, on: false },
+    { id: 'lms', name: 'Courses & store', est: 119, on: false },
+  ];
+  const CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  function renderCalc() {
+    const list = $('#lpw-calc-list');
+    const monthlyEl = $('#lpw-calc-monthly');
+    const annualEl = $('#lpw-calc-annual');
+    if (!list || !monthlyEl || !annualEl) return;
+    list.innerHTML = '';
+    for (const item of STACK_TOOLS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lpw-calc-item' + (item.on ? ' is-selected' : '');
+      b.setAttribute('aria-pressed', item.on ? 'true' : 'false');
+      b.innerHTML = `
+        <div class="lpw-calc-item-top">
+          <strong>${item.name}</strong>
+          <span class="lpw-calc-check">${item.on ? CHECK_SVG : ''}</span>
+        </div>
+        <span>~${fmtUsd(item.est)}/mo typical</span>
+      `;
+      b.addEventListener('click', () => { item.on = !item.on; renderCalc(); });
+      list.appendChild(b);
+    }
+    const active = STACK_TOOLS.filter((i) => i.on);
+    const total = active.reduce((s, i) => s + i.est, 0);
+    monthlyEl.innerHTML = `${fmtUsd(total)}<span>/mo</span>`;
+    annualEl.textContent = `${fmtUsd(total * 12)} estimated per year across ${active.length} tool${active.length === 1 ? '' : 's'}`;
+  }
+  renderCalc();
+
+  // --- Final Workspace Launch Handoff ---
+  $('#lpw-final-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const qs = new URLSearchParams({ mode: 'signup' });
-    const biz = (bizInput?.value || '').trim();
-    const em = (emailInput?.value || '').trim();
-    if (biz) qs.set('workspace', biz);
-    if (em) qs.set('email', em);
+    const ws = ($('#lpw-ws-input')?.value || '').trim();
+    if (ws) qs.set('workspace', ws);
     window.location.href = `/login?${qs.toString()}`;
   });
-}
-
-function renderStaticFallback() {
-  document.querySelector('.lpj-stage-wrap')?.classList.add('hidden');
-  document.getElementById('lpj-scroll-runway')?.classList.add('hidden');
-  document.getElementById('lpj-skip-intro')?.classList.add('hidden');
-  document.getElementById('lpj-sound-btn')?.classList.add('hidden');
-  const wrap = document.getElementById('lpj-static-mode');
-  const grid = document.getElementById('lpj-static-rooms');
-  if (!wrap || !grid) return;
-  wrap.classList.remove('hidden');
-  grid.innerHTML = '';
-  for (const r of ROOMS) {
-    const card = document.createElement('article');
-    card.className = 'lpj-static-card';
-    const screen = createLeadPulseScreenCanvas(r.screenId);
-    const body = document.createElement('div');
-    body.className = 'lpj-static-body';
-    body.innerHTML = `
-      <span class="lpj-floor-badge" style="color:${r.accent};">${r.floor}</span>
-      <h3>${r.title}</h3>
-      <p>${r.desc}</p>
-      <div class="lpj-replaces-pill">Replaces: ${r.replaces}</div>
-      <div style="margin-top:8px;"><a href="/login" class="lpj-btn lpj-btn-copper">Try this feature →</a></div>
-    `;
-    card.appendChild(screen);
-    card.appendChild(body);
-    grid.appendChild(card);
-  }
-}
-
-function initExperience() {
-  const soundBtn = document.getElementById('lpj-sound-btn');
-  soundBtn?.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    soundBtn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
-    soundBtn.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
-    if (soundEnabled) playCue(520, 0.16, 660);
-  });
-
-  if (REDUCED_MOTION) {
-    initAccessPass();
-    renderStaticFallback();
-    return;
-  }
-
-  const canvas = document.getElementById('lpj-canvas');
-  const runway = document.getElementById('lpj-scroll-runway');
-  const nav = document.getElementById('lpj-nav');
-  const progressFill = document.getElementById('lpj-progress-fill');
-  const telLabel = document.getElementById('lpj-tel-label');
-  const heroOverlay = document.getElementById('lpj-beat-hero');
-  const transitOverlay = document.getElementById('lpj-beat-transit');
-  const transitPill = document.getElementById('lpj-transit-pill');
-  const transitTitle = document.getElementById('lpj-transit-title');
-  const transitCopy = document.getElementById('lpj-transit-copy');
-  const roomHud = document.getElementById('lpj-room-hud');
-  const roomFloor = document.getElementById('lpj-room-floor');
-  const roomDot = document.getElementById('lpj-room-dot');
-  const roomTitle = document.getElementById('lpj-room-title');
-  const roomDesc = document.getElementById('lpj-room-desc');
-  const roomReplaces = document.getElementById('lpj-room-replaces');
-  const climaxBadge = document.getElementById('lpj-climax-badge');
-  const finaleOverlay = document.getElementById('lpj-beat-finale');
-  const flashEl = document.getElementById('lpj-pulse-flash');
-  const atmosWash = document.getElementById('lpj-atmos-wash');
-  const flareEl = document.getElementById('lpj-flare');
-  const crosshairs = document.getElementById('lpj-crosshairs');
-  const altWrap = document.getElementById('lpj-altitude');
-  const altKm = document.getElementById('lpj-alt-km');
-  const blueprintWm = document.getElementById('lpj-blueprint-wm');
-  const msFloor = document.getElementById('lpj-ms-floor');
-  const msPass = document.getElementById('lpj-ms-pass');
-  const skipBtn = document.getElementById('lpj-skip-intro');
-  const tearTicket = document.getElementById('lpj-tear-ticket');
-  const tearBtn = document.getElementById('lpj-tear-btn');
-  const dots = Array.from(document.querySelectorAll('.lpj-dot'));
-
-  let renderer = null;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  } catch {
-    initAccessPass();
-    renderStaticFallback();
-    return;
-  }
-
-  const isMobile = window.innerWidth < 820;
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
-  renderer.setPixelRatio(pixelRatio);
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#05070B');
-  scene.fog = new THREE.FogExp2('#07090d', 0.0028);
-
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 650);
-  const world = createJourneyWorld(THREE, scene, isMobile ? 'low' : 'high');
-
-  // Dynamic diegetic CanvasTexture repaint whenever visitor types their business name!
-  let lastSyncedWs = 'LeadPulse';
-  const repaintWorldScreens = (wsName) => {
-    const clean = (wsName || 'LeadPulse').trim();
-    if (clean === lastSyncedWs) return;
-    lastSyncedWs = clean;
-    if (world.animated.laptopScreenMat) {
-      world.animated.laptopScreenMat.map?.dispose();
-      world.animated.laptopScreenMat.map = createLeadPulseScreenTexture(THREE, 'moon_laptop', { workspaceName: clean });
-      world.animated.laptopScreenMat.needsUpdate = true;
-    }
-    world.animated.roomScreenMats.forEach((entry) => {
-      entry.mat.map?.dispose();
-      entry.mat.map = createLeadPulseScreenTexture(THREE, entry.screenId, { workspaceName: clean });
-      entry.mat.needsUpdate = true;
-    });
-  };
-  initAccessPass(repaintWorldScreens);
-
-  let targetProgress = 0;
-  let currentProgress = 0;
-  let autoFlying = false;
-  let autoStart = 0;
-  let autoFrom = 0;
-  let autoTo = 0.50;
-  let autoDur = 3100;
-  let activeRoomIdx = -1;
-  let activeDotIdx = 0;
-  let mouseX = 0;
-  let mouseY = 0;
-  let isHidden = document.hidden;
-  let clockT = 0;
-  let wireframeFlash = 0;
-  let frameTimes = [];
-  let qualityDropped = false;
-
-  const scrollToProgress = (p, instant = false) => {
-    const clamped = Math.max(0, Math.min(1, p));
-    const maxScroll = Math.max(1, (runway?.offsetHeight || 1000) - window.innerHeight);
-    window.scrollTo({ top: clamped * maxScroll, behavior: instant ? 'instant' : 'smooth' });
-    if (instant) { targetProgress = clamped; currentProgress = clamped; }
-  };
-
-  function flashBlueprint(label) {
-    wireframeFlash = 1.0;
-    if (blueprintWm) {
-      blueprintWm.textContent = label;
-      blueprintWm.classList.remove('hidden');
-      blueprintWm.classList.add('is-flash');
-      setTimeout(() => blueprintWm.classList.remove('is-flash'), 280);
-      setTimeout(() => { if (wireframeFlash < 0.08) blueprintWm.classList.add('hidden'); }, 620);
-    }
-  }
-
-  function triggerLaunchDive() {
-    tearTicket?.classList.add('is-tearing');
-    if (flashEl) {
-      flashEl.classList.add('is-flashing');
-      setTimeout(() => flashEl.classList.remove('is-flashing'), 340);
-    }
-    if (world.animated.laptopPulseLight) {
-      world.animated.laptopPulseLight.intensity = 11;
-      setTimeout(() => { if (world.animated.laptopPulseLight) world.animated.laptopPulseLight.intensity = 2.4; }, 450);
-    }
-    playCue(190, 0.55, 68);
-    setTimeout(() => {
-      autoFlying = true;
-      autoStart = performance.now();
-      autoFrom = currentProgress;
-      autoTo = 0.50;
-      autoDur = 3200;
-    }, 260);
-  }
-
-  function syncHud(p) {
-    if (progressFill) progressFill.style.width = `${(p * 100).toFixed(2)}%`;
-    nav?.classList.toggle('is-scrolled', p > 0.03);
-    skipBtn?.classList.toggle('hidden', p >= 0.48);
-
-    const isHero = p < 0.11;
-    const isTransit = p >= 0.11 && p < 0.46;
-    const isRooms = p >= 0.46 && p < 0.96;
-    const isFinale = p >= 0.96;
-
-    heroOverlay?.classList.toggle('hidden', !isHero);
-    transitOverlay?.classList.toggle('hidden', !isTransit);
-    roomHud?.classList.toggle('hidden', !isRooms);
-    finaleOverlay?.classList.toggle('hidden', !isFinale);
-
-    // WebLove Beat 2–3 overlays: Altitude scale, Anamorphic Flare, Crosshairs & Cobalt Atmosphere Wash
-    const showAlt = p >= 0.10 && p < 0.44;
-    altWrap?.classList.toggle('hidden', !showAlt);
-    crosshairs?.classList.toggle('hidden', !(p >= 0.14 && p < 0.30));
-    if (showAlt && altKm) {
-      const altT = (p - 0.10) / 0.34;
-      const kmVal = Math.max(0.2, Math.round(4383 * Math.pow(1 - Math.min(1, altT), 1.85)));
-      altKm.textContent = kmVal.toLocaleString();
-    }
-    if (flareEl) {
-      const flOp = p >= 0.12 && p < 0.32 ? Math.sin(((p - 0.12) / 0.20) * Math.PI) * 0.85 : 0;
-      flareEl.style.opacity = flOp.toFixed(2);
-    }
-    if (atmosWash) {
-      // Brief saturated cobalt-blue wash masking the cloud-to-city seam around p=0.35
-      const wash = p >= 0.31 && p <= 0.39 ? Math.sin(((p - 0.31) / 0.08) * Math.PI) * 0.72 : 0;
-      atmosWash.style.opacity = wash.toFixed(2);
-    }
-
-    // Persistent Miniature White Progress Stub updates live!
-    if (isHero) {
-      tearTicket?.classList.remove('is-tearing');
-      if (telLabel) telLabel.textContent = 'MOON SHELTER · ORBIT 00';
-      if (msFloor) { msFloor.textContent = 'FL —'; msFloor.classList.remove('is-done'); }
-      if (msPass) msPass.classList.remove('is-done');
-      setActiveDot(0);
-    } else if (isTransit) {
-      if (p < 0.27) {
-        if (transitPill) transitPill.textContent = 'BEAT 02 · ORBITAL LOCK-ON';
-        if (transitTitle) transitTitle.textContent = 'ACCELERATING TOWARD EARTH';
-        if (transitCopy) transitCopy.textContent = 'Gliding past the lunar window toward glittering night city clusters.';
-        if (telLabel) telLabel.textContent = 'DESCENT · LOCKING TARGET';
-      } else if (p < 0.40) {
-        if (transitPill) transitPill.textContent = 'BEAT 03 · ATMOSPHERE & CLOUDS';
-        if (transitTitle) transitTitle.textContent = 'DIVING THROUGH NIGHT CLOUDS';
-        if (transitCopy) transitCopy.textContent = 'Bursting through cloud cover into radial street-light warp.';
-        if (telLabel) telLabel.textContent = 'ENTRY · CLOUD LAYER';
-      } else {
-        if (transitPill) transitPill.textContent = 'BEAT 04 · SKYSCRAPER APPROACH';
-        if (transitTitle) transitTitle.textContent = '7 ILLUMINATED FLOORS';
-        if (transitCopy) transitCopy.textContent = 'Every tool wired into one tower — entering Floor 01 now.';
-        if (telLabel) telLabel.textContent = 'APPROACH · LEADPULSE TOWER';
-      }
-      setActiveDot(0);
-    } else if (isRooms) {
-      const idx = Math.max(0, Math.min(ROOMS.length - 1, Math.floor(((p - 0.46) / 0.50) * ROOMS.length)));
-      if (idx !== activeRoomIdx) {
-        const hadPrev = activeRoomIdx !== -1;
-        activeRoomIdx = idx;
-        const r = ROOMS[idx];
-        if (roomFloor) { roomFloor.textContent = r.floor; roomFloor.style.color = r.accent; }
-        if (roomDot) { roomDot.style.background = r.accent; roomDot.style.color = r.accent; }
-        if (roomTitle) roomTitle.textContent = r.title;
-        if (roomDesc) roomDesc.textContent = r.desc;
-        if (roomReplaces) roomReplaces.textContent = `Replaces: ${r.replaces}`;
-        if (telLabel) telLabel.textContent = r.tel;
-        if (climaxBadge) climaxBadge.classList.toggle('hidden', idx !== 6);
-        if (msFloor) { msFloor.textContent = r.short; msFloor.classList.add('is-done'); }
-        if (msPass) msPass.classList.remove('is-done');
-        if (hadPrev) flashBlueprint(r.wm);
-        playCue(idx === 6 ? 520 : 280 + idx * 24, 0.14, idx === 6 ? 660 : 320 + idx * 20);
-      }
-      setActiveDot(idx + 1);
-    } else {
-      activeRoomIdx = -1;
-      if (telLabel) telLabel.textContent = 'FINALE · ALL 7 FLOORS LIVE';
-      if (msFloor) { msFloor.textContent = 'FL 07'; msFloor.classList.add('is-done'); }
-      if (msPass) msPass.classList.add('is-done');
-      setActiveDot(8);
-    }
-  }
-
-  function setActiveDot(idx) {
-    if (idx === activeDotIdx) return;
-    activeDotIdx = idx;
-    dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
-  }
-
-  function renderFrame(p) {
-    const pos = world.camCurve.getPoint(Math.max(0, Math.min(1, p)));
-    const look = world.lookCurve.getPoint(Math.max(0, Math.min(1, p)));
-    const paraAmp = p < 0.12 ? 0.35 : p > 0.94 ? 1.4 : 0.24;
-    camera.position.set(pos.x + mouseX * paraAmp, pos.y - mouseY * paraAmp * 0.5, pos.z);
-    camera.lookAt(look);
-
-    // Dynamic speed FOV widening
-    let targetFov = 48;
-    if (p > 0.10 && p < 0.44) {
-      targetFov = 48 + Math.sin(((p - 0.10) / 0.34) * Math.PI) * 18;
-    }
-    if (Math.abs(camera.fov - targetFov) > 0.05) {
-      camera.fov += (targetFov - camera.fov) * 0.12;
-      camera.updateProjectionMatrix();
-    }
-
-    // Star streaks (Beat 2) + radial golden city warp tunnel (Beat 3 -> 4)
-    if (world.animated.streakLines) {
-      world.animated.streakLines.material.opacity =
-        p > 0.11 && p < 0.31 ? Math.sin(((p - 0.11) / 0.20) * Math.PI) * 0.72 : 0;
-    }
-    if (world.animated.cityWarpLines) {
-      world.animated.cityWarpLines.material.opacity =
-        p > 0.34 && p < 0.46 ? Math.sin(((p - 0.34) / 0.12) * Math.PI) * 0.75 : 0;
-    }
-
-    // Architectural wireframe shell fade-out on room transitions
-    if (world.animated.wireframeShell) {
-      wireframeFlash = Math.max(0, wireframeFlash - 0.045);
-      world.animated.wireframeShell.material.opacity = wireframeFlash * 0.65;
-    }
-
-    // Rooftop crown shifts to sage emerald on Floor 07 climax!
-    if (world.animated.crownRing) {
-      world.animated.crownRing.material.color.set(p >= 0.88 ? '#43A678' : '#5B9BFF');
-      world.animated.crownRing.rotation.z = clockT * 0.45;
-    }
-
-    if (world.animated.earthMesh) world.animated.earthMesh.rotation.y = -0.35 + clockT * 0.018;
-    if (world.animated.cloudSphere) world.animated.cloudSphere.rotation.y = 0.4 + clockT * 0.032;
-    if (world.animated.aiOrb) {
-      world.animated.aiOrb.position.y = world.floorCenters[3] + 0.05 + Math.sin(clockT * 2.2) * 0.16;
-      world.animated.aiRings.forEach((ring, i) => {
-        ring.rotation.z = clockT * (i === 0 ? 0.9 : -0.7);
-        ring.rotation.y = clockT * 0.55;
-      });
-    }
-    world.animated.dataPulses.forEach((dp) => {
-      const u = (clockT * dp.speed + dp.offset) % 1;
-      dp.mesh.position.set(dp.x, world.constants.BASE_Y + u * world.constants.totalH, dp.z);
-    });
-    world.animated.humans.forEach((h, i) => {
-      if (h.userData.arm) h.userData.arm.rotation.x = Math.PI * 0.34 + Math.sin(clockT * 2.2 + i) * 0.08;
-    });
-    if (world.animated.towerBeacon) world.animated.towerBeacon.scale.setScalar(0.9 + Math.sin(clockT * 3.0) * 0.18);
-
-    renderer.render(scene, camera);
-  }
-
-  let lastTs = performance.now();
-  function animate(now) {
-    if (isHidden) return;
-    const dt = Math.min(0.08, (now - lastTs) / 1000);
-    lastTs = now;
-    clockT += dt;
-
-    if (!qualityDropped && dt > 0 && frameTimes.length < 70) {
-      frameTimes.push(dt);
-      if (frameTimes.length === 70) {
-        const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
-        if (avg > 0.036 && pixelRatio > 1) { pixelRatio = 1; renderer.setPixelRatio(1); qualityDropped = true; }
-      }
-    }
-
-    if (autoFlying) {
-      const u = Math.min(1, (now - autoStart) / autoDur);
-      const eased = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-      targetProgress = autoFrom + (autoTo - autoFrom) * eased;
-      currentProgress = targetProgress;
-      scrollToProgress(targetProgress, true);
-      if (u >= 1) autoFlying = false;
-    } else {
-      currentProgress += (targetProgress - currentProgress) * 0.095;
-    }
-
-    syncHud(currentProgress);
-    renderFrame(currentProgress);
-    window.requestAnimationFrame(animate);
-  }
-
-  window.addEventListener('scroll', () => {
-    if (autoFlying) return;
-    const maxScroll = Math.max(1, (runway?.offsetHeight || 1000) - window.innerHeight);
-    targetProgress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-  }, { passive: true });
-  window.addEventListener('pointermove', (e) => {
-    mouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-    mouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-  }, { passive: true });
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  }, { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    isHidden = document.hidden;
-    if (!isHidden) { lastTs = performance.now(); window.requestAnimationFrame(animate); }
-  });
-
-  // Wire Tear-to-Enter stub (click OR drag right!) + "Let's Get Started" button
-  let dragStartX = null;
-  tearBtn?.addEventListener('pointerdown', (e) => { dragStartX = e.clientX; });
-  window.addEventListener('pointermove', (e) => {
-    if (dragStartX == null) return;
-    if (e.clientX - dragStartX > 36) { dragStartX = null; triggerLaunchDive(); }
-  });
-  window.addEventListener('pointerup', () => { dragStartX = null; });
-  tearBtn?.addEventListener('click', triggerLaunchDive);
-  document.getElementById('lpj-btn-get-started')?.addEventListener('click', triggerLaunchDive);
-
-  document.getElementById('lpj-scroll-hint')?.addEventListener('click', () => scrollToProgress(0.22));
-  document.getElementById('lpj-skip-intro')?.addEventListener('click', () => { autoFlying = false; scrollToProgress(0.50); });
-  document.getElementById('lpj-back-to-moon')?.addEventListener('click', () => { autoFlying = false; scrollToProgress(0); });
-  document.getElementById('lpj-mini-stub')?.addEventListener('click', () => { autoFlying = false; scrollToProgress(1.0); });
-  document.getElementById('lpj-brand-top')?.addEventListener('click', (e) => { e.preventDefault(); autoFlying = false; scrollToProgress(0); });
-
-  document.querySelectorAll('[data-jump-progress]').forEach((el) => {
-    el.addEventListener('click', () => { autoFlying = false; scrollToProgress(Number(el.dataset.jumpProgress || 0)); });
-  });
-  dots.forEach((dot) => {
-    dot.addEventListener('click', () => { autoFlying = false; scrollToProgress(DOT_PROGRESS[Number(dot.dataset.dotIdx || 0)] ?? 0); });
-  });
-
-  const stepRoom = (dir) => {
-    autoFlying = false;
-    const next = Math.max(0, Math.min(ROOMS.length - 1, (activeRoomIdx < 0 ? 0 : activeRoomIdx) + dir));
-    scrollToProgress(ROOMS[next].progress);
-  };
-  document.getElementById('lpj-room-prev')?.addEventListener('click', () => stepRoom(-1));
-  document.getElementById('lpj-room-next')?.addEventListener('click', () => stepRoom(1));
-  window.addEventListener('keydown', (e) => {
-    const tag = (document.activeElement?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea') return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); stepRoom(1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepRoom(-1); }
-  });
-
-  window.__lpJourney = {
-    getProgress: () => currentProgress,
-    setProgress: (p) => {
-      autoFlying = false;
-      const clamped = Math.max(0, Math.min(1, Number(p) || 0));
-      scrollToProgress(clamped, true);
-      targetProgress = clamped;
-      currentProgress = clamped;
-      syncHud(clamped);
-      renderFrame(clamped);
-    },
-    rooms: ROOMS,
-  };
-
-  syncHud(0);
-  renderFrame(0);
-  window.requestAnimationFrame(animate);
-}
-
-initExperience();
+})();
