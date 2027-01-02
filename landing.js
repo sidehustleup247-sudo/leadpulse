@@ -47,6 +47,80 @@
   }, { passive: true });
   onScrollFrame();
 
+  // --- Hero Sculpted Revenue Snapshot (interactive period switch) ---
+  const HV_DATA = {
+    month: {
+      total: '$48,900',
+      delta: '4 deals closed',
+      bars: [
+        { lbl: 'M', pct: 38 },
+        { lbl: 'T', pct: 52 },
+        { lbl: 'W', pct: 46 },
+        { lbl: 'T', pct: 74 },
+        { lbl: 'F', pct: 92, peak: true },
+        { lbl: 'S', pct: 34 },
+        { lbl: 'S', pct: 28 },
+      ],
+      rows: [
+        { title: 'Harbor Dental Group', sub: 'Proposal signed · SHA-256 verified', val: '$4,200', sage: false },
+        { title: 'Solstice Roofing', sub: 'Discovery call booked · Thu 2:00 PM', val: 'Scheduled', sage: false },
+        { title: 'Crestline HVAC', sub: 'Invoice paid · Stripe', val: '$18,400', sage: true },
+      ],
+    },
+    quarter: {
+      total: '$136,400',
+      delta: '11 deals closed',
+      bars: [
+        { lbl: 'W1', pct: 44 },
+        { lbl: 'W2', pct: 62 },
+        { lbl: 'W3', pct: 58 },
+        { lbl: 'W4', pct: 80 },
+        { lbl: 'W5', pct: 72 },
+        { lbl: 'W6', pct: 96, peak: true },
+        { lbl: 'W7', pct: 68 },
+      ],
+      rows: [
+        { title: 'Beacon Legal LLP', sub: 'Retainer invoice paid · Stripe', val: '$14,500', sage: true },
+        { title: 'Alder Med Spa', sub: 'Signed & attributed · Linear', val: '$14,000', sage: true },
+        { title: 'Northgate Physio', sub: 'AI reply booked follow-up', val: 'Active', sage: false },
+      ],
+    },
+  };
+
+  function renderHeroVisual(period) {
+    const d = HV_DATA[period] || HV_DATA.month;
+    const total = $('#lpw-hv-total');
+    const delta = $('#lpw-hv-delta');
+    const chart = $('#lpw-hv-chart');
+    const list = $('#lpw-hv-list');
+    if (total) total.textContent = d.total;
+    if (delta) delta.textContent = d.delta;
+    if (chart) {
+      chart.innerHTML = d.bars.map((b) => `
+        <div class="lpw-hv-bar-wrap">
+          <div class="lpw-hv-bar${b.peak ? ' is-peak' : ''}" style="height:${b.pct}%;"></div>
+          <span class="lpw-hv-bar-lbl">${b.lbl}</span>
+        </div>
+      `).join('');
+    }
+    if (list) {
+      list.innerHTML = d.rows.map((r) => `
+        <div class="lpw-hv-row">
+          <div><strong>${r.title}</strong><span>${r.sub}</span></div>
+          <b class="${r.sage ? 'is-sage' : ''}">${r.val}</b>
+        </div>
+      `).join('');
+    }
+  }
+  $$('[data-hv-period]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.getAttribute('data-hv-period');
+      $$('[data-hv-period]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderHeroVisual(p);
+    });
+  });
+  renderHeroVisual('month');
+
   // --- Workbench Tab Switching (top bar + sidebar stay in sync) ---
   function activateWbTab(tabId) {
     $$('[data-wb-tab]').forEach((btn) => {
