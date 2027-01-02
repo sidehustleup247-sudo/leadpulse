@@ -356,16 +356,109 @@
   }
   renderAttribution();
 
-  // --- Lifecycle tabs in Studio section ---
+  // --- Interactive Contact Timeline (synced with Capture / Respond / Close tabs) ---
+  const TL_STAGES = {
+    capture: { status: 'New lead', statusClass: '', footRight: '2 events logged automatically' },
+    respond: { status: 'Call booked', statusClass: 'is-risky', footRight: 'Reply + calendar synced in 3 min' },
+    close:   { status: 'Paid · $4,200', statusClass: 'is-valid', footRight: '1 contact ID · 5 models reconciled' },
+  };
+  const TL_EVENTS = [
+    {
+      stage: 'capture',
+      title: 'Quiz funnel submitted',
+      meta: 'Google Ads · dental_q1 campaign stitched to contact',
+      time: '09:14',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    },
+    {
+      stage: 'capture',
+      title: 'Contact enriched & verified',
+      meta: 'Email MX valid · Lead score 94 · Pipeline card created',
+      time: '09:14',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+    },
+    {
+      stage: 'respond',
+      title: 'WhatsApp inquiry received',
+      meta: '“Can we walk through pricing Thursday afternoon?”',
+      time: '09:16',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    },
+    {
+      stage: 'respond',
+      title: 'AI draft sent & call booked',
+      meta: 'Thu 2:00 PM · Google Meet link added · AI paused',
+      time: '09:19',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>',
+    },
+    {
+      stage: 'close',
+      title: 'Proposal signed & sealed',
+      meta: 'Q1 Growth Retainer · SHA-256 verification saved',
+      time: '11:42',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>',
+    },
+    {
+      stage: 'close',
+      paid: true,
+      title: 'Invoice paid & attributed',
+      meta: '$4,200 collected via Stripe · First-Touch & Linear updated',
+      time: '11:45',
+      icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    },
+  ];
+
+  function renderTimeline(activeStage) {
+    const panel = $('#lpw-timeline-panel');
+    if (!panel) return;
+    const meta = TL_STAGES[activeStage] || TL_STAGES.capture;
+    const chipClass = meta.statusClass ? `lpw-status-chip ${meta.statusClass}` : 'lpw-pill-neutral';
+    panel.innerHTML = `
+      <div class="lpw-tl-head">
+        <div class="lpw-tl-person">
+          <div class="lpw-tl-avatar" aria-hidden="true">MP</div>
+          <div>
+            <strong>Maya Patel · Harbor Dental</strong>
+            <span>Sample contact · Deal value $4,200</span>
+          </div>
+        </div>
+        <span class="${chipClass}">${meta.status}</span>
+      </div>
+      <ol class="lpw-tl-list">
+        ${TL_EVENTS.map((ev) => {
+          const isMatch = ev.stage === activeStage;
+          const cls = `lpw-tl-row ${isMatch ? 'is-active' : 'is-dim'}${ev.paid && isMatch ? ' is-paid' : ''}`;
+          return `
+            <li class="${cls}">
+              <span class="lpw-tl-node">${ev.icon}</span>
+              <div class="lpw-tl-body">
+                <strong>${ev.title}</strong>
+                <span>${ev.meta}</span>
+              </div>
+              <time class="lpw-tl-time">${ev.time}</time>
+            </li>
+          `;
+        }).join('')}
+      </ol>
+      <div class="lpw-tl-foot">
+        <span>Shared contact record · 6 events</span>
+        <strong>${meta.footRight}</strong>
+      </div>
+    `;
+  }
+
   $$('[data-lc]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const stage = btn.getAttribute('data-lc') || 'capture';
       $$('[data-lc]').forEach((el) => {
         const active = el === btn;
         el.classList.toggle('is-active', active);
         el.setAttribute('aria-selected', active ? 'true' : 'false');
       });
+      renderTimeline(stage);
     });
   });
+  renderTimeline('capture');
 
   // --- Deep Dive A: Enrichment Table Filter ---
   const PROSPECTS = [

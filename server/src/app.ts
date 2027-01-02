@@ -110,7 +110,6 @@ const ALLOWED_STATIC_FILES: Record<string, string> = {
   '/vendor/fonts/instrument-sans-latin-ext.woff2': 'vendor/fonts/instrument-sans-latin-ext.woff2',
   '/vendor/fonts/inter-latin.woff2': 'vendor/fonts/inter-latin.woff2',
   '/vendor/fonts/inter-latin-ext.woff2': 'vendor/fonts/inter-latin-ext.woff2',
-  '/vendor/images/studio-desk.jpg': 'vendor/images/studio-desk.jpg',
   '/vendor/maplibre-gl-csp.js': 'vendor/maplibre/maplibre-gl-csp.js',
   '/vendor/maplibre-gl-csp-worker.js': 'vendor/maplibre/maplibre-gl-csp-worker.js',
   '/vendor/maplibre-gl.css': 'vendor/maplibre/maplibre-gl.css',
