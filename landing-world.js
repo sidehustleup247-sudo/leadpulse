@@ -90,13 +90,17 @@ export function createJourneyWorld(THREE, scene, quality = 'high') {
     earthMesh: null,
     cloudSphere: null,
     streakLines: null,
+    cityWarpLines: null,
+    wireframeShell: null,
     aiOrb: null,
     aiRings: [],
     dataPulses: [],
     humans: [],
     laptopScreenMat: null,
     laptopPulseLight: null,
+    roomScreenMats: [],
     towerBeacon: null,
+    crownRing: null,
     cloudPuffs: [],
   };
 
@@ -439,9 +443,33 @@ export function createJourneyWorld(THREE, scene, quality = 'high') {
   }
   scene.add(cityGroup);
 
+  // Converging radial golden-copper street-light speed-line tunnel into Hero Tower (Beat 3 -> 4)
+  const warpCount = quality === 'low' ? 48 : 110;
+  const warpVerts = new Float32Array(warpCount * 6);
+  for (let i = 0; i < warpCount; i++) {
+    const ang = (i / warpCount) * Math.PI * 2 + Math.random() * 0.2;
+    const rNear = 10 + Math.random() * 24;
+    const y0 = 18 + Math.random() * 48;
+    const z0 = -100 - Math.random() * 38;
+    warpVerts[i * 6] = Math.cos(ang) * rNear;
+    warpVerts[i * 6 + 1] = y0 + Math.sin(ang) * rNear * 0.35;
+    warpVerts[i * 6 + 2] = z0;
+    warpVerts[i * 6 + 3] = Math.cos(ang) * (rNear * 0.52);
+    warpVerts[i * 6 + 4] = y0 - 8 + Math.sin(ang) * rNear * 0.2;
+    warpVerts[i * 6 + 5] = z0 - 16;
+  }
+  const warpGeo = new THREE.BufferGeometry();
+  warpGeo.setAttribute('position', new THREE.BufferAttribute(warpVerts, 3));
+  const cityWarpLines = new THREE.LineSegments(
+    warpGeo,
+    new THREE.LineBasicMaterial({ color: '#FFC978', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  scene.add(cityWarpLines);
+  animated.cityWarpLines = cityWarpLines;
+
   // Soft city rim ambient glow
-  const cityGlow = new THREE.PointLight('#DF8A5B', 22, 130, 1.3);
-  cityGlow.position.set(0, 32, -126);
+  const cityGlow = new THREE.PointLight('#DF8A5B', 26, 140, 1.25);
+  cityGlow.position.set(0, 34, -124);
   scene.add(cityGlow);
 
   // ==========================================
@@ -480,15 +508,33 @@ export function createJourneyWorld(THREE, scene, quality = 'high') {
     tower.add(fin);
   }
 
-  // Rooftop crown + pulsing beacon
+  // Rooftop crown + concentric LED arena halo + pulsing beacon
   const roof = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.4, 1.4, TD + 1.4), steelMat);
   roof.position.set(0, BASE_Y + totalH + 0.7, 0);
   tower.add(roof);
+  const crownRing = new THREE.Mesh(
+    new THREE.TorusGeometry(8.5, 0.14, 10, 64),
+    new THREE.MeshBasicMaterial({ color: '#5B9BFF', transparent: true, opacity: 0.75 })
+  );
+  crownRing.rotation.x = Math.PI / 2;
+  crownRing.position.set(0, BASE_Y + totalH + 1.55, 0);
+  tower.add(crownRing);
+  animated.crownRing = crownRing;
   const beaconMat = new THREE.MeshBasicMaterial({ color: '#DF8A5B' });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), beaconMat);
   beacon.position.set(0, BASE_Y + totalH + 2.3, 0);
   tower.add(beacon);
   animated.towerBeacon = beacon;
+
+  // Architectural Blueprint Wireframe Shell (flashes briefly during room snap transitions!)
+  const wireMat = new THREE.LineBasicMaterial({ color: '#5B9BFF', transparent: true, opacity: 0, depthWrite: false });
+  const wireframeShell = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(TW + 0.8, totalH + 0.8, TD + 0.8)),
+    wireMat
+  );
+  wireframeShell.position.set(0, BASE_Y + totalH / 2, 0);
+  tower.add(wireframeShell);
+  animated.wireframeShell = wireframeShell;
 
   // Build 7 Warm Illuminated Cutaway Floors
   const roomColors = ['#DF8A5B', '#43A678', '#DF8A5B', '#43A678', '#DF8A5B', '#43A678', '#FFC978'];
@@ -520,6 +566,7 @@ export function createJourneyWorld(THREE, scene, quality = 'high') {
     // Giant glowing LeadPulse monitor displaying this room's exact module CanvasTexture!
     const screenTex = createLeadPulseScreenTexture(THREE, `room_${f + 1}`);
     const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
+    animated.roomScreenMats.push({ screenId: `room_${f + 1}`, mat: screenMat });
     const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(9.4, 3.65, 0.18), steelMat);
     monitorFrame.position.set(1.6, fy + 2.55, -TD / 2 + 0.85);
     tower.add(monitorFrame);

@@ -357,9 +357,10 @@ export function createHighwayGridTexture(THREE) {
 
 /**
  * Generates crisp real LeadPulse UI screens for Moon laptop & all 7 skyscraper rooms.
- * Also reusable directly in the static reduced-motion / non-WebGL fallback cards!
+ * Accepts optional workspaceName so live user input syncs straight onto 3D CanvasTextures!
  */
-export function createLeadPulseScreenCanvas(screenId) {
+export function createLeadPulseScreenCanvas(screenId, opts = {}) {
+  const wsTitle = String(opts.workspaceName || 'LeadPulse').trim().slice(0, 22) || 'LeadPulse';
   const W = 1024;
   const H = 640;
   const c = makeCanvas(W, H);
@@ -376,8 +377,8 @@ export function createLeadPulseScreenCanvas(screenId) {
   ctx.fillRect(190, 0, 1, H);
   drawLpBadge(ctx, 36, 36, 16);
   ctx.fillStyle = '#F5F2EC';
-  ctx.font = 'bold 20px Inter, Arial, sans-serif';
-  ctx.fillText('LeadPulse', 60, 43);
+  ctx.font = 'bold 18px Inter, Arial, sans-serif';
+  ctx.fillText(wsTitle, 60, 42);
 
   const navItems = ['Home', 'Leads & CRM', 'Funnels', 'Inbox', 'AI Agent', 'Workflows', 'Analytics'];
   navItems.forEach((n, i) => {
@@ -645,8 +646,8 @@ export function createLeadPulseScreenCanvas(screenId) {
   return c;
 }
 
-export function createLeadPulseScreenTexture(THREE, screenId) {
-  const c = createLeadPulseScreenCanvas(screenId);
+export function createLeadPulseScreenTexture(THREE, screenId, opts = {}) {
+  const c = createLeadPulseScreenCanvas(screenId, opts);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
