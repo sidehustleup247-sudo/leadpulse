@@ -22,7 +22,8 @@ test('AES-256-GCM encryptSecret/decryptSecret round-trips and rejects tampering'
   assert.equal(decryptSecret(enc, TEST_KEY), secret);
 
   const parts = enc.split(':');
-  const tamperedTag = parts[2].slice(0, -1) + (parts[2].endsWith('A') ? 'B' : 'A');
+  // Flip the first character (not the final base64url padding character, whose low 4 bits are ignored on decode).
+  const tamperedTag = (parts[2].startsWith('A') ? 'B' : 'A') + parts[2].slice(1);
   assert.throws(() => decryptSecret(`${parts[0]}:${parts[1]}:${tamperedTag}:${parts[3]}`, TEST_KEY));
 });
 
