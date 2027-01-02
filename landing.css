@@ -296,15 +296,29 @@ code {
   color: var(--text-muted);
 }
 
-/* Hero Section */
+/* Hero Section — Clean Full-Viewport Opening (nothing awkwardly cut off!) */
 .lpw-hero {
-  padding: 50px 0 72px;
+  padding: 0;
+}
+.lpw-hero-screen {
+  min-height: calc(100dvh - 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding-top: 40px;
+  padding-bottom: 84px;
 }
 .lpw-hero-copy {
   text-align: center;
 }
+.lpw-hero .lpw-h1 {
+  font-size: clamp(2.45rem, 5vw, 4.1rem);
+  max-width: 19ch;
+}
 .lpw-hero-actions {
-  margin-top: 26px;
+  margin-top: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -312,15 +326,39 @@ code {
   flex-wrap: wrap;
 }
 .lpw-hero-note {
-  margin: 14px 0 0;
-  font-size: 0.84rem;
+  margin: 16px 0 0;
+  font-size: 0.85rem;
   color: var(--text-subtle);
+}
+.lpw-scroll-cue {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-subtle);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transition: color 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lpw-scroll-cue:hover {
+  color: var(--text);
+  transform: translateX(-50%) translateY(2px);
 }
 
 /* Interactive Product Workbench Stage */
+.lpw-product-section {
+  padding: 64px 0 84px;
+  background: var(--bg-tinted);
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 64px;
+}
 .lpw-stage {
-  margin-top: 40px;
-  scroll-margin-top: 84px;
+  margin-top: 0;
   perspective: 1800px;
 }
 .lpw-workbench {
@@ -1335,8 +1373,10 @@ code {
 @media (max-width: 820px) {
   .lpw-container { padding: 0 18px; }
   .lpw-nav-links, .lpw-nav-login { display: none; }
-  .lpw-hero { padding: 44px 0 56px; }
-  .lpw-h1 { font-size: clamp(2rem, 8.2vw, 2.7rem); max-width: 18ch; }
+  .lpw-hero { padding: 0; }
+  .lpw-hero-screen { min-height: calc(100dvh - 64px); padding-top: 36px; padding-bottom: 76px; }
+  .lpw-h1, .lpw-hero .lpw-h1 { font-size: clamp(2.05rem, 8.2vw, 2.75rem); max-width: 17ch; }
+  .lpw-product-section { padding: 48px 0 64px; }
   .lpw-wb-bar { grid-template-columns: 1fr; gap: 8px; }
   .lpw-wb-dots, .lpw-wb-status { display: none; }
   .lpw-wb-tabs { justify-self: stretch; min-width: 0; }

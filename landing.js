@@ -35,9 +35,9 @@
     const y = window.scrollY || 0;
     nav?.classList.toggle('is-scrolled', y > 8);
     if (wb && !REDUCED_MOTION) {
-      const progress = Math.max(0, Math.min(1, y / 420));
-      const rx = (1 - progress) * 2.2;
-      const ty = (1 - progress) * 8;
+      const progress = Math.max(0, Math.min(1, y / 650));
+      const rx = (1 - progress) * 2.0;
+      const ty = (1 - progress) * 10;
       wb.style.setProperty('--wb-rx', `${rx.toFixed(2)}deg`);
       wb.style.setProperty('--wb-ty', `${ty.toFixed(1)}px`);
     }
